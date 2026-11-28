@@ -74,7 +74,7 @@ export interface CambioMcp {
   keyId: string;
   keyName: string;
   tool: string;
-  resumen: { name?: string; sku?: string; parentSku?: string; id?: string; variantes?: number; campos?: string[] };
+  resumen: { name?: string; sku?: string; parentSku?: string; id?: string; variantes?: number; campos?: string[]; productos?: number };
   estado: 'pendiente' | 'hecho' | 'error';
   mensaje: string | null;
   createdAt: string;
