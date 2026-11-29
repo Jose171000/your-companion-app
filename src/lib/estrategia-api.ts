@@ -32,6 +32,8 @@ export interface ResumenDeTareas {
 
 export interface Tablero {
   agencia: boolean;
+  /** Puede dar por buenas las entregas: el cliente o el responsable de la tienda. */
+  revisa?: boolean;
   resumen: ResumenDeTareas;
   tareas: Tarea[];
   personas?: { synkro: { id: string; name: string; principal: boolean }[]; cliente: { id: string; name: string }[] };

@@ -44,13 +44,15 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
   const eliminar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditando(null), ...opciones });
   const revisar = useMutation({
     mutationFn: (v: { id: string; aprobar: boolean; comentario?: string }) => exigir(estrategiaApi.revisar(storeId, v.id, v.aprobar, v.comentario)),
-    onSuccess: (_, v) => { toast.success(v.aprobar ? "Aprobado" : "Enviamos tus cambios al equipo"); setCambios(null); setComentario(""); },
+    onSuccess: (_, v) => { toast.success(v.aprobar ? "Aprobado" : "Cambios pedidos"); setCambios(null); setComentario(""); },
     ...opciones,
   });
 
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;
   if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar los pendientes: {(query.error as Error)?.message}</p>;
-  const { agencia, resumen, tareas, personas } = query.data;
+  const { agencia, revisa, resumen, tareas, personas } = query.data;
+  // El responsable aprueba por ser quien está a cargo; el cliente, además, necesita el permiso en su rol.
+  const aprueba = !!revisa && (agencia || puedeAprobar);
   const esperan = resumen.porEstado.revision_cliente;
 
   return (
@@ -100,7 +102,7 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
                   </div>
-                  {!agencia && puedeAprobar && t.status === "revision_cliente" && (
+                  {aprueba && t.status === "revision_cliente" && (
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" disabled={revisar.isPending} onClick={() => revisar.mutate({ id: t.id, aprobar: true })}>Aprobar</Button>
                       <Button size="sm" variant="outline" disabled={revisar.isPending} onClick={() => setCambios(t)}>Pedir cambios</Button>
