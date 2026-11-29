@@ -11,7 +11,7 @@ import {
   Wallet,
   ChevronLeft,
   ChevronRight,
-  X, Users } from "lucide-react";
+  X, Users, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -43,6 +43,7 @@ export function isSectionAllowed(
 
 const navItems: NavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", id: "dashboard" },
+  { icon: Target, label: "Estrategia", id: "estrategia" },
   { icon: Package, label: "Productos", id: "products" },
   { icon: Sparkles, label: "IA Productos", id: "ai-products", badge: "Nuevo" },
   { icon: Store, label: "Marketplaces", id: "marketplaces" },

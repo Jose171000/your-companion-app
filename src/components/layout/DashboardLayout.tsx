@@ -18,11 +18,13 @@ import { useStores } from "@/contexts/StoreContext";
 import { Construction, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { alPedirDestino, descartarDestino } from "@/lib/aviso-destino";
+import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
 // ─── Page metadata ────────────────────────────────────────────────────────────
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
   dashboard:     { title: "Dashboard",         subtitle: "Resumen general de tu negocio" },
+  estrategia:    { title: "Estrategia",        subtitle: "En qué va la gestión y qué falta" },
   products:      { title: "Productos",         subtitle: "Gestiona tu catálogo de productos" },
   "ai-products": { title: "IA para Productos", subtitle: "Optimiza tus productos con inteligencia artificial" },
   marketplaces:  { title: "Marketplaces",      subtitle: "Conecta y sincroniza tus canales de venta" },
@@ -33,7 +35,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   settings:      { title: "Configuración",     subtitle: "Ajustes de tu cuenta y preferencias" },
 };
 
-const IMPLEMENTED = ["dashboard", "ai-products", "products", "marketplaces", "analytics", "crm", "admin"];
+const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "marketplaces", "analytics", "crm", "admin"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
 
@@ -83,6 +85,8 @@ function DashboardContent() {
    * ve esa sección, y quien no puede crear productos no ve «IA Productos». Mientras no hay tienda cargada no se oculta nada.
    */
   const storeAllows = (id: string) => {
+    // «Estrategia» es de la agencia (superadmin o responsable) y de quien puede verla en una tienda gestionada.
+    if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore?.managed && can("estrategia.ver"));
     if (!activeStore) return true;
     switch (id) {
       case "products":    return can("productos.ver");
@@ -192,6 +196,12 @@ function DashboardContent() {
           <div style={{ display: activeItem === "dashboard" ? "block" : "none" }}>
             {mounted.has("dashboard") && <DashboardModule />}
           </div>
+
+          {canSee("estrategia") && (
+            <div style={{ display: activeItem === "estrategia" ? "block" : "none" }}>
+              {mounted.has("estrategia") && <EstrategiaModule />}
+            </div>
+          )}
 
           {canSee("ai-products") && (
             <div style={{ display: activeItem === "ai-products" ? "block" : "none" }}>

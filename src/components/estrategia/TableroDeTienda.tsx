@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ArrowLeft, Bot, EyeOff, Plus } from "lucide-react";
+import { estrategiaApi, Tarea, TareaDto } from "@/lib/estrategia-api";
+import { COLUMNAS, deQuien, fechaCorta, ordenar } from "@/lib/estrategia-logic";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { TareaDialog } from "./TareaDialog";
+
+async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
+  const r = await peticion;
+  if (r.error) throw new Error(r.error);
+  return r.data as T;
+}
+
+/**
+ * Los pendientes de una tienda gestionada. La agencia los crea y los mueve; el cliente ve su avance y aprueba o pide cambios en lo
+ * que espera su revisión. El servidor decide qué ve y qué puede hacer cada uno: esto solo muestra u oculta botones.
+ */
+export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { storeId: string; nombre: string; puedeAprobar: boolean; onVolver?: () => void }) {
+  const queryClient = useQueryClient();
+  const clave = ["estrategia-tablero", storeId];
+  const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tablero(storeId)) });
+  const [editando, setEditando] = useState<Tarea | "nueva" | null>(null);
+  const [cambios, setCambios] = useState<Tarea | null>(null);
+  const [comentario, setComentario] = useState("");
+
+  const refrescar = () => {
+    queryClient.invalidateQueries({ queryKey: clave });
+    queryClient.invalidateQueries({ queryKey: ["estrategia-portafolio"] });
+  };
+  const opciones = { onError: (e: Error) => toast.error(e.message), onSettled: refrescar };
+  const guardar = useMutation({
+    mutationFn: (dto: TareaDto) => exigir(editando && editando !== "nueva" ? estrategiaApi.actualizar(storeId, editando.id, dto) : estrategiaApi.crear(storeId, dto)),
+    onSuccess: () => setEditando(null),
+    ...opciones,
+  });
+  const eliminar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditando(null), ...opciones });
+  const revisar = useMutation({
+    mutationFn: (v: { id: string; aprobar: boolean; comentario?: string }) => exigir(estrategiaApi.revisar(storeId, v.id, v.aprobar, v.comentario)),
+    onSuccess: (_, v) => { toast.success(v.aprobar ? "Aprobado" : "Enviamos tus cambios al equipo"); setCambios(null); setComentario(""); },
+    ...opciones,
+  });
+
+  if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;
+  if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar los pendientes: {(query.error as Error)?.message}</p>;
+  const { agencia, resumen, tareas, personas } = query.data;
+  const esperan = resumen.porEstado.revision_cliente;
+
+  return (
+    <div className="space-y-4 min-w-0">
+      <div className="flex flex-wrap items-center gap-3 justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          {onVolver && <Button size="icon" variant="ghost" aria-label="Volver al portafolio" onClick={onVolver}><ArrowLeft className="w-4 h-4" /></Button>}
+          <h2 className="text-xl font-bold truncate">{nombre}</h2>
+        </div>
+        {agencia && <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>}
+      </div>
+
+      <div className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4">
+        <div className="text-3xl font-bold">{resumen.avance === null ? "—" : `${resumen.avance}%`}</div>
+        <div className="flex-1 min-w-[180px] space-y-1">
+          <Progress value={resumen.avance ?? 0} aria-label="Avance" />
+          <p className="text-sm text-muted-foreground">
+            {resumen.total === 0 ? "Todavía no hay pendientes." : `${resumen.porEstado.listo} de ${resumen.total} pendientes listos`}
+          </p>
+        </div>
+        {resumen.vencidas > 0 && <Badge variant="outline" className="border-red-500/40 text-red-500">{resumen.vencidas} {resumen.vencidas === 1 ? "vencido" : "vencidos"}</Badge>}
+        {agencia && resumen.porConfirmar > 0 && <Badge variant="outline" className="border-yellow-500/40 text-yellow-600 dark:text-yellow-400">{resumen.porConfirmar} por confirmar</Badge>}
+        {!agencia && esperan > 0 && <Badge className="bg-[#FCCB34] text-[#111] hover:bg-[#FCCB34]">{esperan} {esperan === 1 ? "espera" : "esperan"} tu revisión</Badge>}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+        {COLUMNAS.map((c) => {
+          const suyas = ordenar(tareas, c.estado);
+          return (
+            <section key={c.estado} className="glass rounded-2xl p-3 space-y-2 min-w-0" aria-label={agencia ? c.agencia : c.cliente}>
+              <h3 className="flex justify-between text-sm font-semibold">
+                <span>{agencia ? c.agencia : c.cliente}</span><span className="text-muted-foreground">{suyas.length}</span>
+              </h3>
+              {suyas.map((t) => (
+                <article key={t.id} className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60")}>
+                  {agencia ? (
+                    <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditando(t)}>{t.title}</button>
+                  ) : (
+                    <p className="text-sm font-medium break-words">{t.title}</p>
+                  )}
+                  {t.description && <p className="text-xs text-muted-foreground whitespace-pre-line break-words line-clamp-4">{t.description}</p>}
+                  {t.reviewComment && <p className="text-xs rounded-lg bg-muted/50 p-2 break-words">Revisión: {t.reviewComment}</p>}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="secondary" className="font-normal">{deQuien(t, agencia)}</Badge>
+                    {t.dueDate && <Badge variant="outline" className={cn("font-normal", t.vencida && "border-red-500/40 text-red-500")}>{t.vencida ? "Venció" : "Vence"} {fechaCorta(t.dueDate)}</Badge>}
+                    {t.executor === "ia" && <Badge variant="outline" className="gap-1 font-normal"><Bot className="w-3 h-3" /> IA</Badge>}
+                    {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
+                    {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
+                  </div>
+                  {!agencia && puedeAprobar && t.status === "revision_cliente" && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" disabled={revisar.isPending} onClick={() => revisar.mutate({ id: t.id, aprobar: true })}>Aprobar</Button>
+                      <Button size="sm" variant="outline" disabled={revisar.isPending} onClick={() => setCambios(t)}>Pedir cambios</Button>
+                    </div>
+                  )}
+                </article>
+              ))}
+              {suyas.length === 0 && <p className="text-xs text-muted-foreground py-2">Nada aquí.</p>}
+            </section>
+          );
+        })}
+      </div>
+
+      {editando && personas && (
+        <TareaDialog
+          key={editando === "nueva" ? "nueva" : editando.id}
+          tarea={editando === "nueva" ? null : editando}
+          personas={personas}
+          guardando={guardar.isPending || eliminar.isPending}
+          onClose={() => setEditando(null)}
+          onGuardar={(dto) => guardar.mutate(dto)}
+          onEliminar={editando === "nueva" ? undefined : () => eliminar.mutate(editando.id)}
+        />
+      )}
+
+      <Dialog open={cambios !== null} onOpenChange={(o) => !o && setCambios(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pedir cambios</DialogTitle>
+            <DialogDescription>{cambios?.title}</DialogDescription>
+          </DialogHeader>
+          <Textarea aria-label="Qué cambios necesitas" rows={4} maxLength={2000} placeholder="¿Qué cambios necesitas?" value={comentario} onChange={(e) => setComentario(e.target.value)} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCambios(null)}>Cancelar</Button>
+            <Button disabled={!comentario.trim() || revisar.isPending} onClick={() => cambios && revisar.mutate({ id: cambios.id, aprobar: false, comentario: comentario.trim() })}>Enviar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

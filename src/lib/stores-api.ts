@@ -13,6 +13,10 @@ export interface StoreSummary {
   roleName?: string;
   customRoleId?: string | null;
   publicEnabled: boolean;
+  /** La agencia gestiona esta tienda. */
+  managed?: boolean;
+  /** Quien la ve es responsable de la agencia en ella. */
+  responsable?: boolean;
 }
 
 export interface StoreMemberInfo {
