@@ -85,8 +85,8 @@ function DashboardContent() {
    * ve esa sección, y quien no puede crear productos no ve «IA Productos». Mientras no hay tienda cargada no se oculta nada.
    */
   const storeAllows = (id: string) => {
-    // «Estrategia» es de la agencia (superadmin o responsable) y de quien puede verla en una tienda gestionada.
-    if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore?.managed && can("estrategia.ver"));
+    // «Estrategia» es de la agencia (superadmin o responsable) y de quien puede verla en su tienda (gestionada o de solo sincronización).
+    if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore && can("estrategia.ver"));
     if (!activeStore) return true;
     switch (id) {
       case "products":    return can("productos.ver");

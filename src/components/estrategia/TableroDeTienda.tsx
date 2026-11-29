@@ -131,6 +131,7 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" className="font-normal">{deQuien(t, agencia)}</Badge>
                     {t.dueDate && <Badge variant="outline" className={cn("font-normal", t.vencida && "border-red-500/40 text-red-500")}>{t.vencida ? "Venció" : "Vence"} {fechaCorta(t.dueDate)}</Badge>}
+                    {t.origin === "solicitud" && <Badge variant="outline" className="font-normal">Solicitud</Badge>}
                     {t.executor === "ia" && <Badge variant="outline" className="gap-1 font-normal"><Bot className="w-3 h-3" /> IA</Badge>}
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}

@@ -7,7 +7,7 @@ export const PERMISOS = [
   'productos.editar', 'productos.eliminar', 'productos.descargar', 'inventario.editar',
   'canales.publicar', 'canales.conectar', 'cambios.aprobar',
   'ventas.registrar', 'ventas.descargar',
-  'estrategia.ver', 'estrategia.aprobar',
+  'estrategia.ver', 'estrategia.aprobar', 'solicitudes.crear',
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
@@ -17,7 +17,7 @@ type Rol = 'owner' | 'editor' | 'viewer';
 const LECTOR: Permiso[] = ['productos.ver', 'canales.ver', 'ventas.ver', 'analiticas.ver', 'costos.ver', 'estrategia.ver'];
 const EDITOR: Permiso[] = [
   ...LECTOR, 'ventas.contacto', 'productos.editar', 'productos.eliminar', 'productos.descargar', 'inventario.editar',
-  'canales.publicar', 'ventas.registrar', 'ventas.descargar',
+  'canales.publicar', 'ventas.registrar', 'ventas.descargar', 'solicitudes.crear',
 ];
 
 /** Permisos de los roles de fábrica. Solo se usa si el servidor todavía no manda la lista (versión anterior). */

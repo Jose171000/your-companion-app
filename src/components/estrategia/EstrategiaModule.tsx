@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableroDeTienda } from "./TableroDeTienda";
+import { BandejaDeSolicitudes, SolicitudesDeTienda } from "./Solicitudes";
 
 /** Para la agencia: las tiendas gestionadas a su cargo, con su avance; al abrir una, su tablero. */
-function Portafolio() {
+function Portafolio({ esSuperadmin }: { esSuperadmin: boolean }) {
   const [abierta, setAbierta] = useState<{ id: string; name: string } | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const query = useQuery({
@@ -23,7 +24,14 @@ function Portafolio() {
     },
   });
 
-  if (abierta) return <TableroDeTienda storeId={abierta.id} nombre={abierta.name} puedeAprobar={false} onVolver={() => setAbierta(null)} />;
+  if (abierta) {
+    return (
+      <div className="space-y-4">
+        <TableroDeTienda storeId={abierta.id} nombre={abierta.name} puedeAprobar={false} onVolver={() => setAbierta(null)} />
+        <SolicitudesDeTienda storeId={abierta.id} puedeEnviar={false} />
+      </div>
+    );
+  }
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;
   if (query.isError) return <p className="text-sm text-destructive">No se pudo cargar el portafolio: {(query.error as Error).message}</p>;
 
@@ -34,11 +42,17 @@ function Portafolio() {
     : tiendas;
 
   if (tiendas.length === 0) {
-    return <p className="text-sm text-muted-foreground">No hay tiendas en gestión a tu cargo. Un superadmin las activa en Superadmin → Gestión.</p>;
+    return (
+      <div className="space-y-4">
+        {esSuperadmin && <BandejaDeSolicitudes />}
+        <p className="text-sm text-muted-foreground">No hay tiendas en gestión a tu cargo. Un superadmin las activa en Superadmin → Gestión.</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-4 min-w-0">
+      {esSuperadmin && <BandejaDeSolicitudes />}
       <div className="relative w-full sm:max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input className="pl-9" placeholder="Buscar tienda, cuenta o responsable…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
@@ -76,13 +90,25 @@ function Portafolio() {
   );
 }
 
-/** La sección «Estrategia»: portafolio para la agencia, el tablero de su tienda para el cliente. */
+/** La sección «Estrategia»: portafolio para la agencia; para el cliente, el tablero (si está gestionada) y sus solicitudes. */
 export function EstrategiaModule() {
   const { user } = useAuth();
   const { stores, activeStore, can } = useStores();
   const agencia = user?.role === "admin" || stores.some((s) => s.responsable);
 
-  if (agencia) return <Portafolio />;
-  if (!activeStore?.managed) return <p className="text-sm text-muted-foreground">Esta tienda no está en gestión.</p>;
-  return <TableroDeTienda key={activeStore.id} storeId={activeStore.id} nombre={activeStore.name} puedeAprobar={can("estrategia.aprobar")} />;
+  if (agencia) return <Portafolio esSuperadmin={user?.role === "admin"} />;
+  if (!activeStore) return <p className="text-sm text-muted-foreground">Elige una tienda.</p>;
+  return (
+    <div key={activeStore.id} className="space-y-4">
+      {activeStore.managed ? (
+        <TableroDeTienda storeId={activeStore.id} nombre={activeStore.name} puedeAprobar={can("estrategia.aprobar")} />
+      ) : (
+        <div>
+          <h2 className="text-xl font-bold">{activeStore.name}</h2>
+          <p className="text-sm text-muted-foreground">Pide ayuda, una capacitación o asesoría, o pasa a gestión para que lo hagamos por ti.</p>
+        </div>
+      )}
+      <SolicitudesDeTienda storeId={activeStore.id} puedeEnviar={can("solicitudes.crear")} />
+    </div>
+  );
 }

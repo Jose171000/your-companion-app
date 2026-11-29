@@ -57,6 +57,33 @@ export interface TiendaDelPortafolio extends ResumenDeTareas {
   responsables: { userId: string; name: string; principal: boolean }[];
 }
 
+export interface Solicitud {
+  id: string;
+  type: string;
+  typeLabel: string;
+  title: string;
+  description: string;
+  urgency: 'normal' | 'semana' | 'urgente';
+  status: 'recibida' | 'en_proceso' | 'terminada' | 'cancelada';
+  response: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface SolicitudDeLaBandeja extends Solicitud {
+  storeId: string;
+  storeName: string;
+  managed: boolean;
+  email: string | null;
+}
+
+export interface SolicitudDto {
+  type: string;
+  title: string;
+  description: string;
+  urgency: Solicitud['urgency'];
+}
+
 export interface ProyectoDelPlan {
   id: string;
   name: string;
@@ -114,6 +141,13 @@ export interface TareaDto {
 const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: { 'X-Store-Id': storeId } });
 
 export const estrategiaApi = {
+  solicitudes: (storeId: string) =>
+    apiRequest<{ managed: boolean; tipos: Record<string, string>; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
+  enviarSolicitud: (storeId: string, dto: SolicitudDto) => apiRequest<Solicitud>('/estrategia/solicitudes', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  /** Solo superadmin. */
+  bandeja: () => apiRequest<SolicitudDeLaBandeja[]>('/admin/solicitudes', { method: 'GET' }),
+  responderSolicitud: (id: string, status: Solicitud['status'], response?: string) =>
+    apiRequest<Solicitud>(`/admin/solicitudes/${id}`, { method: 'PATCH', body: JSON.stringify({ status, ...(response?.trim() ? { response: response.trim() } : {}) }) }),
   plan: (storeId: string) => apiRequest<Plan>('/estrategia/plan', en(storeId, { method: 'GET' })),
   guardarObjetivo: (storeId: string, dto: ObjetivoDto) => apiRequest<Plan>('/estrategia/plan/objetivo', en(storeId, { method: 'PUT', body: JSON.stringify(dto) })),
   crearProyecto: (storeId: string, dto: ProyectoDto) => apiRequest<Plan>('/estrategia/plan/proyectos', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
