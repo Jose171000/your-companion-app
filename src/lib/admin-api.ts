@@ -134,6 +134,26 @@ export interface CreatePaymentDto {
 
 export type UpdateClientProfileDto = Partial<Omit<ClientProfile, 'id'>>;
 
+/** Quién de la agencia está a cargo de una tienda gestionada. */
+export interface Responsable {
+  userId: string;
+  name: string;
+  email: string;
+  area: string | null;
+  principal: boolean;
+}
+
+/** Una tienda en el portafolio del superadmin: gestionada o solo con sincronización. */
+export interface TiendaEnGestion {
+  id: string;
+  name: string;
+  managed: boolean;
+  /** Gestionada pero sin nadie a cargo. */
+  porAsignar: boolean;
+  owner: { id: string; name: string; company: string | null; email: string } | null;
+  responsables: Responsable[];
+}
+
 // ─────────────────────────────────────────────
 // Admin API
 // ─────────────────────────────────────────────
@@ -194,6 +214,22 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({ role }),
     }),
+
+  /** Todas las tiendas con su cuenta y sus responsables (solo superadmin). */
+  gestionTiendas: () => apiRequest<TiendaEnGestion[]>('/admin/gestion/tiendas', { method: 'GET' }),
+
+  cambiarGestion: (storeId: string, managed: boolean) =>
+    apiRequest<{ id: string; managed: boolean }>(`/admin/gestion/tiendas/${storeId}`, { method: 'PATCH', body: JSON.stringify({ managed }) }),
+
+  asignarResponsable: (storeId: string, dto: { userId: string; area?: string; principal?: boolean }) =>
+    apiRequest<{ userId: string }>(`/admin/gestion/tiendas/${storeId}/responsables`, { method: 'POST', body: JSON.stringify(dto) }),
+
+  /** A todas las tiendas gestionadas de la cuenta. */
+  asignarResponsableACuenta: (ownerId: string, dto: { userId: string; area?: string }) =>
+    apiRequest<{ assigned: number }>(`/admin/gestion/cuentas/${ownerId}/responsables`, { method: 'POST', body: JSON.stringify(dto) }),
+
+  quitarResponsable: (storeId: string, userId: string) =>
+    apiRequest<{ removed: boolean }>(`/admin/gestion/tiendas/${storeId}/responsables/${userId}`, { method: 'DELETE' }),
 
   /** Elimina la cuenta y todos sus datos */
   deleteClient: (id: string) =>

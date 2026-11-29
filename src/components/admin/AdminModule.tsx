@@ -11,6 +11,7 @@ import { BillingModule } from "./BillingModule";
 import { SignupRequests } from "./SignupRequests";
 import { ActividadModule } from "./activity/ActividadModule";
 import { ClavesMcpAdmin } from "./ClavesMcpAdmin";
+import { GestionTiendas } from "./GestionTiendas";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -69,7 +70,7 @@ export function AdminModule() {
   return (
     <div className="space-y-6 min-w-0 max-w-full">
       <Tabs defaultValue={isAccountant ? "facturacion" : "finanzas"}>
-        <TabsList>
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="finanzas">Finanzas</TabsTrigger>
           <TabsTrigger value="facturacion">Facturación</TabsTrigger>
           {!isAccountant && <TabsTrigger value="clientes">Clientes ({clients.length})</TabsTrigger>}
@@ -82,6 +83,7 @@ export function AdminModule() {
             </TabsTrigger>
           )}
           {!isAccountant && <TabsTrigger value="crm">CRM</TabsTrigger>}
+          {isSuperadmin && <TabsTrigger value="gestion">Gestión</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="actividad">Actividad</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="claves-mcp">Claves MCP</TabsTrigger>}
         </TabsList>
@@ -132,6 +134,11 @@ export function AdminModule() {
         <TabsContent value="crm" className="pt-6">
           <CrmModule />
         </TabsContent>
+        {isSuperadmin && (
+          <TabsContent value="gestion" className="pt-6">
+            <GestionTiendas />
+          </TabsContent>
+        )}
         {isSuperadmin && (
           <TabsContent value="actividad" className="pt-6">
             <ActividadModule />
