@@ -231,6 +231,10 @@ export const adminApi = {
   quitarResponsable: (storeId: string, userId: string) =>
     apiRequest<{ removed: boolean }>(`/admin/gestion/tiendas/${storeId}/responsables/${userId}`, { method: 'DELETE' }),
 
+  /** Varias tiendas a la vez: cambiar la gestión y/o asignar un responsable (todo o nada). */
+  gestionEnLote: (dto: { storeIds: string[]; managed?: boolean; userId?: string; area?: string; principal?: boolean }) =>
+    apiRequest<{ stores: number; changed: number; assigned: number }>('/admin/gestion/lote', { method: 'POST', body: JSON.stringify(dto) }),
+
   /** Elimina la cuenta y todos sus datos */
   deleteClient: (id: string) =>
     apiRequest<{ message: string }>(`/admin/clients/${id}`, { method: 'DELETE' }),

@@ -42,18 +42,108 @@ function useCambio<V>(accion: (v: V) => Promise<unknown>, alTerminar?: () => voi
   });
 }
 
+/** Buscar y elegir una cuenta para ponerla de responsable. */
+function ElegirPersona({ tiendas, yaAsignados, elegido, onElegir }: { tiendas: TiendaEnGestion[]; yaAsignados: string[]; elegido: Candidato | null; onElegir: (c: Candidato | null) => void }) {
+  const [busqueda, setBusqueda] = useState("");
+  const cuentasQuery = useQuery({ queryKey: ["admin-clients"], queryFn: () => adminApi.getClients(), staleTime: 30_000 });
+  const lista = candidatos(cuentasQuery.data?.data ?? [], tiendas, yaAsignados, busqueda);
+
+  if (elegido) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-border/60 p-3">
+        <span className="flex-1 min-w-0 text-sm truncate">{elegido.nombre} · {elegido.email}</span>
+        <Button size="sm" variant="ghost" onClick={() => { onElegir(null); setBusqueda(""); }}>Cambiar</Button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <Input id="buscar-responsable" aria-label="Buscar persona" placeholder="Buscar por nombre o correo…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+      <div className="max-h-48 overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/50">
+        {cuentasQuery.isLoading && <p className="p-3 text-sm text-muted-foreground">Cargando cuentas…</p>}
+        {!cuentasQuery.isLoading && lista.length === 0 && <p className="p-3 text-sm text-muted-foreground">No hay cuentas que coincidan.</p>}
+        {lista.slice(0, 50).map((c) => (
+          <button key={c.id} type="button" onClick={() => onElegir(c)} className="flex w-full items-center gap-2 p-3 text-left hover:bg-muted/50">
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm truncate">{c.nombre}</span>
+              <span className="block text-xs text-muted-foreground truncate">{c.email}</span>
+            </span>
+            <Badge variant="outline" className="text-[10px] shrink-0">{TIPOS[c.tipo]}</Badge>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Un responsable para varias tiendas a la vez. */
+function LoteDialog({ seleccion, tiendas, onClose, onHecho }: { seleccion: TiendaEnGestion[]; tiendas: TiendaEnGestion[]; onClose: () => void; onHecho: () => void }) {
+  const [elegido, setElegido] = useState<Candidato | null>(null);
+  const [area, setArea] = useState("");
+  const [principal, setPrincipal] = useState(true);
+  const sinGestion = seleccion.filter((t) => !t.managed).length;
+
+  const asignar = useCambio(
+    (userId: string) => exigir(adminApi.gestionEnLote({
+      storeIds: seleccion.map((t) => t.id),
+      userId,
+      principal,
+      ...(area.trim() ? { area: area.trim() } : {}),
+      ...(sinGestion ? { managed: true } : {}),
+    })),
+    () => { toast.success(`Responsable asignado a ${seleccion.length} ${seleccion.length === 1 ? "tienda" : "tiendas"}`); onHecho(); },
+  );
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !asignar.isPending && onClose()}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Asignar responsable a {seleccion.length} {seleccion.length === 1 ? "tienda" : "tiendas"}</DialogTitle>
+          <DialogDescription>{seleccion.map((t) => t.name).join(", ")}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <ElegirPersona tiendas={tiendas} yaAsignados={[]} elegido={elegido} onElegir={setElegido} />
+          {elegido?.tipo === "cliente" && (
+            <p className="flex gap-2 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              Esta cuenta tiene su propia tienda: parece un cliente. Si la asignas, verá los datos de todas las seleccionadas.
+            </p>
+          )}
+          <div className="space-y-1">
+            <Label htmlFor="area-lote">De qué se ocupa (opcional)</Label>
+            <Input id="area-lote" maxLength={60} placeholder="Marketplaces, publicidad…" value={area} onChange={(e) => setArea(e.target.value)} />
+          </div>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <Checkbox checked={principal} onCheckedChange={(v) => setPrincipal(v === true)} />
+            Que sea el responsable principal en todas
+          </label>
+          {sinGestion > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {sinGestion === 1 ? "Una de ellas está" : `${sinGestion} de ellas están`} en solo sincronización y {sinGestion === 1 ? "pasará" : "pasarán"} a gestión.
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" disabled={asignar.isPending} onClick={onClose}>Cancelar</Button>
+          <Button className="gap-1.5" disabled={!elegido || asignar.isPending} onClick={() => elegido && asignar.mutate(elegido.id)}>
+            {asignar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+            Asignar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Responsables de una tienda gestionada: ver, hacer principal, quitar y agregar. */
 function ResponsablesDialog({ tienda, tiendas, onClose }: { tienda: TiendaEnGestion; tiendas: TiendaEnGestion[]; onClose: () => void }) {
-  const [busqueda, setBusqueda] = useState("");
   const [elegido, setElegido] = useState<Candidato | null>(null);
   const [area, setArea] = useState("");
   const [atodas, setAtodas] = useState(false);
 
-  const cuentasQuery = useQuery({ queryKey: ["admin-clients"], queryFn: () => adminApi.getClients(), staleTime: 30_000 });
-  const lista = candidatos(cuentasQuery.data?.data ?? [], tiendas, tienda.responsables.map((r) => r.userId), busqueda);
   const hermanas = tiendas.filter((t) => t.managed && t.owner?.id === tienda.owner?.id).length;
 
-  const limpiar = () => { setElegido(null); setBusqueda(""); setArea(""); setAtodas(false); };
+  const limpiar = () => { setElegido(null); setArea(""); setAtodas(false); };
   const asignar = useCambio(
     (userId: string) => {
       const dto = { userId, ...(area.trim() ? { area: area.trim() } : {}) };
@@ -97,29 +187,9 @@ function ResponsablesDialog({ tienda, tiendas, onClose }: { tienda: TiendaEnGest
 
         <div className="space-y-3 border-t border-border/60 pt-4">
           <Label htmlFor="buscar-responsable">Agregar responsable</Label>
-          {!elegido ? (
-            <>
-              <Input id="buscar-responsable" placeholder="Buscar por nombre o correo…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/50">
-                {cuentasQuery.isLoading && <p className="p-3 text-sm text-muted-foreground">Cargando cuentas…</p>}
-                {!cuentasQuery.isLoading && lista.length === 0 && <p className="p-3 text-sm text-muted-foreground">No hay cuentas que coincidan.</p>}
-                {lista.slice(0, 50).map((c) => (
-                  <button key={c.id} type="button" onClick={() => setElegido(c)} className="flex w-full items-center gap-2 p-3 text-left hover:bg-muted/50">
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-sm truncate">{c.nombre}</span>
-                      <span className="block text-xs text-muted-foreground truncate">{c.email}</span>
-                    </span>
-                    <Badge variant="outline" className="text-[10px] shrink-0">{TIPOS[c.tipo]}</Badge>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
+          <ElegirPersona tiendas={tiendas} yaAsignados={tienda.responsables.map((r) => r.userId)} elegido={elegido} onElegir={setElegido} />
+          {elegido && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-border/60 p-3">
-                <span className="flex-1 min-w-0 text-sm truncate">{elegido.nombre} · {elegido.email}</span>
-                <Button size="sm" variant="ghost" onClick={limpiar}>Cambiar</Button>
-              </div>
               {elegido.tipo === "cliente" && (
                 <p className="flex gap-2 rounded-lg border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -157,12 +227,32 @@ export function GestionTiendas() {
   const [busqueda, setBusqueda] = useState("");
   const [porCambiar, setPorCambiar] = useState<TiendaEnGestion | null>(null);
   const [conResponsables, setConResponsables] = useState<string | null>(null);
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [lote, setLote] = useState<"asignar" | "gestionar" | "quitar" | null>(null);
 
   const query = useQuery({ queryKey: ["admin-gestion"], queryFn: () => exigir(adminApi.gestionTiendas()) });
   const tiendas = useMemo(() => query.data ?? [], [query.data]);
   const cuentas = useMemo(() => agruparPorCuenta(tiendas, filtro, busqueda), [tiendas, filtro, busqueda]);
   const resumen = resumenDeGestion(tiendas);
   const abierta = tiendas.find((t) => t.id === conResponsables) ?? null;
+  // La selección se mantiene al filtrar o buscar; la barra dice cuántas hay en total.
+  const seleccion = tiendas.filter((t) => marcadas.has(t.id));
+  const visibles = cuentas.flatMap((c) => c.tiendas.map((t) => t.id));
+  const marcar = (ids: string[], si: boolean) => setMarcadas((antes) => {
+    const despues = new Set(antes);
+    ids.forEach((id) => (si ? despues.add(id) : despues.delete(id)));
+    return despues;
+  });
+  const estadoDe = (ids: string[]) => {
+    const n = ids.filter((id) => marcadas.has(id)).length;
+    return n === 0 ? false : n === ids.length ? true : ("indeterminate" as const);
+  };
+  const terminarLote = () => { setLote(null); setMarcadas(new Set()); };
+
+  const cambiarLote = useCambio(
+    (managed: boolean) => exigir(adminApi.gestionEnLote({ storeIds: seleccion.map((t) => t.id), managed })),
+    () => { toast.success("Tiendas actualizadas"); terminarLote(); },
+  );
 
   const cambiar = useCambio(
     (t: TiendaEnGestion) => exigir(adminApi.cambiarGestion(t.id, !t.managed)),
@@ -204,10 +294,28 @@ export function GestionTiendas() {
 
       {cuentas.length === 0 && <p className="text-sm text-muted-foreground">No hay tiendas con ese filtro.</p>}
 
+      {visibles.length > 0 && (
+        <label className="flex w-fit items-center gap-2 text-sm cursor-pointer select-none">
+          <Checkbox checked={estadoDe(visibles)} onCheckedChange={(v) => marcar(visibles, v === true)} />
+          Seleccionar las {visibles.length} que se ven
+        </label>
+      )}
+
+      {seleccion.length > 0 && (
+        <div className="sticky top-20 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-[#FCCB34]/60 bg-card p-3 shadow-lg">
+          <span className="text-sm font-medium mr-auto">{seleccion.length} {seleccion.length === 1 ? "tienda seleccionada" : "tiendas seleccionadas"}</span>
+          <Button size="sm" className="gap-1.5" onClick={() => setLote("asignar")}><UserPlus className="w-4 h-4" /> Asignar responsable</Button>
+          {seleccion.some((t) => !t.managed) && <Button size="sm" variant="outline" onClick={() => setLote("gestionar")}>Pasar a gestión</Button>}
+          {seleccion.some((t) => t.managed) && <Button size="sm" variant="outline" onClick={() => setLote("quitar")}>Quitar de gestión</Button>}
+          <Button size="sm" variant="ghost" onClick={() => setMarcadas(new Set())}>Limpiar</Button>
+        </div>
+      )}
+
       {cuentas.map((c) => (
         <div key={c.id} className="glass rounded-2xl overflow-hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-2 bg-muted/40 px-4 py-3">
-            <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <Checkbox aria-label={`Seleccionar las tiendas de ${c.nombre}`} checked={estadoDe(c.tiendas.map((t) => t.id))} onCheckedChange={(v) => marcar(c.tiendas.map((t) => t.id), v === true)} />
               <span className="font-semibold">{c.nombre}</span>
               <span className="ml-2 text-xs text-muted-foreground break-all">{c.email}</span>
             </div>
@@ -215,7 +323,8 @@ export function GestionTiendas() {
           </div>
           <div className="divide-y divide-border/50">
             {c.tiendas.map((t) => (
-              <div key={t.id} className="flex flex-col md:flex-row md:items-center gap-3 px-4 py-3">
+              <div key={t.id} className={cn("flex flex-col md:flex-row md:items-center gap-3 px-4 py-3", marcadas.has(t.id) && "bg-[#FCCB34]/10")}>
+                <Checkbox aria-label={`Seleccionar ${t.name}`} checked={marcadas.has(t.id)} onCheckedChange={(v) => marcar([t.id], v === true)} />
                 <div className="md:w-1/4 min-w-0">
                   <p className="font-medium truncate">{t.name}</p>
                   <Badge variant="outline" className={cn("mt-1 text-[10px]", t.managed && "border-green-500/40 text-green-600 dark:text-green-400")}>
@@ -248,6 +357,27 @@ export function GestionTiendas() {
       ))}
 
       {abierta && <ResponsablesDialog tienda={abierta} tiendas={tiendas} onClose={() => setConResponsables(null)} />}
+
+      {lote === "asignar" && <LoteDialog seleccion={seleccion} tiendas={tiendas} onClose={() => setLote(null)} onHecho={terminarLote} />}
+
+      <Dialog open={lote === "gestionar" || lote === "quitar"} onOpenChange={(o) => !o && !cambiarLote.isPending && setLote(null)}>
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{lote === "quitar" ? "Quitar de gestión" : "Pasar a gestión"}: {seleccion.filter((t) => t.managed === (lote === "quitar")).length} tiendas</DialogTitle>
+            <DialogDescription>
+              {seleccion.filter((t) => t.managed === (lote === "quitar")).map((t) => t.name).join(", ")}
+              {lote === "quitar" ? ". Sus responsables pierden el acceso al momento; se conservan por si vuelven." : ". Después puedes asignarles responsable."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={cambiarLote.isPending} onClick={() => setLote(null)}>Cancelar</Button>
+            <Button variant={lote === "quitar" ? "destructive" : "default"} disabled={cambiarLote.isPending} onClick={() => cambiarLote.mutate(lote !== "quitar")}>
+              {cambiarLote.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Confirmar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={porCambiar !== null} onOpenChange={(o) => !o && !cambiar.isPending && setPorCambiar(null)}>
         <DialogContent className="sm:max-w-md">

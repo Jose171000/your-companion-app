@@ -21,7 +21,7 @@ interface Props {
 }
 
 const EN_BLANCO = "blanco";
-const GRUPOS = ["Ver", "Productos", "Canales", "Ventas"];
+const GRUPOS = ["Ver", "Productos", "Canales", "Ventas", "Gestión"];
 
 const titulos = (claves: Iterable<Permiso>, catalogo: readonly PermisoDelCatalogo[]) =>
   [...claves].map((c) => catalogo.find((p) => p.clave === c)?.titulo ?? c);
