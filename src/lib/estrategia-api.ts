@@ -30,13 +30,23 @@ export interface ResumenDeTareas {
   porConfirmar: number;
 }
 
+/** Alguien del equipo del cliente en esta tienda (solo lo recibe la agencia). */
+export interface PersonaDelCliente {
+  id: string;
+  name: string;
+  email?: string;
+  rol?: string;
+  /** Puede aprobar entregas. */
+  aprueba?: boolean;
+}
+
 export interface Tablero {
   agencia: boolean;
   /** Puede dar por buenas las entregas: el cliente o el responsable de la tienda. */
   revisa?: boolean;
   resumen: ResumenDeTareas;
   tareas: Tarea[];
-  personas?: { synkro: { id: string; name: string; principal: boolean }[]; cliente: { id: string; name: string }[] };
+  personas?: { synkro: { id: string; name: string; principal: boolean }[]; cliente: PersonaDelCliente[] };
 }
 
 export interface TiendaDelPortafolio extends ResumenDeTareas {

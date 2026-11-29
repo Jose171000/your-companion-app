@@ -35,7 +35,9 @@ export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, on
   const [porConfirmar, setPorConfirmar] = useState(tarea?.needsConfirmation ?? false);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
 
-  const lista = side === "cliente" ? personas.cliente : personas.synkro;
+  const lista = side === "cliente"
+    ? personas.cliente.map((p) => ({ id: p.id, name: p.rol ? `${p.name} · ${p.rol}` : p.name }))
+    : personas.synkro;
   const principal = personas.synkro.find((p) => p.principal);
 
   const guardar = () => onGuardar({
@@ -96,6 +98,11 @@ export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, on
                 </SelectContent>
               </Select>
             </div>
+            {side === "cliente" && personas.cliente.length === 0 && (
+              <p className="text-xs text-yellow-600 dark:text-yellow-400 sm:col-span-2">
+                Esta tienda no tiene a nadie del cliente: nadie verá este pendiente ni podrá aprobarlo. Invítalo desde la tienda.
+              </p>
+            )}
             <div className="space-y-1">
               <Label>Estado</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>

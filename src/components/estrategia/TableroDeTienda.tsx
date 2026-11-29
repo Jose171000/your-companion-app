@@ -65,6 +65,25 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
         {agencia && <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>}
       </div>
 
+      {agencia && personas && (
+        personas.cliente.length === 0 ? (
+          <p className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
+            Esta tienda todavía no tiene a nadie del cliente: no verá sus pendientes ni podrá aprobar. Invítalo desde la tienda.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Cliente:</span>
+            {personas.cliente.map((p) => (
+              <Badge key={p.id} variant="outline" className="max-w-full gap-1 font-normal">
+                <span className="truncate">{[p.name, p.rol, p.email].filter(Boolean).join(" · ")}</span>
+                {p.aprueba && <span className="text-[#b58900] dark:text-[#FCCB34]">· aprueba</span>}
+              </Badge>
+            ))}
+            {!personas.cliente.some((p) => p.aprueba) && <span className="text-yellow-600 dark:text-yellow-400">Nadie del cliente puede aprobar.</span>}
+          </div>
+        )
+      )}
+
       <div className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4">
         <div className="text-3xl font-bold">{resumen.avance === null ? "—" : `${resumen.avance}%`}</div>
         <div className="flex-1 min-w-[180px] space-y-1">
