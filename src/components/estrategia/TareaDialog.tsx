@@ -15,9 +15,12 @@ const NADIE = "nadie";
 const AUTO = "auto";
 
 /** Crear o editar un pendiente (solo la agencia). */
-export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, onEliminar }: {
+export function TareaDialog({ tarea, personas, proyectos = [], proyectoInicial = null, guardando, onClose, onGuardar, onEliminar }: {
   tarea: Tarea | null;
   personas: NonNullable<Tablero["personas"]>;
+  proyectos?: { id: string; name: string }[];
+  /** El proyecto que se está viendo: un pendiente nuevo nace en él. */
+  proyectoInicial?: string | null;
   guardando: boolean;
   onClose: () => void;
   onGuardar: (dto: TareaDto) => void;
@@ -34,6 +37,7 @@ export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, on
   const [visible, setVisible] = useState(tarea?.visibleToClient ?? true);
   const [porConfirmar, setPorConfirmar] = useState(tarea?.needsConfirmation ?? false);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const [proyecto, setProyecto] = useState((tarea ? tarea.projectId : proyectoInicial) ?? NADIE);
 
   const lista = side === "cliente"
     ? personas.cliente.map((p) => ({ id: p.id, name: p.rol ? `${p.name} · ${p.rol}` : p.name }))
@@ -50,6 +54,7 @@ export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, on
     dueDate: dueDate || null,
     visibleToClient: visible,
     needsConfirmation: porConfirmar,
+    projectId: proyecto === NADIE ? null : proyecto,
     // «Por defecto» no se envía: el servidor lo da al responsable principal.
     ...(quien === AUTO ? {} : { assigneeId: quien === NADIE ? null : quien }),
   });
@@ -75,6 +80,19 @@ export function TareaDialog({ tarea, personas, guardando, onClose, onGuardar, on
             <Label htmlFor="t-nota">Nota interna (solo Synkro)</Label>
             <Textarea id="t-nota" rows={2} maxLength={4000} value={internalNote} onChange={(e) => setInternalNote(e.target.value)} />
           </div>
+
+          {proyectos.length > 0 && (
+            <div className="space-y-1">
+              <Label>Proyecto</Label>
+              <Select value={proyecto} onValueChange={setProyecto}>
+                <SelectTrigger aria-label="Proyecto"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NADIE}>Sin proyecto</SelectItem>
+                  {proyectos.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">

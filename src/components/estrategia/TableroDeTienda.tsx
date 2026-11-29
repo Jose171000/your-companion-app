@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TareaDialog } from "./TareaDialog";
+import { PlanDeTienda } from "./PlanDeTienda";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -30,9 +31,12 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
   const [editando, setEditando] = useState<Tarea | "nueva" | null>(null);
   const [cambios, setCambios] = useState<Tarea | null>(null);
   const [comentario, setComentario] = useState("");
+  const [proyecto, setProyecto] = useState<string | null>(null);
+  const plan = useQuery({ queryKey: ["estrategia-plan", storeId], queryFn: () => exigir(estrategiaApi.plan(storeId)) });
 
   const refrescar = () => {
     queryClient.invalidateQueries({ queryKey: clave });
+    queryClient.invalidateQueries({ queryKey: ["estrategia-plan", storeId] });
     queryClient.invalidateQueries({ queryKey: ["estrategia-portafolio"] });
   };
   const opciones = { onError: (e: Error) => toast.error(e.message), onSettled: refrescar };
@@ -84,6 +88,9 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
         )
       )}
 
+      {plan.data && <PlanDeTienda storeId={storeId} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={setProyecto} />}
+      {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
+
       <div className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4">
         <div className="text-3xl font-bold">{resumen.avance === null ? "—" : `${resumen.avance}%`}</div>
         <div className="flex-1 min-w-[180px] space-y-1">
@@ -97,9 +104,16 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
         {!agencia && esperan > 0 && <Badge className="bg-[#FCCB34] text-[#111] hover:bg-[#FCCB34]">{esperan} {esperan === 1 ? "espera" : "esperan"} tu revisión</Badge>}
       </div>
 
+      {proyecto && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Pendientes del proyecto «{plan.data?.proyectos.find((p) => p.id === proyecto)?.name}»</span>
+          <Button size="sm" variant="ghost" onClick={() => setProyecto(null)}>Ver todos</Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
         {COLUMNAS.map((c) => {
-          const suyas = ordenar(tareas, c.estado);
+          const suyas = ordenar(proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas, c.estado);
           return (
             <section key={c.estado} className="glass rounded-2xl p-3 space-y-2 min-w-0" aria-label={agencia ? c.agencia : c.cliente}>
               <h3 className="flex justify-between text-sm font-semibold">
@@ -140,6 +154,8 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
           key={editando === "nueva" ? "nueva" : editando.id}
           tarea={editando === "nueva" ? null : editando}
           personas={personas}
+          proyectos={plan.data?.proyectos ?? []}
+          proyectoInicial={proyecto}
           guardando={guardar.isPending || eliminar.isPending}
           onClose={() => setEditando(null)}
           onGuardar={(dto) => guardar.mutate(dto)}

@@ -12,6 +12,7 @@ export interface Tarea {
   assigneeName: string | null;
   executor: 'persona' | 'ia';
   origin: 'manual' | 'reunion' | 'solicitud';
+  projectId?: string | null;
   dueDate: string | null;
   vencida: boolean;
   needsConfirmation: boolean;
@@ -56,7 +57,47 @@ export interface TiendaDelPortafolio extends ResumenDeTareas {
   responsables: { userId: string; name: string; principal: boolean }[];
 }
 
+export interface ProyectoDelPlan {
+  id: string;
+  name: string;
+  ownerId: string | null;
+  ownerName: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  total: number;
+  listas: number;
+  avance: number | null;
+  enRiesgo: boolean;
+}
+
+export interface ResultadoClave {
+  title: string;
+  current: number;
+  target: number;
+  unit?: string;
+}
+
+export interface Plan {
+  agencia: boolean;
+  objetivo: { title: string; dueDate: string | null; avance: number | null; results: (ResultadoClave & { avance: number })[] } | null;
+  proyectos: ProyectoDelPlan[];
+}
+
+export interface ObjetivoDto {
+  title: string;
+  dueDate: string | null;
+  results: ResultadoClave[];
+}
+
+export interface ProyectoDto {
+  name: string;
+  ownerId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
 export interface TareaDto {
+  projectId?: string | null;
   title?: string;
   description?: string;
   internalNote?: string;
@@ -73,6 +114,12 @@ export interface TareaDto {
 const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: { 'X-Store-Id': storeId } });
 
 export const estrategiaApi = {
+  plan: (storeId: string) => apiRequest<Plan>('/estrategia/plan', en(storeId, { method: 'GET' })),
+  guardarObjetivo: (storeId: string, dto: ObjetivoDto) => apiRequest<Plan>('/estrategia/plan/objetivo', en(storeId, { method: 'PUT', body: JSON.stringify(dto) })),
+  crearProyecto: (storeId: string, dto: ProyectoDto) => apiRequest<Plan>('/estrategia/plan/proyectos', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  actualizarProyecto: (storeId: string, id: string, dto: ProyectoDto) =>
+    apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'PATCH', body: JSON.stringify(dto) })),
+  eliminarProyecto: (storeId: string, id: string) => apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'DELETE' })),
   portafolio: () => apiRequest<TiendaDelPortafolio[]>('/estrategia/portafolio', { method: 'GET' }),
   tablero: (storeId: string) => apiRequest<Tablero>('/estrategia/tareas', en(storeId, { method: 'GET' })),
   crear: (storeId: string, dto: TareaDto) => apiRequest<Tarea>('/estrategia/tareas', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
