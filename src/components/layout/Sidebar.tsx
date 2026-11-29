@@ -43,9 +43,9 @@ export function isSectionAllowed(
 
 const navItems: NavItem[] = [
   { icon: LayoutDashboard, label: "Dashboard", id: "dashboard" },
-  { icon: Target, label: "Estrategia", id: "estrategia" },
+  { icon: Target, label: "Estrategia", id: "estrategia", badge: "Nuevo" },
   { icon: Package, label: "Productos", id: "products" },
-  { icon: Sparkles, label: "IA Productos", id: "ai-products", badge: "Nuevo" },
+  { icon: Sparkles, label: "IA Productos", id: "ai-products" },
   { icon: Store, label: "Marketplaces", id: "marketplaces" },
   { icon: BarChart3, label: "Analíticas", id: "analytics" },
   { icon: Users, label: "CRM", id: "crm" },

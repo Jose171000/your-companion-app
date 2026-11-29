@@ -60,7 +60,7 @@ function ComingSoonSection({ section }: { section: string }) {
 // so the module can show the connection result.
 const INITIAL_SECTION = new URLSearchParams(window.location.search).has("meli")
   ? "marketplaces"
-  : "ai-products";
+  : "dashboard";
 
 function DashboardContent() {
   const [activeItem, setActiveItem]         = useState(INITIAL_SECTION);
