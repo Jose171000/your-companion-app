@@ -31,6 +31,7 @@ import {
 } from "./DashboardParts";
 import { NegocioView } from "./NegocioView";
 import { InsightsView } from "./ClientInsights";
+import { etiquetaDeEntrega, ProyectosDelCliente } from "./Proyectos";
 
 const TONO_RECOMENDACION: Record<string, string> = {
   pasar_a_comision: "bg-green-500/10 text-green-500 border-green-500/30",
@@ -257,10 +258,12 @@ function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | nu
   const [vigenteDesde, setVigenteDesde] = useState("");
   const [notas, setNotas] = useState("");
 
-  // Al abrir otro cliente, la ficha parte de su resumen y el formulario de su plan actual.
+  // Al abrir otro cliente, la ficha parte de su resumen; al guardar algo del mismo, se queda en su pestaña.
+  useEffect(() => { setTab("resumen"); }, [cliente?.id]);
+
+  // El formulario parte del plan actual del cliente.
   useEffect(() => {
     if (!cliente) return;
-    setTab("resumen");
     setModelo(cliente.plan.modelo);
     setCuota(cliente.plan.cuotaFija != null ? String(cliente.plan.cuotaFija) : "");
     setCuotaConIgv(cliente.plan.cuotaIncluyeIgv);
@@ -558,6 +561,8 @@ function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | nu
               {guardar.isPending ? "Guardando…" : "Guardar plan"}
             </Button>
 
+            <ProyectosDelCliente clienteId={cliente.id} proyectos={cliente.proyectos ?? []} moneda={moneda} igv={igv} />
+
             <ZonaDePeligro cliente={cliente} onDeleted={onClose} />
           </TabsContent>
         </Tabs>
@@ -666,6 +671,17 @@ function FilaCliente({ c, onOpen }: { c: AgencyClient; onOpen: () => void }) {
             c.plan.tasa != null ? `${c.plan.tasa}% ${etiquetaIgv(c.plan.comisionIncluyeIgv)}` : null,
           ].filter(Boolean).join(" · ") || "—"}
         </p>
+        {(c.proyectos ?? []).filter((p) => p.abierto).map((p) => {
+          const e = etiquetaDeEntrega(p);
+          return (
+            <div key={p.id} className="mt-1">
+              <Badge className={cn("text-[10px] max-w-full", e.tono)}>
+                <span className="truncate">Proyecto · {e.texto.charAt(0).toLowerCase() + e.texto.slice(1)}</span>
+              </Badge>
+              {p.saldo > 0 && <p className="text-[11px] text-muted-foreground">Falta {moneyIn(p.saldo, p.moneda)}</p>}
+            </div>
+          );
+        })}
       </div>
 
       <div className="col-span-6 md:col-span-2">
@@ -737,7 +753,7 @@ export function AgencyControl() {
           icon={<HandCoins className="w-5 h-5 text-primary" />}
           label="Por ingresar hasta su fecha de cobro"
           value={moneyIn(t.porIngresar.total)}
-          hint={`IGV incluido · ${detalleIgv(t.porIngresar)}`}
+          hint={`IGV incluido · ${detalleIgv(t.porIngresar)}${t.porIngresarProyectos?.total ? ` · incluye ${moneyIn(t.porIngresarProyectos.total)} de proyectos` : ""}`}
         />
         <Kpi
           icon={<BadgeDollarSign className="w-5 h-5 text-primary" />}

@@ -1,3 +1,4 @@
+import { ResumenDeProyecto } from "./Proyectos";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useStores } from "@/contexts/StoreContext";
@@ -326,6 +327,15 @@ export function InsightsView({ i }: { i: DashboardInsights }) {
         <section>
           <SectionTitle title="Plan y cobros" subtitle={`${NOMBRE_DE_MODELO[i.plan.modelo]} · lo que se paga y cuándo`} />
           <PlanCard plan={i.plan} />
+        </section>
+      )}
+
+      {!!i.proyectos?.length && (
+        <section>
+          <SectionTitle title="Tus proyectos" subtitle="Trabajos de pago único: fecha de entrega y saldo" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {i.proyectos.map((p) => <ResumenDeProyecto key={p.id} p={p} />)}
+          </div>
         </section>
       )}
 

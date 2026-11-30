@@ -114,6 +114,7 @@ export interface Ganadora {
 }
 
 export interface DashboardInsights {
+  proyectos?: ProyectoDeTienda[];
   ganadoras: Ganadora[];
   porDespachar: { vencidos: number; hoy: number; total: number };
   ventasDiarias: { dia: string; pedidos: number; importe: number }[];
@@ -132,6 +133,7 @@ export interface Propuesta {
 
 /** Cada tienda es un cliente de la agencia. */
 export interface AgencyClient {
+  proyectos?: ProyectoDeTienda[];
   id: string;
   nombre: string;
   /** Correo de quien creó la tienda (no siempre es el cliente) */
@@ -147,6 +149,43 @@ export interface AgencyClient {
   ultimoPago: { fecha: string; monto: number } | null;
   propuesta: Propuesta;
   notasDePropuesta: string | null;
+}
+
+/** Un trabajo de pago único de un cliente; convive con su plan mensual. */
+export interface ProyectoDeTienda {
+  id: string;
+  nombre: string;
+  moneda: string;
+  monto: number;
+  incluyeIgv: boolean;
+  porcentajeInicial: number;
+  inicio: string | null;
+  diasDePlazo: number;
+  fechaLimiteManual: string | null;
+  entregadoEl: string | null;
+  notas: string | null;
+  pagos: number;
+  total: TotalConIgv;
+  inicial: number;
+  pagado: number;
+  saldo: number;
+  porCobrarAhora: number;
+  fechaLimite: string | null;
+  diasHabiles: number | null;
+  entrega: 'esperando_pago' | 'en_curso' | 'por_vencer' | 'vence_hoy' | 'atrasado' | 'entregado';
+  entregadoATiempo: boolean | null;
+  abierto: boolean;
+}
+
+export interface StoreProjectDto {
+  name?: string;
+  amount?: number;
+  includesIgv?: boolean;
+  upfrontPercent?: number;
+  startDate?: string | null;
+  businessDays?: number;
+  dueDate?: string | null;
+  deliveredAt?: string | null;
 }
 
 export interface Agency {
@@ -165,6 +204,9 @@ export interface Agency {
     porIngresar: TotalConIgv;
     porIngresarCuotas: TotalConIgv;
     porIngresarComisiones: TotalConIgv;
+    /** Saldo pendiente de los proyectos de pago único */
+    porIngresarProyectos?: TotalConIgv;
+    proyectosAbiertos?: number;
     /** Comisión acumulada en los ciclos abiertos, sin IGV */
     comisionAcumulada: number;
     comisionProyectada: number;
@@ -208,9 +250,16 @@ export interface StorePaymentDto {
   paidAt: string;
   method?: string;
   notes?: string;
+  /** Proyecto de pago único al que corresponde */
+  projectId?: string;
 }
 
 export const dashboardApi = {
+  createProject: (storeId: string, dto: StoreProjectDto) =>
+    apiRequest<{ id: string }>(`/dashboard/agency/stores/${storeId}/projects`, { method: 'POST', body: JSON.stringify(dto) }),
+  updateProject: (projectId: string, dto: StoreProjectDto) =>
+    apiRequest<{ id: string }>(`/dashboard/agency/projects/${projectId}`, { method: 'PATCH', body: JSON.stringify(dto) }),
+  deleteProject: (projectId: string) => apiRequest<{ message: string }>(`/dashboard/agency/projects/${projectId}`, { method: 'DELETE' }),
   getSummary: () => apiRequest<DashboardSummary>('/dashboard/summary', { method: 'GET' }),
   getInsights: () => apiRequest<DashboardInsights>('/dashboard/insights', { method: 'GET' }),
   getAgency: () => apiRequest<Agency>('/dashboard/agency', { method: 'GET' }),
