@@ -33,7 +33,12 @@ export function CargasMasivas() {
     queryKey: ["bulk-batches", activeStore?.id],
     queryFn: () => bulkUploadApi.getBatches(),
     enabled: puede && !!activeStore?.id,
-    refetchInterval: (q) => (q.state.data?.data?.cargas?.some(enMarcha) ? 5000 : false),
+    // El envío a Ripley sale cuando la carga ya terminó (y puede esperar su turno): se sigue mirando mientras falte.
+    refetchInterval: (q) => {
+      const lista = q.state.data?.data?.cargas ?? [];
+      if (lista.some(enMarcha)) return 5000;
+      return lista.some((c) => c.ripley?.pendientes && Date.now() - new Date(c.creada).getTime() < 3 * 3_600_000) ? 20000 : false;
+    },
   });
   const cargas = data?.data?.cargas ?? [];
   const activas = cargas.filter(enMarcha);
@@ -83,6 +88,7 @@ function Carga({ carga }: { carga: CargaMasiva }) {
   const porcentaje = carga.total ? Math.min(100, Math.round((hechos / carga.total) * 100)) : 0;
   const { texto, clase } = ESTADOS[carga.estado];
   const f = carga.falabella;
+  const r = carga.ripley ?? { pendientes: 0, enviados: 0, rechazados: 0 };
   const Icono = carga.estado === "procesando" ? Loader2 : carga.estado === "en_cola" ? Clock : carga.estado === "detenida" || carga.fallidos ? AlertTriangle : CheckCircle2;
 
   const reintentar = async () => {
@@ -122,6 +128,13 @@ function Carga({ carga }: { carga: CargaMasiva }) {
             {f.rechazados ? ` · ${f.rechazados} rechazados` : ""}
           </p>
         )}
+        {r.enviados + r.pendientes + r.rechazados > 0 && (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            Ripley: {r.enviados} enviados
+            {r.pendientes ? ` · ${r.pendientes} esperando envío` : ""}
+            {r.rechazados ? ` · ${r.rechazados} no enviados` : ""}
+          </p>
+        )}
       </button>
 
       {abierta && (
@@ -159,16 +172,23 @@ function resultado(p: ProductoDeCarga) {
   return { texto: "Creado", clase: "text-green-500" };
 }
 
+function enRipley(p: ProductoDeCarga) {
+  if (p.ripley === "rechazado") return { texto: `Ripley no lo recibió: ${p.ripleyError ?? "sin detalle"}`, clase: "text-amber-500" };
+  if (p.ripley === "pendiente") return { texto: "Ripley: esperando envío", clase: "text-muted-foreground" };
+  if (p.ripley === "enviado") return { texto: p.ripleyError ? `Enviado a Ripley. ${p.ripleyError}` : "Enviado a Ripley", clase: p.ripleyError ? "text-amber-500" : "text-green-500" };
+  return null;
+}
+
 function Productos({ carga }: { carga: CargaMasiva }) {
   const [soloProblemas, setSoloProblemas] = useState(false);
   const { data, isLoading } = useQuery({
-    queryKey: ["bulk-batches", "productos", carga.id, carga.creados, carga.fallidos, carga.falabella.enviados, carga.falabella.rechazados],
+    queryKey: ["bulk-batches", "productos", carga.id, carga.creados, carga.fallidos, carga.falabella.enviados, carga.falabella.rechazados, carga.ripley?.enviados, carga.ripley?.rechazados],
     queryFn: () => bulkUploadApi.getBatchProducts(carga.id),
   });
   if (isLoading) return <p className="text-xs text-muted-foreground">Cargando productos…</p>;
   if (data?.error) return <p className="text-xs text-red-500">{data.error}</p>;
   const todos = data?.data?.productos ?? [];
-  const conProblema = todos.filter((p) => p.estado === "fallido" || p.falabella === "rechazado");
+  const conProblema = todos.filter((p) => p.estado === "fallido" || p.falabella === "rechazado" || p.ripley === "rechazado");
   const visibles = soloProblemas ? conProblema : todos;
 
   return (
@@ -181,6 +201,7 @@ function Productos({ carga }: { carga: CargaMasiva }) {
       <ul className="divide-y divide-border max-h-80 overflow-y-auto">
         {visibles.map((p) => {
           const r = resultado(p);
+          const ripley = enRipley(p);
           const motivo = p.error || p.falabellaError;
           return (
             <li key={p.sku} className="py-1.5 text-xs">
@@ -189,6 +210,7 @@ function Productos({ carga }: { carga: CargaMasiva }) {
                 <span className={r.clase}>{r.texto}</span>
               </div>
               {motivo && <p className="text-muted-foreground break-words">{motivo}</p>}
+              {ripley && <p className={cn("break-words", ripley.clase)}>{ripley.texto}</p>}
             </li>
           );
         })}

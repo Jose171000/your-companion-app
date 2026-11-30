@@ -66,6 +66,7 @@ export interface CargaMasiva {
   /** Filas del Excel que no entraron, con su motivo */
   rechazadas: string[];
   falabella: { pendientes: number; enviados: number; rechazados: number };
+  ripley?: { pendientes: number; enviados: number; rechazados: number };
   sePuedeReintentar: boolean;
 }
 
@@ -76,6 +77,9 @@ export interface ProductoDeCarga {
   productId: string | null;
   falabella: string | null;
   falabellaError: string | null;
+  ripley?: string | null;
+  /** Por qué no se envió a Ripley o, si salió, qué se cambió (marca GENÉRICO) */
+  ripleyError?: string | null;
 }
 
 export interface BulkUploadStatus {
