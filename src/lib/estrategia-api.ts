@@ -57,6 +57,17 @@ export interface TiendaDelPortafolio extends ResumenDeTareas {
   responsables: { userId: string; name: string; principal: boolean }[];
 }
 
+export interface Reunion {
+  id: string;
+  reason: string;
+  reasonLabel: string;
+  startAt: string;
+  endAt: string;
+  meetUrl: string | null;
+  createdBy: string | null;
+  transcriptionOn: boolean;
+}
+
 export interface Solicitud {
   id: string;
   type: string;
@@ -141,6 +152,11 @@ export interface TareaDto {
 const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: { 'X-Store-Id': storeId } });
 
 export const estrategiaApi = {
+  reuniones: (storeId: string) =>
+    apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
+  horarios: (storeId: string) => apiRequest<string[]>('/estrategia/reuniones/horarios', en(storeId, { method: 'GET' })),
+  reservar: (storeId: string, start: string, reason: string) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason }) })),
+  cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
     apiRequest<{ managed: boolean; tipos: Record<string, string>; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
   enviarSolicitud: (storeId: string, dto: SolicitudDto) => apiRequest<Solicitud>('/estrategia/solicitudes', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),

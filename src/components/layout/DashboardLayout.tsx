@@ -98,6 +98,17 @@ function DashboardContent() {
   };
   const canSee         = (id: string) => isSectionAllowed(id, allowed, isAdmin || isAccountant) && storeAllows(id);
 
+  // De vuelta de Google (conectar el calendario de la agencia): avisa y limpia la dirección.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const google = url.searchParams.get("google");
+    if (!google) return;
+    if (google === "conectado") toast.success("Cuenta de Google conectada");
+    else toast.error("No se pudo conectar Google. Vuelve a intentarlo desde Superadmin → Gestión y marca todos los permisos.");
+    url.searchParams.delete("google");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
+
   // Si la sección inicial no está permitida, aterriza en el dashboard
   useEffect(() => {
     if (user && !canSee(activeItem)) setActiveItem("dashboard");

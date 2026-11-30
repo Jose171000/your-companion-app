@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { deQuien, fechaCorta, ordenar } from '../src/lib/estrategia-logic.ts';
+import { deQuien, diasDeHorarios, fechaCorta, fechaYHora, ordenar } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -15,6 +15,9 @@ igual('de quién: sin persona del equipo es Synkro', deQuien({ side: 'synkro', a
 igual('de quién: lo del cliente, dicho al cliente', deQuien({ side: 'cliente', assigneeName: null }, false), 'Tu equipo');
 igual('de quién: lo del cliente, dicho a la agencia', deQuien({ side: 'cliente', assigneeName: null }, true), 'Cliente');
 igual('la fecha no se corre de día', [fechaCorta('2026-12-01'), fechaCorta('2026-01-31')], ['1 dic', '31 ene']);
+
+igual('los huecos se agrupan por día de Lima (las 23:00 de Lima ya son el día siguiente en UTC)', diasDeHorarios(['2026-12-01T14:00:00Z', '2026-12-02T04:00:00Z', '2026-12-02T14:00:00Z']).map((d) => [d.titulo, d.horas.length]), [['mar 1 dic', 2], ['mié 2 dic', 1]]);
+igual('fecha y hora de Lima', fechaYHora('2026-12-01T14:30:00Z'), 'mar 1 dic, 09:30');
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

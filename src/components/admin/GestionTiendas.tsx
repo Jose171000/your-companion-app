@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Loader2, Search, Star, Trash2, UserPlus, Users } from "lucide-react";
 import { adminApi, TiendaEnGestion } from "@/lib/admin-api";
 import { agruparPorCuenta, Candidato, candidatos, FiltroDeGestion, resumenDeGestion } from "@/lib/gestion-logic";
+import { CuentaDeGoogle } from "./CuentaDeGoogle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -269,6 +270,7 @@ export function GestionTiendas() {
 
   return (
     <div className="space-y-4 min-w-0">
+      <CuentaDeGoogle />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[["Tiendas gestionadas", resumen.gestionadas], ["Solo sincronización", resumen.sync], ["Gestionadas sin responsable", resumen.porAsignar]].map(([texto, n]) => (
           <div key={texto} className="glass rounded-2xl p-4">

@@ -235,6 +235,11 @@ export const adminApi = {
   gestionEnLote: (dto: { storeIds: string[]; managed?: boolean; userId?: string; area?: string; principal?: boolean }) =>
     apiRequest<{ stores: number; changed: number; assigned: number }>('/admin/gestion/lote', { method: 'POST', body: JSON.stringify(dto) }),
 
+  /** La cuenta de Google de la agencia (calendario y reuniones). */
+  googleEstado: () => apiRequest<{ configured: boolean; connected: boolean; email: string | null; redirectUri: string }>('/admin/google', { method: 'GET' }),
+  googleConectar: () => apiRequest<{ authUrl: string }>('/admin/google/conectar', { method: 'POST' }),
+  googleDesconectar: () => apiRequest<{ connected: boolean }>('/admin/google', { method: 'DELETE' }),
+
   /** Elimina la cuenta y todos sus datos */
   deleteClient: (id: string) =>
     apiRequest<{ message: string }>(`/admin/clients/${id}`, { method: 'DELETE' }),

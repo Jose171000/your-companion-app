@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableroDeTienda } from "./TableroDeTienda";
+import { ReunionesDeTienda } from "./Reuniones";
 import { BandejaDeSolicitudes, SolicitudesDeTienda } from "./Solicitudes";
 
 /** Para la agencia: las tiendas gestionadas a su cargo, con su avance; al abrir una, su tablero. */
@@ -28,6 +29,7 @@ function Portafolio({ esSuperadmin }: { esSuperadmin: boolean }) {
     return (
       <div className="space-y-4">
         <TableroDeTienda storeId={abierta.id} nombre={abierta.name} puedeAprobar={false} onVolver={() => setAbierta(null)} />
+        <ReunionesDeTienda storeId={abierta.id} puedeReservar />
         <SolicitudesDeTienda storeId={abierta.id} puedeEnviar={false} />
       </div>
     );
@@ -108,6 +110,7 @@ export function EstrategiaModule() {
           <p className="text-sm text-muted-foreground">Pide ayuda, una capacitación o asesoría, o pasa a gestión para que lo hagamos por ti.</p>
         </div>
       )}
+      <ReunionesDeTienda storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} />
       <SolicitudesDeTienda storeId={activeStore.id} puedeEnviar={can("solicitudes.crear")} />
     </div>
   );
