@@ -351,8 +351,8 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
               <Input id="rp-nombre" maxLength={125} value={nombre} onChange={(e) => setNombre(e.target.value.toLocaleUpperCase("es"))} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rp-corta" className="text-xs">Descripción corta <span className="text-muted-foreground font-normal">(texto plano, máx. 250)</span></Label>
-              <Input id="rp-corta" maxLength={250} value={corta} onChange={(e) => setCorta(e.target.value)} />
+              <Label htmlFor="rp-corta" className="text-xs">Descripción corta <span className="text-muted-foreground font-normal">(texto plano, máx. 180 · {corta.length}/180)</span></Label>
+              <Input id="rp-corta" maxLength={180} value={corta} onChange={(e) => setCorta(e.target.value)} />
             </div>
             <p className="text-[11px] text-muted-foreground">La descripción completa es la ficha HTML general del producto (la misma de los demás canales).</p>
           </div>
