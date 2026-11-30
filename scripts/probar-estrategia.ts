@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { deQuien, diasDeHorarios, fechaCorta, fechaYHora, ordenar } from '../src/lib/estrategia-logic.ts';
+import { deQuien, diasDeHorarios, fechaCorta, fechaYHora, ordenar, semanasDe, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -18,6 +18,12 @@ igual('la fecha no se corre de día', [fechaCorta('2026-12-01'), fechaCorta('202
 
 igual('los huecos se agrupan por día de Lima (las 23:00 de Lima ya son el día siguiente en UTC)', diasDeHorarios(['2026-12-01T14:00:00Z', '2026-12-02T04:00:00Z', '2026-12-02T14:00:00Z']).map((d) => [d.titulo, d.horas.length]), [['mar 1 dic', 2], ['mié 2 dic', 1]]);
 igual('fecha y hora de Lima', fechaYHora('2026-12-01T14:30:00Z'), 'mar 1 dic, 09:30');
+
+const semanas = semanasDe(['2026-12-01', '2026-12-08']);
+igual('semanas completas de lunes a domingo, cruzando de mes', [semanas.length, semanas[0][0].clave, semanas[1][6].clave], [2, '2026-11-30', '2026-12-13']);
+igual('solo se pueden elegir los días con huecos', semanas.flat().filter((d) => d.disponible).map((d) => d.numero), [1, 8]);
+igual('sin huecos no hay calendario', semanasDe([]), []);
+igual('título del mes', tituloDeMes('2026-12-01'), 'Diciembre 2026');
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

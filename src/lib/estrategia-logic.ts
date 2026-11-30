@@ -42,6 +42,31 @@ export function diasDeHorarios(horarios: readonly string[]): { clave: string; ti
   return [...dias.entries()].map(([clave, horas]) => ({ clave, titulo: tituloDeDia(clave), horas }));
 }
 
+const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+/** «2026-12-01» → «Diciembre 2026». */
+export const tituloDeMes = (clave: string) => `${MESES_LARGOS[Number(clave.slice(5, 7)) - 1]} ${clave.slice(0, 4)}`;
+
+/**
+ * Las semanas completas (de lunes a domingo) que van del primer al último día con huecos. Cada casilla dice si ese día se puede
+ * elegir. Son fechas sueltas, sin zona horaria: la cuenta se hace en UTC para que no se corran.
+ */
+export function semanasDe(claves: readonly string[]): { clave: string; numero: number; disponible: boolean }[][] {
+  if (!claves.length) return [];
+  const DIA = 24 * 3600 * 1000;
+  const aTiempo = (c: string) => Date.parse(`${c}T00:00:00Z`);
+  const lunesDe = (t: number) => t - ((new Date(t).getUTCDay() + 6) % 7) * DIA;
+  const ordenadas = [...claves].sort();
+  const libres = new Set(claves);
+  const semanas = [];
+  for (let lunes = lunesDe(aTiempo(ordenadas[0])); lunes <= aTiempo(ordenadas[ordenadas.length - 1]); lunes += 7 * DIA) {
+    semanas.push(Array.from({ length: 7 }, (_, i) => {
+      const clave = new Date(lunes + i * DIA).toISOString().slice(0, 10);
+      return { clave, numero: Number(clave.slice(8)), disponible: libres.has(clave) };
+    }));
+  }
+  return semanas;
+}
+
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
 /** «2026-12-05» → «5 dic», sin pasar por fechas con zona horaria (que podrían correr el día). */
 export function fechaCorta(iso: string): string {
