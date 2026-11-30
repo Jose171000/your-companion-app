@@ -127,11 +127,13 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
                     <p className="text-sm font-medium break-words">{t.title}</p>
                   )}
                   {t.description && <p className="text-xs text-muted-foreground whitespace-pre-line break-words line-clamp-4">{t.description}</p>}
+                  {t.quote && <p className="text-xs italic text-muted-foreground break-words">En la reunión: «{t.quote}»</p>}
                   {t.reviewComment && <p className="text-xs rounded-lg bg-muted/50 p-2 break-words">Revisión: {t.reviewComment}</p>}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" className="font-normal">{deQuien(t, agencia)}</Badge>
                     {t.dueDate && <Badge variant="outline" className={cn("font-normal", t.vencida && "border-red-500/40 text-red-500")}>{t.vencida ? "Venció" : "Vence"} {fechaCorta(t.dueDate)}</Badge>}
                     {t.origin === "solicitud" && <Badge variant="outline" className="font-normal">Solicitud</Badge>}
+                    {t.origin === "reunion" && <Badge variant="outline" className="font-normal">Reunión</Badge>}
                     {t.executor === "ia" && <Badge variant="outline" className="gap-1 font-normal"><Bot className="w-3 h-3" /> IA</Badge>}
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}

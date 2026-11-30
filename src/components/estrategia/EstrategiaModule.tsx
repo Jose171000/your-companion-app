@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableroDeTienda } from "./TableroDeTienda";
 import { ReunionesDeTienda } from "./Reuniones";
+import { ReunionesRealizadas } from "./ReunionesRealizadas";
 import { BandejaDeSolicitudes, SolicitudesDeTienda } from "./Solicitudes";
 
 /** Para la agencia: las tiendas gestionadas a su cargo, con su avance; al abrir una, su tablero. */
@@ -30,6 +31,7 @@ function Portafolio({ esSuperadmin }: { esSuperadmin: boolean }) {
       <div className="space-y-4">
         <TableroDeTienda storeId={abierta.id} nombre={abierta.name} puedeAprobar={false} onVolver={() => setAbierta(null)} />
         <ReunionesDeTienda storeId={abierta.id} puedeReservar />
+        <ReunionesRealizadas storeId={abierta.id} esAgencia />
         <SolicitudesDeTienda storeId={abierta.id} puedeEnviar={false} />
       </div>
     );
@@ -111,6 +113,7 @@ export function EstrategiaModule() {
         </div>
       )}
       <ReunionesDeTienda storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} />
+      <ReunionesRealizadas storeId={activeStore.id} esAgencia={false} />
       <SolicitudesDeTienda storeId={activeStore.id} puedeEnviar={can("solicitudes.crear")} />
     </div>
   );

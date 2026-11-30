@@ -12,6 +12,8 @@ export interface Tarea {
   assigneeName: string | null;
   executor: 'persona' | 'ia';
   origin: 'manual' | 'reunion' | 'solicitud';
+  /** Lo que se dijo en la reunión de la que salió. */
+  quote?: string | null;
   projectId?: string | null;
   dueDate: string | null;
   vencida: boolean;
@@ -55,6 +57,16 @@ export interface TiendaDelPortafolio extends ResumenDeTareas {
   name: string;
   account: string;
   responsables: { userId: string; name: string; principal: boolean }[];
+}
+
+export interface ReunionRealizada {
+  id: string;
+  reasonLabel: string;
+  startAt: string;
+  status: 'pendiente' | 'procesando' | 'lista' | 'sin_transcripcion' | 'sin_resumen';
+  summary: string | null;
+  keyPoints: string[];
+  hasTranscript: boolean;
 }
 
 export interface Reunion {
@@ -152,6 +164,10 @@ export interface TareaDto {
 const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: { 'X-Store-Id': storeId } });
 
 export const estrategiaApi = {
+  realizadas: (storeId: string) => apiRequest<ReunionRealizada[]>('/estrategia/reuniones/realizadas', en(storeId, { method: 'GET' })),
+  transcripcion: (storeId: string, id: string) => apiRequest<{ transcript: string }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'GET' })),
+  buscarTranscripcion: (storeId: string, id: string) =>
+    apiRequest<{ status: ReunionRealizada['status'] }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'POST' })),
   reuniones: (storeId: string) =>
     apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
   horarios: (storeId: string) => apiRequest<string[]>('/estrategia/reuniones/horarios', en(storeId, { method: 'GET' })),
