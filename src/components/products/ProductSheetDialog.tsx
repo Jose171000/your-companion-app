@@ -827,7 +827,7 @@ function FichaDeProducto({
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Por ahora esta pestaña es solo de lectura. Para cambiar la categoría, los atributos o la marca usa Publicar → Preparar para Ripley. El stock y el precio de Ripley se sincronizan solos.
+                  Esta pestaña es solo de lectura. Para cambiar el nombre, la descripción corta, la categoría, los atributos o la marca, ve a la pestaña Canales y pulsa «Revisar» o «Preparar» en Ripley. Guardar no lo envía: pulsa «Guardar y revisar envío» y luego «Enviar a Ripley». El stock y el precio se sincronizan solos.
                 </p>
               </TabsContent>
             )}
