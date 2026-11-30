@@ -30,7 +30,7 @@ function Portafolio({ esSuperadmin }: { esSuperadmin: boolean }) {
     return (
       <div className="space-y-4">
         <TableroDeTienda storeId={abierta.id} nombre={abierta.name} puedeAprobar={false} onVolver={() => setAbierta(null)} />
-        <ReunionesDeTienda storeId={abierta.id} puedeReservar />
+        <ReunionesDeTienda storeId={abierta.id} puedeReservar esAgencia />
         <ReunionesRealizadas storeId={abierta.id} esAgencia />
         <SolicitudesDeTienda storeId={abierta.id} puedeEnviar={false} />
       </div>

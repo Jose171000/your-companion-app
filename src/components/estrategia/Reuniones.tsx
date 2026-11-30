@@ -122,12 +122,22 @@ function ReservarDialog({ storeId, motivos, motivoInicial, duracion, onClose }: 
 }
 
 /** Reuniones por venir de la tienda y la reserva de una nueva. Si la agencia no ha conectado su calendario, no ofrece reservar. */
-export function ReunionesDeTienda({ storeId, puedeReservar }: { storeId: string; puedeReservar: boolean }) {
+export function ReunionesDeTienda({ storeId, puedeReservar, esAgencia = false }: { storeId: string; puedeReservar: boolean; esAgencia?: boolean }) {
   const queryClient = useQueryClient();
   const clave = ["estrategia-reuniones", storeId];
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.reuniones(storeId)) });
   const [reservando, setReservando] = useState(false);
   const [porCancelar, setPorCancelar] = useState<string | null>(null);
+  // Si la reunión se tuvo antes de la hora reservada, la agencia pide el resumen sin esperar.
+  const buscar = useMutation({
+    mutationFn: (id: string) => exigir(estrategiaApi.buscarTranscripcion(storeId, id)),
+    onSuccess: ({ status }) => {
+      if (status === "lista") toast.success("Resumen listo: está en «Reuniones realizadas»");
+      else toast.info("Google todavía no entrega la transcripción. Si acaban de colgar, vuelve a intentarlo en unos minutos.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => ["estrategia-reuniones", "estrategia-realizadas", "estrategia-tablero", "estrategia-plan"].forEach((k) => queryClient.invalidateQueries({ queryKey: [k, storeId] })),
+  });
   const cancelar = useMutation({
     mutationFn: (id: string) => exigir(estrategiaApi.cancelarReunion(storeId, id)),
     onSuccess: () => toast.success("Reunión cancelada"),
@@ -147,6 +157,7 @@ export function ReunionesDeTienda({ storeId, puedeReservar }: { storeId: string;
         )}
       </div>
       {datos.reuniones.length === 0 && <p className="text-sm text-muted-foreground">No hay reuniones por venir.</p>}
+      {datos.reuniones.length > 0 && <p className="text-xs text-muted-foreground">El resumen y la transcripción aparecen solos cuando pasa la hora de la reunión.</p>}
       {datos.reuniones.map((r) => (
         <article key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card p-3">
           <div className="flex-1 min-w-[180px]">
@@ -154,6 +165,12 @@ export function ReunionesDeTienda({ storeId, puedeReservar }: { storeId: string;
             <p className="text-xs text-muted-foreground">{r.createdBy ? `La reservó ${r.createdBy}` : ""}</p>
           </div>
           {!r.transcriptionOn && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Sin transcripción automática</Badge>}
+          {esAgencia && (
+            <Button size="sm" variant="ghost" className="gap-1.5" disabled={buscar.isPending} onClick={() => buscar.mutate(r.id)}>
+              {buscar.isPending && buscar.variables === r.id && <Loader2 className="w-4 h-4 animate-spin" />}
+              Ya la tuvimos: buscar resumen
+            </Button>
+          )}
           {r.meetUrl && (
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
               <a href={r.meetUrl} target="_blank" rel="noreferrer"><Video className="w-4 h-4" /> Entrar</a>
