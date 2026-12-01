@@ -142,7 +142,9 @@ async function apiRequest<T>(
 async function apiRequestMultipart<T>(
   endpoint: string,
   body: FormData,
-  method: 'POST' | 'PATCH' = 'POST'
+  method: 'POST' | 'PATCH' = 'POST',
+  /** Cabeceras propias, por ejemplo la tienda de una pantalla que no es la activa. */
+  extraHeaders: Record<string, string> = {}
 ): Promise<ApiResponse<T>> {
   try {
     const token = localStorage.getItem('auth_token');
@@ -158,6 +160,8 @@ async function apiRequestMultipart<T>(
         if (storeId) (headers as Record<string, string>)['X-Store-Id'] = storeId;
       } catch { /* el servidor usa la tienda por defecto */ }
     }
+
+    Object.assign(headers, extraHeaders);
 
     const response = await fetchConSesion(`${API_BASE_URL}${API_PREFIX}${endpoint}`, {
       method,

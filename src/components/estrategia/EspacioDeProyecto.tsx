@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Loader2, Paperclip, Trash2 } from "lucide-react";
 import { estrategiaApi, MensajeDelTablon, ProyectoDelPlan, Tarea } from "@/lib/estrategia-api";
 import { agendaDelProyecto, fechaCorta, haceCuanto, iniciales, listasDelProyecto } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,9 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
 }
 
 const hoyEnLima = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+
+/** «2.4 MB», «850 KB». */
+const tamanoLegible = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -101,6 +104,21 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
     mutationFn: () => exigir(estrategiaApi.agregarDocumento(storeId, proyectoId, { title: nombreDoc.trim(), url: enlaceDoc.trim() })),
     onSuccess: () => { setAgregando(false); setNombreDoc(""); setEnlaceDoc(""); },
     ...alTerminar,
+  });
+  // Archivos: hasta 5 MB. El servidor revisa que de verdad sean lo que dicen; aquí solo se avisa pronto si pesa de más.
+  const entradaDeArchivo = useRef<HTMLInputElement>(null);
+  const subirArchivo = useMutation({
+    mutationFn: async (archivo: File) => {
+      if (archivo.size > 5 * 1024 * 1024) throw new Error("El archivo pesa más de 5 MB. Súbelo a Drive y pega el enlace.");
+      return exigir(estrategiaApi.subirArchivo(storeId, proyectoId, archivo));
+    },
+    onSuccess: () => toast.success("Archivo subido"),
+    onSettled: () => { if (entradaDeArchivo.current) entradaDeArchivo.current.value = ""; queryClient.invalidateQueries({ queryKey: clave }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const descargar = useMutation({
+    mutationFn: (d: { id: string; nombre: string }) => estrategiaApi.descargarArchivo(storeId, proyectoId, d.id, d.nombre),
+    onError: (e: Error) => toast.error(e.message),
   });
   const borrarDoc = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.borrarDocumento(storeId, proyectoId, id)), onSuccess: () => setDocPorBorrar(null), ...alTerminar });
 
@@ -203,11 +221,20 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
           {datos && datos.documentos.length === 0 && !agregando && <p className="text-sm text-muted-foreground">Guarda aquí los enlaces del proyecto: Drive, Docs, hojas de cálculo.</p>}
           {datos?.documentos.map((d) => (
             <div key={d.id} className="flex items-center gap-2 border-t border-border/60 py-2 first:border-t-0 first:pt-0">
-              <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-2 text-sm hover:underline">
-                <ExternalLink className="h-4 w-4 flex-none text-muted-foreground" aria-hidden="true" />
-                <span className="truncate">{d.title}</span>
-                <span className="sr-only">(se abre en otra pestaña)</span>
-              </a>
+              {d.archivo ? (
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm hover:underline" disabled={descargar.isPending} onClick={() => descargar.mutate({ id: d.id, nombre: d.archivo!.nombre })}>
+                  <Download className="h-4 w-4 flex-none text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{d.title}</span>
+                  {d.archivo.tamano !== null && <span className="flex-none text-xs text-muted-foreground">{tamanoLegible(d.archivo.tamano)}</span>}
+                  <span className="sr-only">(se descarga)</span>
+                </button>
+              ) : (
+                <a href={d.url ?? undefined} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center gap-2 text-sm hover:underline">
+                  <ExternalLink className="h-4 w-4 flex-none text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">{d.title}</span>
+                  <span className="sr-only">(se abre en otra pestaña)</span>
+                </a>
+              )}
               {d.side === "synkro" && <Badge variant="outline" className="font-normal">Synkro</Badge>}
               {d.puedeBorrar && (
                 <Button size="sm" variant={docPorBorrar === d.id ? "destructive" : "ghost"} className="h-7 px-2 text-xs" disabled={borrarDoc.isPending} aria-label={docPorBorrar === d.id ? "Confirmar que se quita" : `Quitar ${d.title}`} onClick={() => (docPorBorrar === d.id ? borrarDoc.mutate(d.id) : setDocPorBorrar(d.id))}>
@@ -228,8 +255,15 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
               </div>
             </div>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => setAgregando(true)}>Agregar enlace</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setAgregando(true)}>Agregar enlace</Button>
+              <Button size="sm" variant="outline" className="gap-1.5" disabled={subirArchivo.isPending} onClick={() => entradaDeArchivo.current?.click()}>
+                {subirArchivo.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}Subir archivo
+              </Button>
+              <input ref={entradaDeArchivo} type="file" className="sr-only" tabIndex={-1} aria-label="Elegir un archivo para subir" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.csv,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) subirArchivo.mutate(f); }} />
+            </div>
           ))}
+          {puedeEscribir && !agregando && <p className="text-xs text-muted-foreground">Archivos de hasta 5 MB: PDF, Word, Excel, PowerPoint, imágenes, CSV o texto.</p>}
         </Seccion>
       </div>
 

@@ -1,4 +1,4 @@
-import { apiRequest } from './api';
+import { apiDownload, apiRequest, apiRequestMultipart } from './api';
 
 export type EstadoDeTarea = 'por_hacer' | 'en_curso' | 'revision_cliente' | 'listo';
 
@@ -39,7 +39,7 @@ export interface MensajeDelTablon {
 
 export interface EspacioDeProyecto {
   mensajes: (MensajeDelTablon & { respuestas: MensajeDelTablon[] })[];
-  documentos: { id: string; title: string; url: string; addedByName: string | null; side: 'synkro' | 'cliente'; createdAt: string; puedeBorrar: boolean }[];
+  documentos: { id: string; title: string; url: string | null; archivo: { nombre: string; tamano: number | null; tipo: string | null } | null; addedByName: string | null; side: 'synkro' | 'cliente'; createdAt: string; puedeBorrar: boolean }[];
   ultimaActividad: string | null;
 }
 
@@ -370,6 +370,14 @@ export const estrategiaApi = {
   borrarMensaje: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/espacio/${proyectoId}/mensajes/${id}`, en(storeId, { method: 'DELETE' })),
   agregarDocumento: (storeId: string, proyectoId: string, dto: { title: string; url: string }) =>
     apiRequest<{ id: string }>(`/estrategia/espacio/${proyectoId}/documentos`, en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  subirArchivo: (storeId: string, proyectoId: string, archivo: File, titulo?: string) => {
+    const form = new FormData();
+    form.append('archivo', archivo);
+    if (titulo?.trim()) form.append('title', titulo.trim());
+    return apiRequestMultipart<{ id: string }>(`/estrategia/espacio/${proyectoId}/documentos/archivo`, form, 'POST', { 'X-Store-Id': storeId });
+  },
+  descargarArchivo: (storeId: string, proyectoId: string, id: string, nombre: string) =>
+    apiDownload(`/estrategia/espacio/${proyectoId}/documentos/${id}/archivo`, nombre, { headers: { 'X-Store-Id': storeId } }),
   borrarDocumento: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/espacio/${proyectoId}/documentos/${id}`, en(storeId, { method: 'DELETE' })),
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
