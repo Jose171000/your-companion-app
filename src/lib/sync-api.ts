@@ -36,6 +36,21 @@ export interface ListingInfo {
 
 export type ChannelActionType = 'pause' | 'resume' | 'remove';
 
+export type AccionDeRetiro = 'pause' | 'remove';
+
+export interface VistaDeRetiro {
+  tienda: string;
+  cuentas: { connectionId: string; marketplace: string; cuenta: string | null; controlable: boolean }[];
+  productos: { productId: string; sku: string; nombre: string; importado: boolean; publicaciones: { connectionId: string; estado: string }[] }[];
+}
+
+export interface EstadoDeRetiro {
+  ultimo: null | {
+    id: string; accion: AccionDeRetiro; estado: 'en_curso' | 'terminado' | 'interrumpido'; pedidoEl: string;
+    total: number; hechos: number; bien: number; fallos: { sku: string; canal: string; cuenta: string | null; motivo: string }[];
+  };
+}
+
 export interface ChannelActionResult {
   message: string;
   results: { linkId: string; marketplace: string; account: string | null; ok: boolean; message: string }[];
@@ -551,6 +566,10 @@ export interface ResultadoDescuentoMasivo {
 }
 
 export const syncApi = {
+  retiroVista: () => apiRequest<VistaDeRetiro>('/sync/mass-removal/preview'),
+  retiroEstado: () => apiRequest<EstadoDeRetiro>('/sync/mass-removal/status'),
+  retiroIniciar: (body: { accion: AccionDeRetiro; connectionIds: string[]; incluirImportados: boolean; excluirProductIds: string[]; wooDefinitivo: boolean; confirmacion: string }) =>
+    apiRequest<{ id: string; total: number }>('/sync/mass-removal', { method: 'POST', body: JSON.stringify(body) }),
   /** Qué hay en Yavendió y con qué producto de Synkro parece corresponder cada variante. Solo lee. */
   yavendioPreviewProducts: (connectionId?: string) =>
     apiRequest<YavendioVistaPrevia>(
