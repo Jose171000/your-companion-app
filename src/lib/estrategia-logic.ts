@@ -1,5 +1,5 @@
 // Lógica de la sección «Estrategia», sin React, para poder probarla (node scripts/probar-estrategia.ts).
-import type { EstadoDeTarea, Tarea } from './estrategia-api';
+import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta } from './estrategia-api';
 
 export const COLUMNAS: { estado: EstadoDeTarea; agencia: string; cliente: string }[] = [
   { estado: 'por_hacer', agencia: 'Por hacer', cliente: 'Por hacer' },
@@ -73,3 +73,37 @@ export function fechaCorta(iso: string): string {
   const [, mes, dia] = iso.split('-').map(Number);
   return `${dia} ${MESES[mes - 1]}`;
 }
+
+export type PestanaDeEstrategia = 'objetivos' | 'proyectos' | 'reuniones' | 'solicitudes';
+export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; soloGestionada: boolean }[] = [
+  { id: 'objetivos', titulo: 'Objetivos', soloGestionada: true },
+  { id: 'proyectos', titulo: 'Proyectos', soloGestionada: true },
+  { id: 'reuniones', titulo: 'Reuniones', soloGestionada: false },
+  { id: 'solicitudes', titulo: 'Solicitudes', soloGestionada: false },
+];
+
+export type FiltroDePortafolio = 'todas' | 'gestionadas' | 'sync' | 'riesgo';
+
+const sinTildes = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Las cuentas con las tiendas que pasan el filtro y la búsqueda (por tienda, cuenta, RUC o responsable). Sin tiendas, la cuenta no sale. */
+export function filtrarCuentas(cuentas: readonly CuentaDelPortafolio[], filtro: FiltroDePortafolio, busqueda: string): CuentaDelPortafolio[] {
+  const termino = sinTildes(busqueda.trim());
+  const pasa = (t: TiendaDeCuenta) =>
+    filtro === 'todas' || (filtro === 'gestionadas' && t.managed) || (filtro === 'sync' && !t.managed) || (filtro === 'riesgo' && t.enRiesgo);
+  return cuentas
+    .map((c) => ({
+      ...c,
+      tiendas: c.tiendas.filter((t) => pasa(t) && (!termino || [c.name, c.ruc ?? '', t.name, ...t.responsables.map((r) => r.name)].some((v) => sinTildes(v).includes(termino)))),
+    }))
+    .filter((c) => c.tiendas.length);
+}
+
+/** Cómo va una tienda, en dos palabras. */
+export function estadoDeTienda(t: Pick<TiendaDeCuenta, 'managed' | 'enRiesgo' | 'responsables'>): { texto: string; tono: 'riesgo' | 'bien' | 'asignar' | 'sync' } {
+  if (!t.managed) return { texto: 'Sin gestión', tono: 'sync' };
+  if (!t.responsables.length) return { texto: 'Por asignar', tono: 'asignar' };
+  return t.enRiesgo ? { texto: 'En riesgo', tono: 'riesgo' } : { texto: 'En camino', tono: 'bien' };
+}
+
+export const iniciales = (nombre: string) => nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');

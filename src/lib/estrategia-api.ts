@@ -52,11 +52,33 @@ export interface Tablero {
   personas?: { synkro: { id: string; name: string; principal: boolean }[]; cliente: PersonaDelCliente[] };
 }
 
-export interface TiendaDelPortafolio extends ResumenDeTareas {
+export interface TiendaDeCuenta extends ResumenDeTareas {
   id: string;
   name: string;
-  account: string;
+  managed: boolean;
   responsables: { userId: string; name: string; principal: boolean }[];
+  /** `avance` es el del objetivo; si no hay objetivo, el de los pendientes. */
+  avanceDelObjetivo: boolean;
+  proyectos: number;
+  enRiesgo: boolean;
+  proximaReunion: string | null;
+  solicitudes: number;
+  pidioGestion: boolean;
+}
+
+export interface CuentaDelPortafolio {
+  id: string;
+  name: string;
+  ruc: string | null;
+  avance: number | null;
+  tiendas: TiendaDeCuenta[];
+}
+
+export interface ResumenDelPortafolio {
+  superadmin: boolean;
+  cifras: Record<'cuentas' | 'gestionadas' | 'soloSync' | 'proyectos' | 'enRiesgo' | 'aprobaciones' | 'solicitudes' | 'reunionesSemana', number>;
+  cuentas: CuentaDelPortafolio[];
+  carga: { userId: string; name: string; proyectos: number }[];
 }
 
 export interface ReunionRealizada {
@@ -186,7 +208,7 @@ export const estrategiaApi = {
   actualizarProyecto: (storeId: string, id: string, dto: ProyectoDto) =>
     apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'PATCH', body: JSON.stringify(dto) })),
   eliminarProyecto: (storeId: string, id: string) => apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'DELETE' })),
-  portafolio: () => apiRequest<TiendaDelPortafolio[]>('/estrategia/portafolio', { method: 'GET' }),
+  resumenDelPortafolio: () => apiRequest<ResumenDelPortafolio>('/estrategia/portafolio/resumen', { method: 'GET' }),
   tablero: (storeId: string) => apiRequest<Tablero>('/estrategia/tareas', en(storeId, { method: 'GET' })),
   crear: (storeId: string, dto: TareaDto) => apiRequest<Tarea>('/estrategia/tareas', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   actualizar: (storeId: string, id: string, dto: TareaDto) =>

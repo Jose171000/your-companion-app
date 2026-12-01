@@ -159,8 +159,9 @@ function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onE
 }
 
 /** El objetivo de la tienda y sus proyectos. Elegir un proyecto filtra el tablero de abajo. */
-export function PlanDeTienda({ storeId, plan, personas, elegido, onElegir }: {
+export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir }: {
   storeId: string;
+  vista: "objetivos" | "proyectos";
   plan: Plan;
   personas: { id: string; name: string }[];
   elegido: string | null;
@@ -192,7 +193,8 @@ export function PlanDeTienda({ storeId, plan, personas, elegido, onElegir }: {
 
   return (
     <div className="space-y-4">
-      {(o || agencia) && (
+      {vista === "objetivos" && !o && !agencia && <p className="text-sm text-muted-foreground">Todavía no hay un objetivo definido.</p>}
+      {vista === "objetivos" && (o || agencia) && (
         <section className="glass rounded-2xl p-4 space-y-3" aria-label="Objetivo">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="min-w-0">
@@ -221,7 +223,7 @@ export function PlanDeTienda({ storeId, plan, personas, elegido, onElegir }: {
         </section>
       )}
 
-      {(plan.proyectos.length > 0 || agencia) && (
+      {vista === "proyectos" && (plan.proyectos.length > 0 || agencia) && (
         <section className="space-y-2" aria-label="Proyectos">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Proyectos</h3>

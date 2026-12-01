@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Bot, EyeOff, Plus } from "lucide-react";
+import { Bot, EyeOff, Plus } from "lucide-react";
 import { estrategiaApi, Tarea, TareaDto } from "@/lib/estrategia-api";
 import { COLUMNAS, deQuien, fechaCorta, ordenar } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +24,13 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
  * Los pendientes de una tienda gestionada. La agencia los crea y los mueve; el cliente ve su avance y aprueba o pide cambios en lo
  * que espera su revisión. El servidor decide qué ve y qué puede hacer cada uno: esto solo muestra u oculta botones.
  */
-export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { storeId: string; nombre: string; puedeAprobar: boolean; onVolver?: () => void }) {
+export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }: {
+  storeId: string;
+  /** «objetivos»: el objetivo y el avance general. «proyectos»: los proyectos y el tablero. */
+  vista: "objetivos" | "proyectos";
+  puedeAprobar: boolean;
+  onVerProyectos?: () => void;
+}) {
   const queryClient = useQueryClient();
   const clave = ["estrategia-tablero", storeId];
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tablero(storeId)) });
@@ -61,15 +67,13 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
 
   return (
     <div className="space-y-4 min-w-0">
-      <div className="flex flex-wrap items-center gap-3 justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          {onVolver && <Button size="icon" variant="ghost" aria-label="Volver al portafolio" onClick={onVolver}><ArrowLeft className="w-4 h-4" /></Button>}
-          <h2 className="text-xl font-bold truncate">{nombre}</h2>
+      {agencia && vista === "proyectos" && (
+        <div className="flex justify-end">
+          <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>
         </div>
-        {agencia && <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>}
-      </div>
+      )}
 
-      {agencia && personas && (
+      {agencia && personas && vista === "objetivos" && (
         personas.cliente.length === 0 ? (
           <p className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
             Esta tienda todavía no tiene a nadie del cliente: no verá sus pendientes ni podrá aprobar. Invítalo desde la tienda.
@@ -88,7 +92,7 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
         )
       )}
 
-      {plan.data && <PlanDeTienda storeId={storeId} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={setProyecto} />}
+      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={setProyecto} />}
       {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
 
       <div className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4">
@@ -102,15 +106,17 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
         {resumen.vencidas > 0 && <Badge variant="outline" className="border-red-500/40 text-red-500">{resumen.vencidas} {resumen.vencidas === 1 ? "vencido" : "vencidos"}</Badge>}
         {agencia && resumen.porConfirmar > 0 && <Badge variant="outline" className="border-yellow-500/40 text-yellow-600 dark:text-yellow-400">{resumen.porConfirmar} por confirmar</Badge>}
         {!agencia && esperan > 0 && <Badge className="bg-[#FCCB34] text-[#111] hover:bg-[#FCCB34]">{esperan} {esperan === 1 ? "espera" : "esperan"} tu revisión</Badge>}
+        {vista === "objetivos" && onVerProyectos && <Button size="sm" variant="outline" onClick={onVerProyectos}>Ver pendientes</Button>}
       </div>
 
-      {proyecto && (
+      {vista === "proyectos" && proyecto && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">Pendientes del proyecto «{plan.data?.proyectos.find((p) => p.id === proyecto)?.name}»</span>
           <Button size="sm" variant="ghost" onClick={() => setProyecto(null)}>Ver todos</Button>
         </div>
       )}
 
+      {vista === "proyectos" && (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
         {COLUMNAS.map((c) => {
           const suyas = ordenar(proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas, c.estado);
@@ -151,6 +157,7 @@ export function TableroDeTienda({ storeId, nombre, puedeAprobar, onVolver }: { s
           );
         })}
       </div>
+      )}
 
       {editando && personas && (
         <TareaDialog
