@@ -1,5 +1,5 @@
 // Lógica de la sección «Estrategia», sin React, para poder probarla (node scripts/probar-estrategia.ts).
-import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta, ResultadoClave } from './estrategia-api';
+import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta, ResultadoClave, CampoDeSolicitud, DatosDeSolicitud } from './estrategia-api';
 
 export const COLUMNAS: { estado: EstadoDeTarea; agencia: string; cliente: string }[] = [
   { estado: 'por_hacer', agencia: 'Por hacer', cliente: 'Por hacer' },
@@ -159,4 +159,20 @@ export function describirFuente(fuente: NonNullable<ResultadoClave['fuente']>, p
   if (fuente.tipo === 'pedidos') return `Pedidos${de}${lapso}`;
   if (fuente.tipo === 'canales') return 'Canales conectados';
   return `Productos publicados${de}`;
+}
+
+/** ¿Este campo ya tiene lo que necesita? Las fotos, su mínimo; lo demás, algún valor. */
+export function campoCompleto(c: CampoDeSolicitud, datos: DatosDeSolicitud): boolean {
+  const v = datos[c.clave];
+  if (c.tipo === 'fotos') return (Array.isArray(v) ? v.length : 0) >= (c.minimo ?? (c.requerido ? 1 : 0));
+  if (Array.isArray(v)) return v.length > 0;
+  return v !== undefined && v !== null && String(v).trim() !== '';
+}
+
+/** Lo que falta para poder decir «está todo»: los campos obligatorios sin completar. */
+export const camposQueFaltan = (campos: readonly CampoDeSolicitud[], datos: DatosDeSolicitud) => campos.filter((c) => (c.requerido || (c.tipo === 'fotos' && (c.minimo ?? 0) > 0)) && !campoCompleto(c, datos));
+
+/** Los datos sin los campos vacíos, listos para enviar. */
+export function datosParaEnviar(datos: DatosDeSolicitud): DatosDeSolicitud {
+  return Object.fromEntries(Object.entries(datos).filter(([, v]) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '') && !(Array.isArray(v) && v.length === 0)));
 }

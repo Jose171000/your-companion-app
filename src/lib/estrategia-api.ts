@@ -132,12 +132,39 @@ export interface Reunion {
   transcriptionOn: boolean;
 }
 
+/** Un campo de una solicitud de una tienda gestionada: el formulario lo dibuja y el chat lo llena. */
+export interface CampoDeSolicitud {
+  clave: string;
+  etiqueta: string;
+  tipo: 'texto' | 'texto_largo' | 'numero' | 'canales' | 'fotos' | 'fecha' | 'opciones';
+  requerido: boolean;
+  ayuda?: string;
+  opciones?: { valor: string; etiqueta: string }[];
+  /** Solo fotos: cuántas hacen falta como mínimo. */
+  minimo?: number;
+}
+
+export type DatosDeSolicitud = Record<string, unknown>;
+
+/** Un turno del chat con IA: lo que entendió y lo que falta. Nada se guarda hasta enviar la solicitud. */
+export interface RespuestaDeChat {
+  respuesta: string;
+  tipo: string | null;
+  tipoEtiqueta: string | null;
+  datos: DatosDeSolicitud;
+  /** Claves de los campos que todavía faltan. */
+  faltan: string[];
+  listo: boolean;
+}
+
 export interface Solicitud {
   id: string;
   type: string;
   typeLabel: string;
   title: string;
   description: string;
+  /** Los campos del tipo (tienda gestionada), con las direcciones de las fotos. */
+  data?: DatosDeSolicitud | null;
   urgency: 'normal' | 'semana' | 'urgente';
   status: 'recibida' | 'en_proceso' | 'terminada' | 'cancelada';
   response: string | null;
@@ -154,8 +181,10 @@ export interface SolicitudDeLaBandeja extends Solicitud {
 
 export interface SolicitudDto {
   type: string;
-  title: string;
-  description: string;
+  /** Con `data` el título y el detalle se arman solos. */
+  title?: string;
+  description?: string;
+  data?: DatosDeSolicitud;
   urgency: Solicitud['urgency'];
 }
 
@@ -264,7 +293,9 @@ export const estrategiaApi = {
   reservar: (storeId: string, start: string, reason: string) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason }) })),
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
-    apiRequest<{ managed: boolean; tipos: Record<string, string>; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
+    apiRequest<{ managed: boolean; tipos: Record<string, string>; esquemas: Record<string, CampoDeSolicitud[]>; canales: { valor: string; etiqueta: string }[]; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
+  chatDeSolicitud: (storeId: string, dto: { mensajes: { rol: 'usuario' | 'asistente'; texto: string }[]; tipo: string | null; datos: DatosDeSolicitud }) =>
+    apiRequest<RespuestaDeChat>('/estrategia/solicitudes/chat', en(storeId, { method: 'POST', body: JSON.stringify({ ...dto, tipo: dto.tipo ?? undefined }) })),
   enviarSolicitud: (storeId: string, dto: SolicitudDto) => apiRequest<Solicitud>('/estrategia/solicitudes', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   /** Solo superadmin. */
   bandeja: () => apiRequest<SolicitudDeLaBandeja[]>('/admin/solicitudes', { method: 'GET' }),

@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -48,6 +48,16 @@ igual('qué se está contando en un resultado', [
   describirFuente({ tipo: 'productos', canales: ['ripley'] }),
 ], ['Ventas de Falabella, desde el 1 dic hasta el 31 dic', 'Ventas de la web y Mercado Libre, desde el 1 dic', 'Pedidos, desde el 15 nov hasta el 31 dic', 'Canales conectados', 'Productos publicados de Ripley']);
 igual('nombre de un canal', [nombreDeCanal('mercadolibre'), nombreDeCanal('otro')], ['Mercado Libre', 'otro']);
+
+const campos = [
+  { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto', requerido: true },
+  { clave: 'canales', etiqueta: 'Canales', tipo: 'canales', requerido: true },
+  { clave: 'fotos', etiqueta: 'Fotos', tipo: 'fotos', requerido: true, minimo: 3 },
+  { clave: 'notas', etiqueta: 'Notas', tipo: 'texto_largo', requerido: false },
+] as any[];
+igual('qué falta en una solicitud', [camposQueFaltan(campos, {}).map((c) => c.clave), camposQueFaltan(campos, { nombre: 'x', canales: ['web'], fotos: ['a', 'b'] }).map((c) => c.clave), camposQueFaltan(campos, { nombre: 'x', canales: ['web'], fotos: ['a', 'b', 'c'] }).length], [['nombre', 'canales', 'fotos'], ['fotos'], 0]);
+igual('campo completo', [campoCompleto(campos[0], { nombre: '  ' }), campoCompleto(campos[0], { nombre: 'x' }), campoCompleto(campos[1], { canales: [] }), campoCompleto(campos[2], { fotos: ['a', 'b', 'c'] })], [false, true, false, true]);
+igual('datos para enviar sin vacíos', datosParaEnviar({ nombre: 'x', notas: '  ', canales: [], precio: 0, fotos: undefined }), { nombre: 'x', precio: 0 });
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

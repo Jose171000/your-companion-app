@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { DatosEnviados, SolicitudConIa } from "./SolicitudConIa";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -91,6 +92,7 @@ function Fila({ s, children }: { s: Solicitud; children?: React.ReactNode }) {
       <p className="text-xs text-muted-foreground">
         {s.typeLabel} · {fecha(s.createdAt)}{s.createdBy ? ` · ${s.createdBy}` : ""}{s.urgency === "urgente" ? " · Urgente" : s.urgency === "semana" ? " · Esta semana" : ""}
       </p>
+      <DatosEnviados s={s} />
       {s.response && <p className="text-xs rounded-lg bg-muted/50 p-2 whitespace-pre-line break-words">Respuesta: {s.response}</p>}
       {children}
     </article>
@@ -124,7 +126,7 @@ export function SolicitudesDeTienda({ storeId, puedeEnviar }: { storeId: string;
 
   if (query.isLoading) return <Skeleton className="h-40 w-full rounded-2xl" />;
   if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar las solicitudes: {(query.error as Error)?.message}</p>;
-  const { managed, tipos, solicitudes } = query.data;
+  const { managed, tipos, solicitudes, esquemas, canales } = query.data;
 
   return (
     <div className="space-y-4 min-w-0">
@@ -149,7 +151,10 @@ export function SolicitudesDeTienda({ storeId, puedeEnviar }: { storeId: string;
         <div className="space-y-2">{solicitudes.map((s) => <Fila key={s.id} s={s} />)}</div>
       </section>
 
-      {nueva && <NuevaSolicitudDialog tipos={tipos} tipoInicial={nueva.tipo} enviando={enviar.isPending} onClose={() => setNueva(null)} onEnviar={(dto) => enviar.mutate(dto)} />}
+      {nueva && managed && (
+        <SolicitudConIa storeId={storeId} tipos={tipos} esquemas={esquemas} canales={canales} tipoInicial={nueva.tipo} enviando={enviar.isPending} onClose={() => setNueva(null)} onEnviar={(dto) => enviar.mutate(dto)} />
+      )}
+      {nueva && !managed && <NuevaSolicitudDialog tipos={tipos} tipoInicial={nueva.tipo} enviando={enviar.isPending} onClose={() => setNueva(null)} onEnviar={(dto) => enviar.mutate(dto)} />}
     </div>
   );
 }
