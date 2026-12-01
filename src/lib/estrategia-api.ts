@@ -241,6 +241,8 @@ export interface Solicitud {
   response: string | null;
   createdBy: string | null;
   createdAt: string;
+  /** El pendiente que nació de la solicitud y el proyecto en que está (tiendas en gestión). */
+  task?: { id: string; projectId: string | null; projectName: string | null } | null;
 }
 
 export interface SolicitudDeLaBandeja extends Solicitud {
@@ -380,6 +382,8 @@ export const estrategiaApi = {
   deshacerTareaIa: (storeId: string, id: string) => apiRequest<TareaIa>(`/estrategia/tareas-ia/${id}/deshacer`, en(storeId, { method: 'POST' })),
   chatDeSolicitud: (storeId: string, dto: { mensajes: { rol: 'usuario' | 'asistente'; texto: string }[]; tipo: string | null; datos: DatosDeSolicitud }) =>
     apiRequest<RespuestaDeChat>('/estrategia/solicitudes/chat', en(storeId, { method: 'POST', body: JSON.stringify({ ...dto, tipo: dto.tipo ?? undefined }) })),
+  convertirSolicitud: (storeId: string, id: string, projectId: string) =>
+    apiRequest<Solicitud>(`/estrategia/solicitudes/${id}/convertir`, en(storeId, { method: 'POST', body: JSON.stringify({ projectId }) })),
   enviarSolicitud: (storeId: string, dto: SolicitudDto) => apiRequest<Solicitud>('/estrategia/solicitudes', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   /** Solo superadmin. */
   bandeja: () => apiRequest<SolicitudDeLaBandeja[]>('/admin/solicitudes', { method: 'GET' }),

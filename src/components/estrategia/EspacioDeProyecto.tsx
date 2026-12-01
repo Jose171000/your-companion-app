@@ -89,6 +89,13 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
     onSuccess: (_, v) => { if (v.parentId) { setRespondiendo(null); setRespuesta(""); } else { setNuevo(false); setTitulo(""); setTexto(""); } },
     ...alTerminar,
   });
+  // Pasar el pendiente de una solicitud a este proyecto (solo la agencia).
+  const convertir = useMutation({
+    mutationFn: (id: string) => exigir(estrategiaApi.convertirSolicitud(storeId, id, proyectoId)),
+    onSuccess: () => toast.success("El pendiente de la solicitud pasó a este proyecto"),
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => ['estrategia-solicitudes', 'estrategia-tablero', 'estrategia-plan'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k, storeId] })),
+  });
   const borrarMensaje = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.borrarMensaje(storeId, proyectoId, id)), ...alTerminar });
   const agregarDoc = useMutation({
     mutationFn: () => exigir(estrategiaApi.agregarDocumento(storeId, proyectoId, { title: nombreDoc.trim(), url: enlaceDoc.trim() })),
@@ -243,6 +250,13 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
             <div key={s.id} className="space-y-0.5 text-sm">
               <p className="font-medium break-words">{s.title}</p>
               <p className="text-xs text-muted-foreground">{s.typeLabel}{s.createdBy ? ` · ${s.createdBy}` : ""} · {haceCuanto(s.createdAt)} · {s.status === "en_proceso" ? "en proceso" : "recibida"}</p>
+              {s.task && s.task.projectId === proyectoId && <Badge variant="outline" className="font-normal">Ya es una tarea de este proyecto</Badge>}
+              {s.task && s.task.projectId && s.task.projectId !== proyectoId && <p className="text-xs text-muted-foreground">Es una tarea de «{s.task.projectName}»</p>}
+              {agencia && s.task && s.task.projectId !== proyectoId && (
+                <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" disabled={convertir.isPending} onClick={() => convertir.mutate(s.id)}>
+                  {convertir.isPending && convertir.variables === s.id && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}Convertir en tarea de este proyecto
+                </Button>
+              )}
             </div>
           ))}
         </Seccion>
