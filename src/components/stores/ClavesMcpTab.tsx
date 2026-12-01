@@ -25,11 +25,12 @@ const SENSIBLES: Permiso[] = ["ventas.contacto", "costos.ver"];
 /** Los permisos que cambian datos. Desde el MCP hacen menos que el mismo permiso en la app, y se dice así. */
 const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
   "productos.editar": "Crea productos y variantes, y edita o completa con IA los que no están en ningún canal. No publica ni cambia precio o stock de lo que ya existe.",
-  "inventario.editar": "Pide cambios de precio y stock. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
+  "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
 };
 
 const ACCIONES: Record<string, string> = {
   cambiar_precio_y_stock: "Pidió cambios de precio o stock",
+  cambiar_descuento: "Pidió cambios de descuento",
   crear_enlace_para_fotos: "Creó un enlace para subir fotos",
   crear_producto: "Creó un producto",
   crear_producto_con_variantes: "Creó un producto con variantes",
@@ -146,7 +147,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
     <div className="space-y-5">
       <p className="text-xs text-muted-foreground">
         Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede crear productos y pedir cambios de precio y stock. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (
