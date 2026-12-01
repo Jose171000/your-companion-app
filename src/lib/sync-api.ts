@@ -231,8 +231,8 @@ export interface ChangeRequest {
   id: string;
   marketplace: string;
   connection?: { id: string; label?: string | null; externalNickname?: string | null } | null;
-  /** «promo»: un descuento por canal; el valor viaja como «precio|desde|hasta» o «quitar» */
-  field: 'price' | 'stock' | 'promo';
+  /** «promo»: un descuento por canal; el valor viaja como «precio|desde|hasta» o «quitar». «publish»: publicar el producto en esa cuenta */
+  field: 'price' | 'stock' | 'promo' | 'publish';
   previousValue: string | null;
   newValue: string;
   status: ChangeRequestStatus;

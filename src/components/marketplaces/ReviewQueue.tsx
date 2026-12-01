@@ -17,7 +17,7 @@ interface Props {
   /** Solo el dueño aprueba, rechaza y cambia el modo revisión */
   canManage: boolean;
   isLoading: boolean;
-  /** Solo estos campos («stock», «price», «promo»); sin esto salen todos. */
+  /** Solo estos campos («stock», «price», «promo», «publish»); sin esto salen todos. */
   campos?: string[];
   /** Dentro del Tablero: solo la lista de pendientes, sin el interruptor ni el historial, y nada si no hay pendientes. */
   compacto?: boolean;
@@ -50,6 +50,22 @@ const fmtValue = (r: ChangeRequest, v: string | null) =>
   r.field === "promo" ? fmtDescuento(v) : v == null ? "—" : r.field === "price" ? money(v) : `${v} u.`;
 
 function ChangeLine({ r }: { r: ChangeRequest }) {
+  if (r.field === "publish") {
+    return (
+      <div className="min-w-0">
+        <p className="font-medium text-sm truncate">{r.product.group?.name ?? r.product.name}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground mt-0.5">
+          <code className="font-mono text-[10px]">{r.product.sku}</code>
+          <Badge variant="secondary" className="text-[10px]">
+            {channelName(r.marketplace)}
+            {(r.connection?.label || r.connection?.externalNickname) && ` · ${r.connection?.label || r.connection?.externalNickname}`}
+          </Badge>
+          <span className="font-semibold text-foreground">Publicar</span>
+          <span>(al aprobar se publica en el canal)</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="min-w-0">
       <p className="font-medium text-sm truncate">{r.product.name}</p>
@@ -85,7 +101,7 @@ function agrupar(pendientes: ChangeRequest[]): Lote[] {
   return orden.map((clave) => ({ clave, solicitudes: mapa.get(clave)! }));
 }
 
-const ETIQUETA_DE_CAMPO: Record<string, string> = { price: "Precio", stock: "Stock", promo: "Descuento" };
+const ETIQUETA_DE_CAMPO: Record<string, string> = { price: "Precio", stock: "Stock", promo: "Descuento", publish: "Publicar" };
 
 function LoteDeSolicitudes({
   lote, abierto, onToggle, canManage, ocupado, onAprobar, onRechazar,
@@ -128,10 +144,11 @@ function LoteDeSolicitudes({
 }
 
 const CAMPOS = [
-  { valor: "", etiqueta: "Todo (precio, descuento, stock)" },
+  { valor: "", etiqueta: "Todo (precio, descuento, stock, publicar)" },
   { valor: "price", etiqueta: "Precio" },
   { valor: "promo", etiqueta: "Descuento" },
   { valor: "stock", etiqueta: "Stock" },
+  { valor: "publish", etiqueta: "Publicar" },
 ];
 const clasesDeFiltro = "h-9 rounded-md border border-border bg-background px-2 text-sm";
 
@@ -386,6 +403,9 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
     (!campoFiltro || r.field === campoFiltro) &&
     (!texto || r.product.sku.toLowerCase().includes(texto) || r.product.name.toLowerCase().includes(texto)));
   const filtrado = visibles.length !== pending.length;
+  // Publicar en un canal real se aprueba una por una: nunca entra en «Aprobar todas».
+  const aprobables = visibles.filter((r) => r.field !== "publish");
+  const hayDePublicar = aprobables.length !== visibles.length;
   const lotes = agrupar(visibles);
 
   // Dentro del Tablero no se muestra nada hasta que haya algo por aprobar.
@@ -416,18 +436,18 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h3 className="font-semibold text-base">{titulo ?? "Pendientes"} ({filtrado ? `${visibles.length} de ${pending.length}` : pending.length})</h3>
-          {canManage && visibles.length > 1 && (
+          {canManage && aprobables.length > 1 && (
             confirmarTodas ? (
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-muted-foreground">¿Aprobar {filtrado ? `las ${visibles.length} pendientes que ves (según tu búsqueda o filtro)` : `las ${visibles.length} pendientes`} y enviarlas a los canales? Se aprueban por tandas y el envío a cada canal va espaciado, así que puede tardar unos minutos en reflejarse.</span>
+                <span className="text-muted-foreground">¿Aprobar {filtrado || hayDePublicar ? `las ${aprobables.length} pendientes que ves (según tu búsqueda o filtro)` : `las ${aprobables.length} pendientes`} y enviarlas a los canales?{hayDePublicar && " Las de publicar no entran: se aprueban una por una."} Se aprueban por tandas y el envío a cada canal va espaciado, así que puede tardar unos minutos en reflejarse.</span>
                 <Button variant="outline" size="sm" onClick={() => setConfirmarTodas(false)} disabled={busyId === "__varias__"}>No</Button>
-                <Button size="sm" className="gap-1.5 gradient-primary" disabled={busyId === "__varias__"} onClick={() => aprobarVarias.mutate(visibles.map((r) => r.id))}>
+                <Button size="sm" className="gap-1.5 gradient-primary" disabled={busyId === "__varias__"} onClick={() => aprobarVarias.mutate(aprobables.map((r) => r.id))}>
                   <Check className="w-3.5 h-3.5" /> Sí, aprobar
                 </Button>
               </div>
             ) : (
               <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setConfirmarTodas(true)}>
-                <Check className="w-3.5 h-3.5" /> {filtrado ? `Aprobar las ${visibles.length} que ves` : `Aprobar todas (${visibles.length})`}
+                <Check className="w-3.5 h-3.5" /> {filtrado || hayDePublicar ? `Aprobar las ${aprobables.length} que ves` : `Aprobar todas (${aprobables.length})`}
               </Button>
             )
           )}
@@ -445,7 +465,7 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
         ) : !pending.length ? (
           <div className="glass rounded-2xl py-12 text-center">
             <p className="text-sm font-medium">No hay cambios por revisar</p>
-            <p className="text-xs text-muted-foreground mt-1">Cuando edites un precio o stock aparecerá aquí.</p>
+            <p className="text-xs text-muted-foreground mt-1">Cuando edites un precio o stock, o un asistente pida publicar, aparecerá aquí.</p>
           </div>
         ) : (
           <div className="glass rounded-2xl overflow-hidden divide-y divide-border/50">
@@ -480,7 +500,7 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
                     disabled={busyId === r.id}
                     onClick={() => approve.mutate(r.id)}
                   >
-                    <Check className="w-3.5 h-3.5" /> Aprobar
+                    <Check className="w-3.5 h-3.5" /> {r.field === "publish" ? "Aprobar y publicar" : "Aprobar"}
                   </Button>
                 </div>
                 ) : (
