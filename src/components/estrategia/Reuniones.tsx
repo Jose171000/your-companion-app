@@ -16,20 +16,22 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
 }
 
 /** Calendario a la izquierda, horas por mañana y tarde a la derecha; en el celular, una cosa debajo de la otra. */
-function ReservarDialog({ storeId, motivos, motivoInicial, duracion, onClose }: {
+export function ReservarDialog({ storeId, motivos, motivoInicial, horaInicial = null, duracion, onClose }: {
   storeId: string;
   motivos: Record<string, string>;
   motivoInicial: string | null;
+  /** Un horario ya elegido (el «próximo horario libre» de la portada). */
+  horaInicial?: string | null;
   duracion: number;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const [motivo, setMotivo] = useState(motivoInicial && motivos[motivoInicial] ? motivoInicial : Object.keys(motivos)[0]);
   const [dia, setDia] = useState<string | null>(null);
-  const [hora, setHora] = useState<string | null>(null);
+  const [hora, setHora] = useState<string | null>(horaInicial);
   const query = useQuery({ queryKey: ["estrategia-horarios", storeId], queryFn: () => exigir(estrategiaApi.horarios(storeId)), staleTime: 0, gcTime: 0 });
   const dias = diasDeHorarios(query.data ?? []);
-  const elegido = dias.find((d) => d.clave === dia) ?? dias[0];
+  const elegido = dias.find((d) => d.clave === dia) ?? (horaInicial ? dias.find((d) => d.horas.includes(horaInicial)) : undefined) ?? dias[0];
   const semanas = semanasDe(dias.map((d) => d.clave));
   const franjas = elegido
     ? [

@@ -81,6 +81,32 @@ export interface ResumenDelPortafolio {
   carga: { userId: string; name: string; proyectos: number }[];
 }
 
+export interface AcuerdoDeReunion {
+  id: string;
+  title: string;
+  status: EstadoDeTarea;
+  side: 'synkro' | 'cliente';
+  assigneeName: string | null;
+  needsConfirmation: boolean;
+  quote: string | null;
+  dueDate: string | null;
+  projectName: string | null;
+}
+
+export interface DetalleDeReunion {
+  id: string;
+  reasonLabel: string;
+  startAt: string;
+  endAt: string;
+  status: 'pendiente' | 'procesando' | 'lista' | 'sin_transcripcion' | 'sin_resumen';
+  summary: string | null;
+  keyPoints: string[];
+  hasTranscript: boolean;
+  agencia: boolean;
+  participantes: { nombre: string; lado: 'synkro' | 'cliente' | null }[];
+  acuerdos: AcuerdoDeReunion[];
+}
+
 export interface ReunionRealizada {
   id: string;
   reasonLabel: string;
@@ -187,6 +213,7 @@ const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: 
 
 export const estrategiaApi = {
   realizadas: (storeId: string) => apiRequest<ReunionRealizada[]>('/estrategia/reuniones/realizadas', en(storeId, { method: 'GET' })),
+  detalleDeReunion: (storeId: string, id: string) => apiRequest<DetalleDeReunion>(`/estrategia/reuniones/${id}/detalle`, en(storeId, { method: 'GET' })),
   transcripcion: (storeId: string, id: string) => apiRequest<{ transcript: string }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'GET' })),
   buscarTranscripcion: (storeId: string, id: string) =>
     apiRequest<{ status: ReunionRealizada['status'] }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'POST' })),
@@ -202,14 +229,15 @@ export const estrategiaApi = {
   bandeja: () => apiRequest<SolicitudDeLaBandeja[]>('/admin/solicitudes', { method: 'GET' }),
   responderSolicitud: (id: string, status: Solicitud['status'], response?: string) =>
     apiRequest<Solicitud>(`/admin/solicitudes/${id}`, { method: 'PATCH', body: JSON.stringify({ status, ...(response?.trim() ? { response: response.trim() } : {}) }) }),
-  plan: (storeId: string) => apiRequest<Plan>('/estrategia/plan', en(storeId, { method: 'GET' })),
+  /** Con `comoCliente` la agencia ve lo que ve el cliente (solo quita, nunca agrega). */
+  plan: (storeId: string, comoCliente = false) => apiRequest<Plan>(`/estrategia/plan${comoCliente ? '?comoCliente=1' : ''}`, en(storeId, { method: 'GET' })),
   guardarObjetivo: (storeId: string, dto: ObjetivoDto) => apiRequest<Plan>('/estrategia/plan/objetivo', en(storeId, { method: 'PUT', body: JSON.stringify(dto) })),
   crearProyecto: (storeId: string, dto: ProyectoDto) => apiRequest<Plan>('/estrategia/plan/proyectos', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   actualizarProyecto: (storeId: string, id: string, dto: ProyectoDto) =>
     apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'PATCH', body: JSON.stringify(dto) })),
   eliminarProyecto: (storeId: string, id: string) => apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'DELETE' })),
   resumenDelPortafolio: () => apiRequest<ResumenDelPortafolio>('/estrategia/portafolio/resumen', { method: 'GET' }),
-  tablero: (storeId: string) => apiRequest<Tablero>('/estrategia/tareas', en(storeId, { method: 'GET' })),
+  tablero: (storeId: string, comoCliente = false) => apiRequest<Tablero>(`/estrategia/tareas${comoCliente ? '?comoCliente=1' : ''}`, en(storeId, { method: 'GET' })),
   crear: (storeId: string, dto: TareaDto) => apiRequest<Tarea>('/estrategia/tareas', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   actualizar: (storeId: string, id: string, dto: TareaDto) =>
     apiRequest<Tarea>(`/estrategia/tareas/${id}`, en(storeId, { method: 'PATCH', body: JSON.stringify(dto) })),

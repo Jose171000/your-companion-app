@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, EyeOff, Plus } from "lucide-react";
 import { estrategiaApi, Tarea, TareaDto } from "@/lib/estrategia-api";
-import { COLUMNAS, deQuien, fechaCorta, ordenar } from "@/lib/estrategia-logic";
+import { COLUMNAS, contarPorEstado, deQuien, fechaCorta, ordenar } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -25,24 +25,28 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
  * Los pendientes de una tienda gestionada. La agencia los crea y los mueve; el cliente ve su avance y aprueba o pide cambios en lo
  * que espera su revisión. El servidor decide qué ve y qué puede hacer cada uno: esto solo muestra u oculta botones.
  */
-export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }: {
+export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProyecto, comoCliente = false, onVerProyectos }: {
   storeId: string;
   /** «objetivos»: el objetivo y el avance general. «proyectos»: los proyectos y el tablero. */
   vista: "objetivos" | "proyectos";
   puedeAprobar: boolean;
+  /** El proyecto abierto (su página) y cómo abrir o cerrar uno. */
+  proyecto: string | null;
+  onProyecto: (id: string | null) => void;
+  /** La agencia viendo lo que ve el cliente: sin acciones. */
+  comoCliente?: boolean;
   onVerProyectos?: () => void;
 }) {
   const queryClient = useQueryClient();
-  const clave = ["estrategia-tablero", storeId];
-  const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tablero(storeId)) });
+  const clave = ["estrategia-tablero", storeId, comoCliente];
+  const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tablero(storeId, comoCliente)) });
   const [editando, setEditando] = useState<Tarea | "nueva" | null>(null);
   const [cambios, setCambios] = useState<Tarea | null>(null);
   const [comentario, setComentario] = useState("");
-  const [proyecto, setProyecto] = useState<string | null>(null);
-  const plan = useQuery({ queryKey: ["estrategia-plan", storeId], queryFn: () => exigir(estrategiaApi.plan(storeId)) });
+  const plan = useQuery({ queryKey: ["estrategia-plan", storeId, comoCliente], queryFn: () => exigir(estrategiaApi.plan(storeId, comoCliente)) });
 
   const refrescar = () => {
-    queryClient.invalidateQueries({ queryKey: clave });
+    queryClient.invalidateQueries({ queryKey: ["estrategia-tablero", storeId] });
     queryClient.invalidateQueries({ queryKey: ["estrategia-plan", storeId] });
     queryClient.invalidateQueries({ queryKey: ["estrategia-portafolio"] });
   };
@@ -54,6 +58,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
   });
   const eliminar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditando(null), ...opciones });
   // Mover sin abrir el pendiente. El servidor decide si se puede (sacar de revisión como «Listo» es aprobar).
+  const moverBloqueado = comoCliente;
   const mover = useMutation({ mutationFn: (v: { id: string; status: Tarea["status"] }) => exigir(estrategiaApi.actualizar(storeId, v.id, { status: v.status })), ...opciones });
   // Qué tarjetas tienen abierto el detalle.
   const [abiertas, setAbiertas] = useState<string[]>([]);
@@ -67,12 +72,16 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
   if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar los pendientes: {(query.error as Error)?.message}</p>;
   const { agencia, revisa, resumen, tareas, personas } = query.data;
   // El responsable aprueba por ser quien está a cargo; el cliente, además, necesita el permiso en su rol.
-  const aprueba = !!revisa && (agencia || puedeAprobar);
+  const aprueba = !comoCliente && !!revisa && (agencia || puedeAprobar);
+  const delProyecto = proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas;
+  const cifras = contarPorEstado(delProyecto);
+  const avanceDelProyecto = cifras.total ? Math.round((cifras.porEstado.listo / cifras.total) * 100) : null;
+  const aprobadores = (personas?.cliente ?? []).filter((p) => p.aprueba).map((p) => p.name);
   const esperan = resumen.porEstado.revision_cliente;
 
   return (
     <div className="space-y-4 min-w-0">
-      {agencia && vista === "proyectos" && (
+      {agencia && !comoCliente && vista === "proyectos" && (
         <div className="flex justify-end">
           <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>
         </div>
@@ -97,9 +106,26 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
         )
       )}
 
-      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={setProyecto} />}
+      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={onProyecto} />}
       {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
 
+      {vista === "proyectos" && proyecto && (
+        <section className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4" aria-label="Avance del proyecto">
+          <div className="flex-1 min-w-[220px] space-y-1">
+            <div className="flex items-baseline justify-between"><h3 className="text-sm font-semibold">Avance según sus pendientes</h3><strong className="text-2xl">{avanceDelProyecto === null ? "—" : `${avanceDelProyecto}%`}</strong></div>
+            <Progress value={avanceDelProyecto ?? 0} aria-label="Avance del proyecto" />
+            <p className="text-xs text-muted-foreground">{cifras.total === 0 ? "Todavía no hay pendientes en este proyecto." : `${cifras.porEstado.listo} de ${cifras.total} pendientes listos`}</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 flex-[2_1_360px]">
+            {COLUMNAS.map((c) => (
+              <div key={c.estado} className="rounded-xl bg-muted/40 p-2"><p className="text-[11px] text-muted-foreground">{agencia ? c.agencia : c.cliente}</p><p className="text-xl font-bold">{cifras.porEstado[c.estado]}</p></div>
+            ))}
+            <div className="rounded-xl bg-muted/40 p-2"><p className="text-[11px] text-muted-foreground">Vencidos</p><p className={cn("text-xl font-bold", cifras.vencidas > 0 && "text-red-500")}>{cifras.vencidas}</p></div>
+          </div>
+        </section>
+      )}
+
+      {!(vista === "proyectos" && proyecto) && (
       <div className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4">
         <div className="text-3xl font-bold">{resumen.avance === null ? "—" : `${resumen.avance}%`}</div>
         <div className="flex-1 min-w-[180px] space-y-1">
@@ -113,18 +139,12 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
         {!agencia && esperan > 0 && <Badge className="bg-[#FCCB34] text-[#111] hover:bg-[#FCCB34]">{esperan} {esperan === 1 ? "espera" : "esperan"} tu revisión</Badge>}
         {vista === "objetivos" && onVerProyectos && <Button size="sm" variant="outline" onClick={onVerProyectos}>Ver pendientes</Button>}
       </div>
-
-      {vista === "proyectos" && proyecto && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Pendientes del proyecto «{plan.data?.proyectos.find((p) => p.id === proyecto)?.name}»</span>
-          <Button size="sm" variant="ghost" onClick={() => setProyecto(null)}>Ver todos</Button>
-        </div>
       )}
 
       {vista === "proyectos" && (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
         {COLUMNAS.map((c) => {
-          const suyas = ordenar(proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas, c.estado);
+          const suyas = ordenar(delProyecto, c.estado);
           return (
             <section key={c.estado} className="glass rounded-2xl p-3 space-y-2 min-w-0" aria-label={agencia ? c.agencia : c.cliente}>
               <h3 className="flex justify-between text-sm font-semibold">
@@ -132,7 +152,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
               </h3>
               {suyas.map((t) => (
                 <article key={t.id} className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60")}>
-                  {agencia ? (
+                  {agencia && !comoCliente ? (
                     <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditando(t)}>{t.title}</button>
                   ) : (
                     <p className="text-sm font-medium break-words">{t.title}</p>
@@ -154,11 +174,14 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
                   </div>
-                  {agencia && (
+                  {agencia && !moverBloqueado && (
                     <Select value={t.status} onValueChange={(v) => mover.mutate({ id: t.id, status: v as Tarea["status"] })} disabled={mover.isPending}>
                       <SelectTrigger className="h-8 text-xs" aria-label={`Estado de ${t.title}`}><SelectValue /></SelectTrigger>
                       <SelectContent>{COLUMNAS.map((x) => <SelectItem key={x.estado} value={x.estado}>{x.agencia}</SelectItem>)}</SelectContent>
                     </Select>
+                  )}
+                  {t.status === "revision_cliente" && agencia && (
+                    <p className="text-xs text-muted-foreground">Aprueba: {aprobadores.length ? aprobadores.join(", ") : "nadie del cliente puede aprobar"}</p>
                   )}
                   {aprueba && t.status === "revision_cliente" && (
                     <div className="flex flex-wrap gap-2">

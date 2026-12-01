@@ -74,13 +74,33 @@ export function fechaCorta(iso: string): string {
   return `${dia} ${MESES[mes - 1]}`;
 }
 
-export type PestanaDeEstrategia = 'objetivos' | 'proyectos' | 'reuniones' | 'solicitudes';
-export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; soloGestionada: boolean }[] = [
-  { id: 'objetivos', titulo: 'Objetivos', soloGestionada: true },
-  { id: 'proyectos', titulo: 'Proyectos', soloGestionada: true },
-  { id: 'reuniones', titulo: 'Reuniones', soloGestionada: false },
-  { id: 'solicitudes', titulo: 'Solicitudes', soloGestionada: false },
+export type PestanaDeEstrategia = 'resumen' | 'objetivos' | 'proyectos' | 'reuniones' | 'solicitudes' | 'vista';
+export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; soloGestionada: boolean; para: 'agencia' | 'cliente' | 'todos' }[] = [
+  { id: 'resumen', titulo: 'Resumen', soloGestionada: true, para: 'cliente' },
+  { id: 'objetivos', titulo: 'Objetivos', soloGestionada: true, para: 'agencia' },
+  { id: 'proyectos', titulo: 'Proyectos', soloGestionada: true, para: 'todos' },
+  { id: 'reuniones', titulo: 'Reuniones', soloGestionada: false, para: 'todos' },
+  { id: 'solicitudes', titulo: 'Solicitudes', soloGestionada: false, para: 'todos' },
+  { id: 'vista', titulo: 'Vista del cliente', soloGestionada: true, para: 'agencia' },
 ];
+
+/** Las pestañas de una tienda según quién mira: la agencia tiene Objetivos y «Vista del cliente»; el cliente, su Resumen. */
+export const pestanasDe = (managed: boolean, esAgencia: boolean) =>
+  PESTANAS_DE_TIENDA.filter((p) => (managed || !p.soloGestionada) && (p.para === 'todos' || p.para === (esAgencia ? 'agencia' : 'cliente')));
+
+/** Cuántos pendientes hay en cada estado (y cuántos vencidos), para las cifras de un proyecto. */
+export function contarPorEstado(tareas: readonly Pick<Tarea, 'status' | 'vencida'>[]) {
+  const porEstado = { por_hacer: 0, en_curso: 0, revision_cliente: 0, listo: 0 } as Record<EstadoDeTarea, number>;
+  for (const t of tareas) porEstado[t.status] += 1;
+  return { porEstado, total: tareas.length, vencidas: tareas.filter((t) => t.vencida && t.status !== 'listo').length };
+}
+
+/** Cómo va un proyecto, en dos palabras. */
+export function etiquetaDeProyecto(p: { enRiesgo: boolean; avance: number | null; total: number }): { texto: string; tono: 'riesgo' | 'bien' | 'neutro' } {
+  if (p.enRiesgo) return { texto: 'En riesgo', tono: 'riesgo' };
+  if (p.avance === 100) return { texto: 'Terminado', tono: 'bien' };
+  return p.total === 0 ? { texto: 'Sin empezar', tono: 'neutro' } : { texto: 'En camino', tono: 'bien' };
+}
 
 export type FiltroDePortafolio = 'todas' | 'gestionadas' | 'sync' | 'riesgo';
 
@@ -118,3 +138,10 @@ export function separarPortafolio(cuentas: readonly CuentaDelPortafolio[]): { ge
 }
 
 export const iniciales = (nombre: string) => nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');
+
+/** Las líneas de una transcripción que tienen lo buscado, sin importar tildes ni mayúsculas (todas si no se busca nada). */
+export function lineasQueCoinciden(texto: string, busqueda: string): string[] {
+  const lineas = texto.split('\n').filter((l) => l.trim());
+  const termino = sinTildes(busqueda.trim());
+  return termino ? lineas.filter((l) => sinTildes(l).includes(termino)) : lineas;
+}

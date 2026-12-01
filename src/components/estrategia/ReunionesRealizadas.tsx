@@ -7,6 +7,7 @@ import { fechaYHora } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DetalleDeReunion } from "./DetalleDeReunion";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -22,7 +23,7 @@ const ESTADOS: Record<ReunionRealizada["status"], string> = {
   sin_resumen: "Sin resumen",
 };
 
-function Reunion({ storeId, r, esAgencia }: { storeId: string; r: ReunionRealizada; esAgencia: boolean }) {
+function Reunion({ storeId, r, esAgencia, onAbrir }: { storeId: string; r: ReunionRealizada; esAgencia: boolean; onAbrir: () => void }) {
   const queryClient = useQueryClient();
   const [abierta, setAbierta] = useState(false);
   // Los resúmenes largos (de reuniones anteriores) se leen en cuatro líneas y se despliegan.
@@ -54,6 +55,7 @@ function Reunion({ storeId, r, esAgencia }: { storeId: string; r: ReunionRealiza
         </div>
       )}
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" onClick={onAbrir}>Ver resumen y acuerdos</Button>
         {r.hasTranscript && (
           <Button size="sm" variant="outline" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>{abierta ? "Ocultar transcripción" : "Ver transcripción"}</Button>
         )}
@@ -73,14 +75,15 @@ function Reunion({ storeId, r, esAgencia }: { storeId: string; r: ReunionRealiza
 }
 
 /** Las reuniones que ya pasaron: primero el resumen y los puntos importantes; la transcripción, plegada. */
-export function ReunionesRealizadas({ storeId, esAgencia }: { storeId: string; esAgencia: boolean }) {
+export function ReunionesRealizadas({ storeId, esAgencia, abierta, onAbrir }: { storeId: string; esAgencia: boolean; abierta: string | null; onAbrir: (id: string | null) => void }) {
   const query = useQuery({ queryKey: ["estrategia-realizadas", storeId], queryFn: () => exigir(estrategiaApi.realizadas(storeId)) });
   const filas = query.data ?? [];
+  if (abierta) return <DetalleDeReunion storeId={storeId} id={abierta} esAgencia={esAgencia} anteriores={filas} onVolver={() => onAbrir(null)} onAbrir={onAbrir} />;
   if (!filas.length) return null;
   return (
     <section className="glass rounded-2xl p-4 space-y-3" aria-label="Reuniones realizadas">
       <h3 className="font-semibold">Reuniones realizadas</h3>
-      {filas.map((r) => <Reunion key={r.id} storeId={storeId} r={r} esAgencia={esAgencia} />)}
+      {filas.map((r) => <Reunion key={r.id} storeId={storeId} r={r} esAgencia={esAgencia} onAbrir={() => onAbrir(r.id)} />)}
     </section>
   );
 }

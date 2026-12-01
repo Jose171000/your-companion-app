@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { deQuien, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { contarPorEstado, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -34,6 +34,11 @@ igual('estado de una tienda', [estadoDeTienda(tienda('a', false, true)).texto, e
 igual('sin pendientes ni proyectos es «Sin empezar»', estadoDeTienda(tienda('a', true, false, ['x'], 0)).texto, 'Sin empezar');
 igual('lo gestionado va aparte de lo de solo sincronización', [nombres(separarPortafolio(cuentas).gestionadas), nombres(separarPortafolio(cuentas).sync)], [['Calzado', 'Outlet'], ['Web']]);
 igual('iniciales', [iniciales('ana maría torres'), iniciales('Luis')], ['AM', 'L']);
+
+igual('pestañas del cliente y de la agencia', [pestanasDe(true, false).map((p) => p.id), pestanasDe(true, true).map((p) => p.id), pestanasDe(false, true).map((p) => p.id), pestanasDe(false, false).map((p) => p.id)], [['resumen', 'proyectos', 'reuniones', 'solicitudes'], ['objetivos', 'proyectos', 'reuniones', 'solicitudes', 'vista'], ['reuniones', 'solicitudes'], ['reuniones', 'solicitudes']]);
+igual('cifras de un proyecto', contarPorEstado([t('a', null, true, 'en_curso'), t('b', null, false, 'listo'), t('c', null, true, 'listo'), t('d', null, false, 'revision_cliente')] as any), { porEstado: { por_hacer: 0, en_curso: 1, revision_cliente: 1, listo: 2 }, total: 4, vencidas: 1 });
+igual('etiqueta de un proyecto', [etiquetaDeProyecto({ enRiesgo: true, avance: 10, total: 3 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: 100, total: 3 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: null, total: 0 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: 30, total: 3 }).texto], ['En riesgo', 'Terminado', 'Sin empezar', 'En camino']);
+igual('buscar en la transcripción', [lineasQueCoinciden('[10:00] Ana: Hola\n\n[10:01] José: Subimos el Banner de Navidad', 'navidad').length, lineasQueCoinciden('[10:00] Ana: Hola\n[10:01] José: Adiós', '').length, lineasQueCoinciden('[10:00] Ana: Reunión', 'reunion').length, lineasQueCoinciden('[10:00] Ana: Hola', 'zzz').length], [1, 2, 1, 0]);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

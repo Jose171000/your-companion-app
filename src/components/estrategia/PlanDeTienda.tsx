@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { estrategiaApi, ObjetivoDto, Plan, ProyectoDelPlan, ProyectoDto } from "@/lib/estrategia-api";
-import { fechaCorta } from "@/lib/estrategia-logic";
+import { etiquetaDeProyecto, fechaCorta } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -238,7 +238,29 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
         </section>
       )}
 
-      {vista === "proyectos" && (plan.proyectos.length > 0 || agencia) && (
+      {vista === "proyectos" && elegido && (() => {
+        const p = plan.proyectos.find((x) => x.id === elegido);
+        if (!p) return null;
+        const e = etiquetaDeProyecto(p);
+        return (
+          <section className="space-y-2" aria-label={`Proyecto ${p.name}`}>
+            <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => onElegir(null)}><ArrowLeft className="w-4 h-4" /> Proyectos</Button>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 space-y-2">
+                <h3 className="text-xl font-bold break-words">{p.name}</h3>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <Badge variant="outline" className={cn("font-normal", e.tono === "riesgo" ? "border-red-500/40 text-red-500" : e.tono === "bien" ? "border-green-500/40 text-green-600 dark:text-green-400" : "text-muted-foreground")}>{e.texto}</Badge>
+                  <Badge variant="secondary" className="font-normal">A cargo de {p.ownerName ?? "Synkro"}</Badge>
+                  {(p.startDate || p.endDate) && <Badge variant="outline" className="font-normal">{p.startDate ? fechaCorta(p.startDate) : "—"} → {p.endDate ? fechaCorta(p.endDate) : "—"}</Badge>}
+                </div>
+              </div>
+              {agencia && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando(p)}><Pencil className="w-4 h-4" /> Editar proyecto</Button>}
+            </div>
+          </section>
+        );
+      })()}
+
+      {vista === "proyectos" && !elegido && (plan.proyectos.length > 0 || agencia) && (
         <section className="space-y-2" aria-label="Proyectos">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Proyectos</h3>
@@ -249,7 +271,7 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
             {plan.proyectos.map((p) => (
               <article key={p.id} className={cn("glass rounded-2xl p-3 space-y-2 min-w-0", elegido === p.id && "ring-2 ring-[#FCCB34]")}>
                 <div className="flex items-start justify-between gap-2">
-                  <button type="button" className="text-left text-sm font-semibold hover:underline break-words" aria-pressed={elegido === p.id} onClick={() => onElegir(elegido === p.id ? null : p.id)}>
+                  <button type="button" className="text-left text-sm font-semibold hover:underline break-words" onClick={() => onElegir(p.id)}>
                     {p.name}
                   </button>
                   {agencia && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Editar ${p.name}`} onClick={() => setEditando(p)}><Pencil className="w-3.5 h-3.5" /></Button>}
@@ -259,8 +281,8 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
                   <span className="text-sm font-semibold shrink-0">{p.avance === null ? "—" : `${p.avance}%`}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <Badge variant="outline" className={cn("font-normal", p.enRiesgo ? "border-red-500/40 text-red-500" : p.total === 0 ? "text-muted-foreground" : "border-green-500/40 text-green-600 dark:text-green-400")}>
-                    {p.enRiesgo ? "En riesgo" : p.avance === 100 ? "Terminado" : p.total === 0 ? "Sin empezar" : "En camino"}
+                  <Badge variant="outline" className={cn("font-normal", etiquetaDeProyecto(p).tono === "riesgo" ? "border-red-500/40 text-red-500" : etiquetaDeProyecto(p).tono === "bien" ? "border-green-500/40 text-green-600 dark:text-green-400" : "text-muted-foreground")}>
+                    {etiquetaDeProyecto(p).texto}
                   </Badge>
                   <span className="text-muted-foreground">
                     {p.total === 0 ? "Sin pendientes" : `${p.listas} de ${p.total} listos`} · {p.ownerName ?? "Synkro"}{p.endDate ? ` · termina ${fechaCorta(p.endDate)}` : ""}

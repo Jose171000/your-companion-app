@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { CuentaDelPortafolio, TiendaDeCuenta } from "@/lib/estrategia-api";
-import { PESTANAS_DE_TIENDA, PestanaDeEstrategia } from "@/lib/estrategia-logic";
+import { PestanaDeEstrategia, pestanasDe } from "@/lib/estrategia-logic";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStores } from "@/contexts/StoreContext";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { TableroDeTienda } from "./TableroDeTienda";
 import { ReunionesDeTienda } from "./Reuniones";
 import { ReunionesRealizadas } from "./ReunionesRealizadas";
 import { SolicitudesDeTienda } from "./Solicitudes";
+import { Destino, ResumenDelCliente } from "./ResumenDelCliente";
 
 interface TiendaAbierta {
   id: string;
@@ -21,8 +22,8 @@ interface TiendaAbierta {
 }
 
 /**
- * Las pestañas de una tienda. Las de solo sincronización no tienen objetivos ni proyectos: la agencia ve sus reuniones y
- * solicitudes.
+ * Las pestañas de una tienda. El cliente tiene su Resumen; la agencia, Objetivos y «Vista del cliente». Las de solo sincronización
+ * no tienen objetivos ni proyectos: la agencia ve sus reuniones y solicitudes.
  */
 function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, puedeEnviar, pestana, onPestana }: {
   tienda: TiendaAbierta;
@@ -33,26 +34,47 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
   pestana: PestanaDeEstrategia;
   onPestana: (p: PestanaDeEstrategia) => void;
 }) {
-  const visibles = PESTANAS_DE_TIENDA.filter((p) => tienda.managed || !p.soloGestionada);
+  // El proyecto y la reunión abiertos viven aquí para poder llegar a ellos desde la portada.
+  const [proyecto, setProyecto] = useState<string | null>(null);
+  const [reunion, setReunion] = useState<string | null>(null);
+  const visibles = pestanasDe(tienda.managed, esAgencia);
   const actual = visibles.some((p) => p.id === pestana) ? pestana : visibles[0].id;
+  const ir = (d: Destino) => {
+    if (d.proyecto !== undefined) setProyecto(d.proyecto);
+    if (d.reunion !== undefined) setReunion(d.reunion);
+    onPestana(d.pestana);
+  };
+  const cambiar = (p: PestanaDeEstrategia) => {
+    // Al cambiar de pestaña se vuelve a la lista, no a la página que había quedado abierta.
+    if (p !== actual) { setProyecto(null); setReunion(null); }
+    onPestana(p);
+  };
+
   return (
-    <Tabs value={actual} onValueChange={(v) => onPestana(v as PestanaDeEstrategia)} className="min-w-0">
+    <Tabs value={actual} onValueChange={(v) => cambiar(v as PestanaDeEstrategia)} className="min-w-0">
       <TabsList className="flex h-auto flex-wrap justify-start">
         {visibles.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.titulo}</TabsTrigger>)}
       </TabsList>
       {tienda.managed && (
         <>
+          <TabsContent value="resumen" className="pt-2">
+            <ResumenDelCliente storeId={tienda.id} puedeAprobar={puedeAprobar} puedeReservar={puedeReservar} onIr={ir} />
+          </TabsContent>
           <TabsContent value="objetivos" className="pt-2">
-            <TableroDeTienda storeId={tienda.id} vista="objetivos" puedeAprobar={puedeAprobar} onVerProyectos={() => onPestana("proyectos")} />
+            <TableroDeTienda storeId={tienda.id} vista="objetivos" puedeAprobar={puedeAprobar} proyecto={null} onProyecto={() => undefined} onVerProyectos={() => onPestana("proyectos")} />
           </TabsContent>
           <TabsContent value="proyectos" className="pt-2">
-            <TableroDeTienda storeId={tienda.id} vista="proyectos" puedeAprobar={puedeAprobar} />
+            <TableroDeTienda storeId={tienda.id} vista="proyectos" puedeAprobar={puedeAprobar} proyecto={proyecto} onProyecto={setProyecto} />
+          </TabsContent>
+          <TabsContent value="vista" className="pt-2 space-y-3">
+            <p className="rounded-xl border border-border/60 bg-muted/40 p-3 text-sm">Así ve el cliente esta tienda. Aquí no se puede aprobar ni reservar.</p>
+            <ResumenDelCliente storeId={tienda.id} comoCliente puedeAprobar={false} puedeReservar={false} onIr={ir} />
           </TabsContent>
         </>
       )}
       <TabsContent value="reuniones" className="pt-2 space-y-4">
-        <ReunionesDeTienda storeId={tienda.id} puedeReservar={puedeReservar} esAgencia={esAgencia} />
-        <ReunionesRealizadas storeId={tienda.id} esAgencia={esAgencia} />
+        {!reunion && <ReunionesDeTienda storeId={tienda.id} puedeReservar={puedeReservar} esAgencia={esAgencia} />}
+        <ReunionesRealizadas storeId={tienda.id} esAgencia={esAgencia} abierta={reunion} onAbrir={setReunion} />
       </TabsContent>
       <TabsContent value="solicitudes" className="pt-2">
         <SolicitudesDeTienda storeId={tienda.id} puedeEnviar={puedeEnviar} />
@@ -93,7 +115,7 @@ function VistaDeAgencia() {
 export function EstrategiaModule() {
   const { user } = useAuth();
   const { stores, activeStore, can } = useStores();
-  const [pestana, setPestana] = useState<PestanaDeEstrategia>("objetivos");
+  const [pestana, setPestana] = useState<PestanaDeEstrategia>("resumen");
   const agencia = user?.role === "admin" || stores.some((s) => s.responsable);
 
   if (agencia) return <VistaDeAgencia />;
@@ -107,9 +129,7 @@ export function EstrategiaModule() {
           <h2 className="text-xl font-bold">{activeStore.name}</h2>
           <p className="text-sm text-muted-foreground">Pide ayuda, una capacitación o asesoría, o pasa a gestión para que lo hagamos por ti.</p>
         </div>
-        <ReunionesDeTienda storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} />
-        <ReunionesRealizadas storeId={activeStore.id} esAgencia={false} />
-        <SolicitudesDeTienda storeId={activeStore.id} puedeEnviar={can("solicitudes.crear")} />
+        <SoloSincronizacion storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} puedeEnviar={can("solicitudes.crear")} />
       </div>
     );
   }
@@ -126,5 +146,17 @@ export function EstrategiaModule() {
         onPestana={setPestana}
       />
     </div>
+  );
+}
+
+/** La página única de una tienda sin gestión. */
+function SoloSincronizacion({ storeId, puedeReservar, puedeEnviar }: { storeId: string; puedeReservar: boolean; puedeEnviar: boolean }) {
+  const [reunion, setReunion] = useState<string | null>(null);
+  return (
+    <>
+      {!reunion && <ReunionesDeTienda storeId={storeId} puedeReservar={puedeReservar} />}
+      <ReunionesRealizadas storeId={storeId} esAgencia={false} abierta={reunion} onAbrir={setReunion} />
+      {!reunion && <SolicitudesDeTienda storeId={storeId} puedeEnviar={puedeEnviar} />}
+    </>
   );
 }
