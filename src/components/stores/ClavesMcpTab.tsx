@@ -19,11 +19,13 @@ const MCP_URL = `${API_BASE_URL}/api/v1/mcp`;
 /** Lo que lleva una clave si no se cambia nada: sin datos de contacto de clientes ni costos. */
 const POR_DEFECTO: Permiso[] = ["productos.ver", "canales.ver", "ventas.ver", "analiticas.ver"];
 /** Lo que cada permiso necesita para tener sentido (el servidor también lo completa). */
-const REQUIERE: Partial<Record<Permiso, Permiso[]>> = { "ventas.contacto": ["ventas.ver"], "productos.editar": ["productos.ver"], "inventario.editar": ["productos.ver", "canales.ver"] };
+const REQUIERE: Partial<Record<Permiso, Permiso[]>> = { "ventas.contacto": ["ventas.ver"], "productos.editar": ["productos.ver"], "inventario.editar": ["productos.ver", "canales.ver"], "canales.publicar": ["productos.ver", "canales.ver"] };
 /** Permisos que no conviene dar sin pensarlo: salen en un aviso. */
 const SENSIBLES: Permiso[] = ["ventas.contacto", "costos.ver"];
 /** Los permisos que cambian datos. Desde el MCP hacen menos que el mismo permiso en la app, y se dice así. */
+const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.publicar": "Pausar y reanudar en canales" };
 const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
+  "canales.publicar": "Pausa y reanuda publicaciones al momento (se dejan de vender o vuelven a la venta) y revisa qué falta para publicar. NO publica ni quita nada de los canales: eso se hace en la app.",
   "productos.editar": "Crea productos y variantes, y edita o completa con IA los que no están en ningún canal. No publica ni cambia precio o stock de lo que ya existe.",
   "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
 };
@@ -31,6 +33,8 @@ const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
 const ACCIONES: Record<string, string> = {
   cambiar_precio_y_stock: "Pidió cambios de precio o stock",
   cambiar_descuento: "Pidió cambios de descuento",
+  pausar_publicaciones: "Pausó publicaciones",
+  reanudar_publicaciones: "Reanudó publicaciones",
   crear_enlace_para_fotos: "Creó un enlace para subir fotos",
   crear_producto: "Creó un producto",
   crear_producto_con_variantes: "Creó un producto con variantes",
@@ -80,7 +84,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
   const catalogoQuery = useQuery({ queryKey: ["permissions-catalog"], queryFn: () => storesApi.catalog(), staleTime: Infinity });
 
   const refrescar = () => queryClient.invalidateQueries({ queryKey: ["store-api-keys", storeId] });
-  const titulo = (clave: Permiso) => catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
+  const titulo = (clave: Permiso) => TITULO_EN_MCP[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
   const ayuda = (clave: Permiso) => AYUDA_DE_ESCRITURA[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.ayuda ?? "";
 
   const reiniciar = () => {
@@ -147,7 +151,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
     <div className="space-y-5">
       <p className="text-xs text-muted-foreground">
         Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos, y pausar o reanudar publicaciones. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (
