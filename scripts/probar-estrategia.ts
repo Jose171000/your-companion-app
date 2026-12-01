@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { deQuien, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { deQuien, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -25,12 +25,14 @@ igual('solo se pueden elegir los días con huecos', semanas.flat().filter((d) =>
 igual('sin huecos no hay calendario', semanasDe([]), []);
 igual('título del mes', tituloDeMes('2026-12-01'), 'Diciembre 2026');
 
-const tienda = (name: string, managed: boolean, enRiesgo: boolean, responsables: string[] = ['Ana Torres']) => ({ name, managed, enRiesgo, responsables: responsables.map((n) => ({ userId: n, name: n, principal: true })) }) as any;
+const tienda = (name: string, managed: boolean, enRiesgo: boolean, responsables: string[] = ['Ana Torres'], total = 1) => ({ name, managed, enRiesgo, total, proyectos: 0, responsables: responsables.map((n) => ({ userId: n, name: n, principal: true })) }) as any;
 const cuentas = [{ id: '1', name: 'Casa Norte', ruc: '20601234567', avance: 1, tiendas: [tienda('Calzado', true, false), tienda('Outlet', true, true), tienda('Web', false, false, [])] }] as any;
 const nombres = (c: any[]) => c.flatMap((x) => x.tiendas.map((y: any) => y.name));
 igual('filtros del portafolio', [nombres(filtrarCuentas(cuentas, 'gestionadas', '')), nombres(filtrarCuentas(cuentas, 'sync', '')), nombres(filtrarCuentas(cuentas, 'riesgo', ''))], [['Calzado', 'Outlet'], ['Web'], ['Outlet']]);
 igual('busca por RUC, responsable o tienda, sin tildes', [nombres(filtrarCuentas(cuentas, 'todas', '2060')).length, nombres(filtrarCuentas(cuentas, 'todas', 'ana tórres')), nombres(filtrarCuentas(cuentas, 'todas', 'nadie'))], [3, ['Calzado', 'Outlet'], []]);
 igual('estado de una tienda', [estadoDeTienda(tienda('a', false, true)).texto, estadoDeTienda(tienda('a', true, true, [])).texto, estadoDeTienda(tienda('a', true, true)).texto, estadoDeTienda(tienda('a', true, false)).texto], ['Sin gestión', 'Por asignar', 'En riesgo', 'En camino']);
+igual('sin pendientes ni proyectos es «Sin empezar»', estadoDeTienda(tienda('a', true, false, ['x'], 0)).texto, 'Sin empezar');
+igual('lo gestionado va aparte de lo de solo sincronización', [nombres(separarPortafolio(cuentas).gestionadas), nombres(separarPortafolio(cuentas).sync)], [['Calzado', 'Outlet'], ['Web']]);
 igual('iniciales', [iniciales('ana maría torres'), iniciales('Luis')], ['AM', 'L']);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');

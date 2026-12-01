@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TareaDialog } from "./TareaDialog";
@@ -52,6 +53,10 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
     ...opciones,
   });
   const eliminar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditando(null), ...opciones });
+  // Mover sin abrir el pendiente. El servidor decide si se puede (sacar de revisión como «Listo» es aprobar).
+  const mover = useMutation({ mutationFn: (v: { id: string; status: Tarea["status"] }) => exigir(estrategiaApi.actualizar(storeId, v.id, { status: v.status })), ...opciones });
+  // Qué tarjetas tienen abierto el detalle.
+  const [abiertas, setAbiertas] = useState<string[]>([]);
   const revisar = useMutation({
     mutationFn: (v: { id: string; aprobar: boolean; comentario?: string }) => exigir(estrategiaApi.revisar(storeId, v.id, v.aprobar, v.comentario)),
     onSuccess: (_, v) => { toast.success(v.aprobar ? "Aprobado" : "Cambios pedidos"); setCambios(null); setComentario(""); },
@@ -132,8 +137,13 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
                   ) : (
                     <p className="text-sm font-medium break-words">{t.title}</p>
                   )}
-                  {t.description && <p className="text-xs text-muted-foreground whitespace-pre-line break-words line-clamp-4">{t.description}</p>}
-                  {t.quote && <p className="text-xs italic text-muted-foreground break-words">En la reunión: «{t.quote}»</p>}
+                  {t.description && <p className={cn("text-xs text-muted-foreground whitespace-pre-line break-words", !abiertas.includes(t.id) && "line-clamp-2")}>{t.description}</p>}
+                  {abiertas.includes(t.id) && t.quote && <p className="text-xs italic text-muted-foreground break-words">En la reunión: «{t.quote}»</p>}
+                  {(t.quote || (t.description?.length ?? 0) > 90) && (
+                    <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" aria-expanded={abiertas.includes(t.id)} onClick={() => setAbiertas((a) => (a.includes(t.id) ? a.filter((x) => x !== t.id) : [...a, t.id]))}>
+                      {abiertas.includes(t.id) ? "Ver menos" : t.quote ? "Ver detalle y frase" : "Ver más"}
+                    </button>
+                  )}
                   {t.reviewComment && <p className="text-xs rounded-lg bg-muted/50 p-2 break-words">Revisión: {t.reviewComment}</p>}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" className="font-normal">{deQuien(t, agencia)}</Badge>
@@ -144,6 +154,12 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, onVerProyectos }
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
                   </div>
+                  {agencia && (
+                    <Select value={t.status} onValueChange={(v) => mover.mutate({ id: t.id, status: v as Tarea["status"] })} disabled={mover.isPending}>
+                      <SelectTrigger className="h-8 text-xs" aria-label={`Estado de ${t.title}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>{COLUMNAS.map((x) => <SelectItem key={x.estado} value={x.estado}>{x.agencia}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
                   {aprueba && t.status === "revision_cliente" && (
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" disabled={revisar.isPending} onClick={() => revisar.mutate({ id: t.id, aprobar: true })}>Aprobar</Button>

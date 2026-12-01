@@ -53,20 +53,35 @@ function ObjetivoDialog({ objetivo, guardando, onClose, onGuardar }: { objetivo:
             <Label htmlFor="o-fecha">Hasta</Label>
             <Input id="o-fecha" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </div>
-          <Label>Resultados clave</Label>
+          <div>
+            <Label>Resultados clave</Label>
+            <p className="text-xs text-muted-foreground">Escribe qué se mide, cuánto llevan hoy y a cuánto quieren llegar. Ej.: «Ventas en Falabella», vamos en 12000, meta 40000, en S/.</p>
+          </div>
           {filas.map((f, i) => (
             <div key={i} className="rounded-lg border border-border/60 p-2 space-y-2">
               <div className="flex gap-2">
-                <Input aria-label={`Resultado ${i + 1}`} placeholder="Ej. Productos optimizados" maxLength={160} value={f.title} onChange={(e) => cambiar(i, "title", e.target.value)} />
+                <Input aria-label={`Resultado ${i + 1}`} placeholder="Qué se mide: Ventas en Falabella" maxLength={160} value={f.title} onChange={(e) => cambiar(i, "title", e.target.value)} />
                 <Button size="icon" variant="ghost" aria-label={`Quitar resultado ${i + 1}`} onClick={() => setFilas((x) => x.filter((_, j) => j !== i))}><Trash2 className="w-4 h-4" /></Button>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <Input aria-label="Vamos en" type="number" min={0} placeholder="Vamos en" value={f.current} onChange={(e) => cambiar(i, "current", e.target.value)} />
-                <Input aria-label="Meta" type="number" min={0} placeholder="Meta" value={f.target} onChange={(e) => cambiar(i, "target", e.target.value)} />
-                <Input aria-label="Unidad" maxLength={20} placeholder="Unidad" value={f.unit} onChange={(e) => cambiar(i, "unit", e.target.value)} />
+                <label className="space-y-1 text-xs text-muted-foreground">Vamos en
+                  <Input type="number" min={0} value={f.current} onChange={(e) => cambiar(i, "current", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs text-muted-foreground">Meta
+                  <Input type="number" min={0} placeholder="40000" value={f.target} onChange={(e) => cambiar(i, "target", e.target.value)} />
+                </label>
+                <label className="space-y-1 text-xs text-muted-foreground">Unidad
+                  <Input maxLength={20} list="unidades-de-resultado" placeholder="S/" value={f.unit} onChange={(e) => cambiar(i, "unit", e.target.value)} />
+                </label>
               </div>
+              {Number(f.target) > 0 && (
+                <p className="text-xs">Se verá: <strong>{cantidad(Number(f.current) || 0, f.unit)} de {cantidad(Number(f.target), f.unit)}{sufijo(f.unit)}</strong></p>
+              )}
             </div>
           ))}
+          <datalist id="unidades-de-resultado">
+            {["S/", "pedidos", "productos", "%"].map((u) => <option key={u} value={u} />)}
+          </datalist>
           {filas.length < 8 && (
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setFilas((f) => [...f, { title: "", current: "0", target: "", unit: "" }])}>
               <Plus className="w-4 h-4" /> Agregar resultado
@@ -244,8 +259,8 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
                   <span className="text-sm font-semibold shrink-0">{p.avance === null ? "—" : `${p.avance}%`}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <Badge variant="outline" className={cn("font-normal", p.enRiesgo ? "border-red-500/40 text-red-500" : "border-green-500/40 text-green-600 dark:text-green-400")}>
-                    {p.enRiesgo ? "En riesgo" : p.avance === 100 ? "Terminado" : "En camino"}
+                  <Badge variant="outline" className={cn("font-normal", p.enRiesgo ? "border-red-500/40 text-red-500" : p.total === 0 ? "text-muted-foreground" : "border-green-500/40 text-green-600 dark:text-green-400")}>
+                    {p.enRiesgo ? "En riesgo" : p.avance === 100 ? "Terminado" : p.total === 0 ? "Sin empezar" : "En camino"}
                   </Badge>
                   <span className="text-muted-foreground">
                     {p.total === 0 ? "Sin pendientes" : `${p.listas} de ${p.total} listos`} · {p.ownerName ?? "Synkro"}{p.endDate ? ` · termina ${fechaCorta(p.endDate)}` : ""}

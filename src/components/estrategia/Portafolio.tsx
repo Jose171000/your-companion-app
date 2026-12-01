@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Search, Star } from "lucide-react";
 import { estrategiaApi, CuentaDelPortafolio, TiendaDeCuenta } from "@/lib/estrategia-api";
 import { adminApi } from "@/lib/admin-api";
-import { estadoDeTienda, filtrarCuentas, FiltroDePortafolio, fechaYHora, iniciales } from "@/lib/estrategia-logic";
+import { estadoDeTienda, filtrarCuentas, FiltroDePortafolio, fechaYHora, iniciales, separarPortafolio } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,6 +88,7 @@ export function Portafolio({ onAbrir }: { onAbrir: (tienda: TiendaDeCuenta, cuen
   const [filtro, setFiltro] = useState<FiltroDePortafolio>("todas");
   const [busqueda, setBusqueda] = useState("");
   const [cambio, setCambio] = useState<TiendaDeCuenta | null>(null);
+  const [verSync, setVerSync] = useState(false);
   const query = useQuery({
     queryKey: ["estrategia-portafolio"],
     queryFn: async () => {
@@ -113,6 +114,27 @@ export function Portafolio({ onAbrir }: { onAbrir: (tienda: TiendaDeCuenta, cuen
   const { superadmin, cifras, cuentas, carga } = query.data;
   const visibles = filtrarCuentas(cuentas, filtro, busqueda);
   const maxima = Math.max(1, ...carga.map((c) => c.proyectos));
+  const { gestionadas, sync } = separarPortafolio(visibles);
+  const cuantasSync = sync.reduce((n, c) => n + c.tiendas.length, 0);
+  // Al buscar o filtrar por solo sincronización se muestran sin tener que desplegar.
+  const abrirSync = verSync || filtro === "sync" || busqueda.trim() !== "" || gestionadas.length === 0;
+
+  const cuenta = (c: CuentaDelPortafolio) => (
+    <section key={c.id} className="glass rounded-2xl p-4 min-w-0" aria-label={c.name}>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div className="min-w-0">
+          <h3 className="font-semibold break-words">{c.name}</h3>
+          <p className="text-xs text-muted-foreground">
+            {c.ruc ? `RUC ${c.ruc} · ` : ""}{c.tiendas.length} {c.tiendas.length === 1 ? "tienda" : "tiendas"}
+          </p>
+        </div>
+        {c.avance !== null && c.tiendas.some((t) => t.managed) && <Badge variant="outline" className="font-normal">Avance de la cuenta {c.avance}%</Badge>}
+      </div>
+      {c.tiendas.map((t) => (
+        <FilaDeTienda key={t.id} t={t} superadmin={superadmin} onAbrir={() => onAbrir(t, c)} onGestion={() => setCambio(t)} />
+      ))}
+    </section>
+  );
 
   return (
     <div className="space-y-4 min-w-0">
@@ -144,22 +166,16 @@ export function Portafolio({ onAbrir }: { onAbrir: (tienda: TiendaDeCuenta, cuen
       {cuentas.length === 0 && <p className="text-sm text-muted-foreground">No hay tiendas a tu cargo. Un superadmin las asigna en Superadmin → Gestión.</p>}
       {cuentas.length > 0 && visibles.length === 0 && <p className="text-sm text-muted-foreground">Ninguna tienda coincide.</p>}
 
-      {visibles.map((c) => (
-        <section key={c.id} className="glass rounded-2xl p-4 min-w-0" aria-label={c.name}>
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <div className="min-w-0">
-              <h3 className="font-semibold break-words">{c.name}</h3>
-              <p className="text-xs text-muted-foreground">
-                {c.ruc ? `RUC ${c.ruc} · ` : ""}{c.tiendas.length} {c.tiendas.length === 1 ? "tienda" : "tiendas"}
-              </p>
-            </div>
-            {c.avance !== null && <Badge variant="outline" className="font-normal">Avance de la cuenta {c.avance}%</Badge>}
-          </div>
-          {c.tiendas.map((t) => (
-            <FilaDeTienda key={t.id} t={t} superadmin={superadmin} onAbrir={() => onAbrir(t, c)} onGestion={() => setCambio(t)} />
-          ))}
-        </section>
-      ))}
+      {gestionadas.map(cuenta)}
+
+      {cuantasSync > 0 && (
+        <>
+          <Button variant="outline" className="w-full" aria-expanded={abrirSync} onClick={() => setVerSync(!verSync)}>
+            {abrirSync ? "Solo sincronización" : "Ver las de solo sincronización"} ({cuantasSync})
+          </Button>
+          {abrirSync && sync.map(cuenta)}
+        </>
+      )}
 
       {carga.length > 0 && (
         <section className="glass rounded-2xl p-4 space-y-2" aria-label="Carga por responsable">

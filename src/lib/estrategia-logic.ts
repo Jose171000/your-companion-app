@@ -100,10 +100,21 @@ export function filtrarCuentas(cuentas: readonly CuentaDelPortafolio[], filtro: 
 }
 
 /** Cómo va una tienda, en dos palabras. */
-export function estadoDeTienda(t: Pick<TiendaDeCuenta, 'managed' | 'enRiesgo' | 'responsables'>): { texto: string; tono: 'riesgo' | 'bien' | 'asignar' | 'sync' } {
+export function estadoDeTienda(t: Pick<TiendaDeCuenta, 'managed' | 'enRiesgo' | 'responsables' | 'proyectos' | 'total'>): { texto: string; tono: 'riesgo' | 'bien' | 'asignar' | 'sync' } {
   if (!t.managed) return { texto: 'Sin gestión', tono: 'sync' };
   if (!t.responsables.length) return { texto: 'Por asignar', tono: 'asignar' };
-  return t.enRiesgo ? { texto: 'En riesgo', tono: 'riesgo' } : { texto: 'En camino', tono: 'bien' };
+  if (t.enRiesgo) return { texto: 'En riesgo', tono: 'riesgo' };
+  // Sin pendientes ni proyectos no se puede decir que va en camino.
+  return !t.total && !t.proyectos ? { texto: 'Sin empezar', tono: 'sync' } : { texto: 'En camino', tono: 'bien' };
+}
+
+/**
+ * Lo gestionado por un lado (cuentas con solo sus tiendas gestionadas) y lo de solo sincronización por otro, para que 19 tiendas
+ * sin gestión no tapen las que se están trabajando.
+ */
+export function separarPortafolio(cuentas: readonly CuentaDelPortafolio[]): { gestionadas: CuentaDelPortafolio[]; sync: CuentaDelPortafolio[] } {
+  const con = (managed: boolean) => cuentas.map((c) => ({ ...c, tiendas: c.tiendas.filter((t) => t.managed === managed) })).filter((c) => c.tiendas.length);
+  return { gestionadas: con(true), sync: con(false) };
 }
 
 export const iniciales = (nombre: string) => nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');
