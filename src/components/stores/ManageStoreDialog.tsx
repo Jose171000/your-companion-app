@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Link2, Mail, RefreshCw, Trash2 } from "lucide-react";
+import { Copy, Crown, Link2, Mail, RefreshCw, Trash2 } from "lucide-react";
 import { nombreDeRol, ROLE_LABELS, storesApi, StoreSummary } from "@/lib/stores-api";
 import { asignacionDeValor, RolePicker, ValorDeRol, valorDeRol } from "./RolePicker";
 import { RolesTab } from "./RolesTab";
@@ -22,6 +22,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   store: StoreSummary | null;
@@ -38,6 +48,9 @@ export function ManageStoreDialog({ store, onClose }: Props) {
   const { user } = useAuth();
   const { refresh } = useStores();
   const isOwner = store?.role === "owner";
+  const esSuperadmin = user?.role === "admin";
+  // A quién se va a hacer dueño: se confirma antes.
+  const [nuevoDueno, setNuevoDueno] = useState<{ userId: string; nombre: string } | null>(null);
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ValorDeRol>("f:viewer");
@@ -114,6 +127,17 @@ export function ManageStoreDialog({ store, onClose }: Props) {
     },
   });
 
+  const ownerMutation = useMutation({
+    mutationFn: (userId: string) => storesApi.changeOwner(id, userId),
+    onSuccess: (res) => {
+      if (res.error) { toast.error(res.error); return; }
+      toast.success("Dueño cambiado");
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["admin-clients"] });
+    },
+    onError: () => toast.error("Error al conectar con el servidor"),
+  });
+
   const revokeMutation = useMutation({
     mutationFn: (invitationId: string) => storesApi.revokeInvitation(id, invitationId),
     onSuccess: (res) => (res.error ? toast.error(res.error) : invalidate()),
@@ -174,7 +198,7 @@ export function ManageStoreDialog({ store, onClose }: Props) {
             <TabsContent value="miembros" className="pt-4 space-y-2">
               {membersQuery.isLoading && <Skeleton className="h-12 w-full" />}
               {members.map((m) => (
-                <div key={m.userId} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                <div key={m.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">
                       {m.name || m.email} {m.userId === user?.id && <span className="text-muted-foreground">(tú)</span>}
@@ -183,6 +207,15 @@ export function ManageStoreDialog({ store, onClose }: Props) {
                   </div>
                   {isOwner && m.role !== "owner" ? (
                     <div className="flex items-center gap-2 shrink-0">
+                      {esSuperadmin && (
+                        <Button
+                          variant="outline" size="sm" className="h-8 gap-1.5 text-xs"
+                          disabled={ownerMutation.isPending}
+                          onClick={() => setNuevoDueno({ userId: m.userId, nombre: m.name || m.email })}
+                        >
+                          <Crown className="w-3.5 h-3.5" /> Hacer dueño
+                        </Button>
+                      )}
                       <RolePicker
                         value={valorDeRol(m)}
                         roles={roles}
@@ -322,6 +355,22 @@ export function ManageStoreDialog({ store, onClose }: Props) {
           </Tabs>
         )}
       </DialogContent>
+
+      <AlertDialog open={nuevoDueno !== null} onOpenChange={(abierto) => !abierto && setNuevoDueno(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Hacer dueño a {nuevoDueno?.nombre}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Podrá administrar el equipo, los roles y los canales de «{store?.name}», y los avisos de sus canales le llegarán a esa
+              cuenta. El dueño actual queda como Editor.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => nuevoDueno && ownerMutation.mutate(nuevoDueno.userId)}>Hacer dueño</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

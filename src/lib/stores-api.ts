@@ -149,6 +149,13 @@ export const storesApi = {
       body: JSON.stringify(asignacion),
     }),
 
+  /** Solo superadmin: otro miembro pasa a ser el dueño; el anterior queda como Editor. */
+  changeOwner: (storeId: string, userId: string) =>
+    apiRequest<{ ownerId: string; resumen: { productos: number; productosRepetidos: number; canales: number; pedidos: number } }>(
+      `/stores/${storeId}/owner`,
+      { method: 'POST', body: JSON.stringify({ userId }) },
+    ),
+
   removeMember: (storeId: string, userId: string) =>
     apiRequest<{ removed: boolean }>(`/stores/${storeId}/members/${userId}`, { method: 'DELETE' }),
 
