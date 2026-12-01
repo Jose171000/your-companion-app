@@ -130,6 +130,19 @@ export interface Reunion {
   meetUrl: string | null;
   createdBy: string | null;
   transcriptionOn: boolean;
+  minutes: number;
+  withName: string | null;
+  taskId: string | null;
+  taskTitle: string | null;
+  topic: string | null;
+}
+
+/** Lo que se puede elegir al reservar, además del horario. */
+export interface OpcionesDeReserva {
+  minutes?: number;
+  withUserId?: string;
+  taskId?: string;
+  topic?: string;
 }
 
 /** Un campo de una solicitud de una tienda gestionada: el formulario lo dibuja y el chat lo llena. */
@@ -329,9 +342,9 @@ export const estrategiaApi = {
   buscarTranscripcion: (storeId: string, id: string) =>
     apiRequest<{ status: ReunionRealizada['status'] }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'POST' })),
   reuniones: (storeId: string) =>
-    apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
-  horarios: (storeId: string) => apiRequest<string[]>('/estrategia/reuniones/horarios', en(storeId, { method: 'GET' })),
-  reservar: (storeId: string, start: string, reason: string) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason }) })),
+    apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; duraciones: number[]; equipo: { id: string; name: string; principal: boolean }[]; tareas: { id: string; title: string }[]; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
+  horarios: (storeId: string, minutos?: number) => apiRequest<string[]>(`/estrategia/reuniones/horarios${minutos ? `?minutos=${minutos}` : ''}`, en(storeId, { method: 'GET' })),
+  reservar: (storeId: string, start: string, reason: string, opciones: OpcionesDeReserva = {}) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason, ...opciones }) })),
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
     apiRequest<{ managed: boolean; tipos: Record<string, string>; esquemas: Record<string, CampoDeSolicitud[]>; canales: { valor: string; etiqueta: string }[]; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
