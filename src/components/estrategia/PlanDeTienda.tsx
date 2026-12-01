@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { estrategiaApi, ObjetivoDto, Plan, ProyectoDelPlan, ProyectoDto } from "@/lib/estrategia-api";
-import { etiquetaDeProyecto, fechaCorta } from "@/lib/estrategia-logic";
+import { describirFuente, etiquetaDeProyecto, fechaCorta } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { ObjetivoConIaDialog } from "./ObjetivoConIaDialog";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -25,13 +27,13 @@ const numero = (n: number) => n.toLocaleString("es-PE", { maximumFractionDigits:
 const cantidad = (n: number, unidad?: string) => (unidad === "S/" || unidad === "$" ? `${unidad} ${numero(n)}` : numero(n));
 const sufijo = (unidad?: string) => (!unidad || unidad === "S/" || unidad === "$" ? "" : ` ${unidad}`);
 
-type Fila = { title: string; current: string; target: string; unit: string };
+type Fila = { title: string; current: string; target: string; unit: string; fuente?: NonNullable<Plan["objetivo"]>["results"][number]["fuente"] };
 
 function ObjetivoDialog({ objetivo, guardando, onClose, onGuardar }: { objetivo: Plan["objetivo"]; guardando: boolean; onClose: () => void; onGuardar: (dto: ObjetivoDto) => void }) {
   const [title, setTitle] = useState(objetivo?.title ?? "");
   const [dueDate, setDueDate] = useState(objetivo?.dueDate ?? "");
   const [filas, setFilas] = useState<Fila[]>(
-    objetivo?.results.map((r) => ({ title: r.title, current: String(r.current), target: String(r.target), unit: r.unit ?? "" })) ?? [{ title: "", current: "0", target: "", unit: "" }],
+    objetivo?.results.map((r) => ({ title: r.title, current: String(r.current), target: String(r.target), unit: r.unit ?? "", fuente: r.fuente })) ?? [{ title: "", current: "0", target: "", unit: "" }],
   );
   const cambiar = (i: number, campo: keyof Fila, v: string) => setFilas((f) => f.map((x, j) => (j === i ? { ...x, [campo]: v } : x)));
   const completas = filas.filter((f) => f.title.trim());
@@ -65,7 +67,7 @@ function ObjetivoDialog({ objetivo, guardando, onClose, onGuardar }: { objetivo:
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <label className="space-y-1 text-xs text-muted-foreground">Vamos en
-                  <Input type="number" min={0} value={f.current} onChange={(e) => cambiar(i, "current", e.target.value)} />
+                  <Input type="number" min={0} value={f.fuente ? "" : f.current} disabled={!!f.fuente} placeholder={f.fuente ? "Automático" : undefined} onChange={(e) => cambiar(i, "current", e.target.value)} />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground">Meta
                   <Input type="number" min={0} placeholder="40000" value={f.target} onChange={(e) => cambiar(i, "target", e.target.value)} />
@@ -95,7 +97,7 @@ function ObjetivoDialog({ objetivo, guardando, onClose, onGuardar }: { objetivo:
             onClick={() => onGuardar({
               title: title.trim(),
               dueDate: dueDate || null,
-              results: completas.map((f) => ({ title: f.title.trim(), current: Number(f.current), target: Number(f.target), ...(f.unit.trim() ? { unit: f.unit.trim() } : {}) })),
+              results: completas.map((f) => ({ title: f.title.trim(), current: f.fuente ? 0 : Number(f.current), target: Number(f.target), ...(f.unit.trim() ? { unit: f.unit.trim() } : {}), ...(f.fuente ? { fuente: f.fuente } : {}) })),
             })}
           >
             {guardando && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -174,8 +176,10 @@ function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onE
 }
 
 /** El objetivo de la tienda y sus proyectos. Elegir un proyecto filtra el tablero de abajo. */
-export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir }: {
+export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir, puedeEscribir = false }: {
   storeId: string;
+  /** Puede escribir el objetivo: la agencia, o el cliente con permiso de aprobar (queda como propuesta). */
+  puedeEscribir?: boolean;
   vista: "objetivos" | "proyectos";
   plan: Plan;
   personas: { id: string; name: string }[];
@@ -184,6 +188,9 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
 }) {
   const queryClient = useQueryClient();
   const [editandoObjetivo, setEditandoObjetivo] = useState(false);
+  const [escribiendo, setEscribiendo] = useState<"nuevo" | "corregir" | null>(null);
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [comentario, setComentario] = useState("");
   const [editando, setEditando] = useState<ProyectoDelPlan | "nuevo" | null>(null);
   const alTerminar = {
     onError: (e: Error) => toast.error(e.message),
@@ -198,6 +205,11 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
     onSuccess: () => setEditando(null),
     ...alTerminar,
   });
+  const decidir = useMutation({
+    mutationFn: (v: { aprobar: boolean; comentario?: string }) => exigir(v.aprobar ? estrategiaApi.aprobarPropuesta(storeId) : estrategiaApi.rechazarPropuesta(storeId, v.comentario ?? "")),
+    onSuccess: (_, v) => { toast.success(v.aprobar ? "Objetivo aprobado" : "Devuelto al cliente"); setDevolviendo(false); setComentario(""); },
+    ...alTerminar,
+  });
   const eliminar = useMutation({
     mutationFn: (id: string) => exigir(estrategiaApi.eliminarProyecto(storeId, id)),
     onSuccess: (_, id) => { setEditando(null); if (elegido === id) onElegir(null); },
@@ -205,11 +217,12 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
   });
   const { agencia } = plan;
   const o = plan.objetivo;
+  const pr = plan.propuesta;
 
   return (
     <div className="space-y-4">
-      {vista === "objetivos" && !o && !agencia && <p className="text-sm text-muted-foreground">Todavía no hay un objetivo definido.</p>}
-      {vista === "objetivos" && (o || agencia) && (
+      {vista === "objetivos" && !o && !agencia && !puedeEscribir && <p className="text-sm text-muted-foreground">Todavía no hay un objetivo definido.</p>}
+      {vista === "objetivos" && (o || agencia || puedeEscribir) && (
         <section className="glass rounded-2xl p-4 space-y-3" aria-label="Objetivo">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="min-w-0">
@@ -218,9 +231,14 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {o && o.avance !== null && <span className="text-3xl font-bold">{o.avance}%</span>}
+              {puedeEscribir && (
+                <Button size="sm" className="gap-1.5" onClick={() => setEscribiendo("nuevo")}>
+                  <Sparkles className="w-4 h-4" /> {o ? "Escribir otro objetivo" : "Escribir objetivo"}
+                </Button>
+              )}
               {agencia && (
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditandoObjetivo(true)}>
-                  <Pencil className="w-4 h-4" /> {o ? "Editar" : "Definir"}
+                  <Pencil className="w-4 h-4" /> {o ? "Editar a mano" : "Definir a mano"}
                 </Button>
               )}
             </div>
@@ -230,11 +248,44 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
               <div className="flex-1 min-w-[180px]">
                 <p className="text-sm font-medium break-words">{r.title}</p>
                 <p className="text-xs text-muted-foreground">{cantidad(r.current, r.unit)} de {cantidad(r.target, r.unit)}{sufijo(r.unit)}</p>
+                {r.fuente && <p className="text-xs text-muted-foreground"><Badge variant="outline" className="mr-1 px-1.5 py-0 text-[10px] font-normal border-green-500/40 text-green-600 dark:text-green-400">Se mide solo</Badge>{describirFuente(r.fuente, r.periodo)}</p>}
               </div>
               <Progress className="w-40 max-w-full" value={r.avance} aria-label={`Avance de ${r.title}`} />
               <span className="w-12 text-right text-sm font-semibold">{r.avance}%</span>
             </div>
           ))}
+        </section>
+      )}
+
+      {vista === "objetivos" && pr && (
+        <section className="rounded-2xl border border-[#FCCB34]/60 bg-[#FCCB34]/5 p-4 space-y-3" aria-label="Objetivo propuesto">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                {pr.status === "pendiente" ? (agencia ? "Objetivo propuesto por " + (pr.proposedByName ?? "el cliente") : "Tu objetivo espera la aprobación de la agencia") : "La agencia pidió cambios"}
+                {pr.dueDate ? ` · hasta el ${fechaCorta(pr.dueDate)}` : ""}
+              </p>
+              <h3 className="text-lg font-semibold break-words">{pr.title}</h3>
+            </div>
+            {pr.status === "rechazada" && puedeEscribir && <Button size="sm" className="gap-1.5" onClick={() => setEscribiendo("corregir")}><Pencil className="w-4 h-4" /> Corregir y volver a enviar</Button>}
+          </div>
+          {pr.status === "rechazada" && pr.comment && <p className="rounded-lg bg-muted/50 p-2 text-sm break-words">«{pr.comment}»</p>}
+          {pr.results.map((r) => (
+            <div key={r.title} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="flex-1 min-w-[180px]">
+                <p className="text-sm font-medium break-words">{r.title}</p>
+                <p className="text-xs text-muted-foreground">{cantidad(r.current, r.unit)} de {cantidad(r.target, r.unit)}{sufijo(r.unit)}{r.fuente ? ` · ${describirFuente(r.fuente, r.periodo)}` : " · a mano"}</p>
+              </div>
+              <Progress className="w-40 max-w-full" value={r.avance} aria-label={`Avance de ${r.title}`} />
+              <span className="w-12 text-right text-sm font-semibold">{r.avance}%</span>
+            </div>
+          ))}
+          {agencia && pr.status === "pendiente" && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={decidir.isPending} onClick={() => decidir.mutate({ aprobar: true })}>Aprobar</Button>
+              <Button size="sm" variant="outline" disabled={decidir.isPending} onClick={() => setDevolviendo(true)}>Pedir cambios</Button>
+            </div>
+          )}
         </section>
       )}
 
@@ -294,6 +345,28 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
         </section>
       )}
 
+      {escribiendo && (
+        <ObjetivoConIaDialog
+          storeId={storeId}
+          esAgencia={agencia}
+          inicial={escribiendo === "corregir" && pr ? { title: pr.title, dueDate: pr.dueDate, results: pr.results } : null}
+          onClose={() => setEscribiendo(null)}
+          onManual={agencia ? () => { setEscribiendo(null); setEditandoObjetivo(true); } : undefined}
+        />
+      )}
+      <Dialog open={devolviendo} onOpenChange={(o) => !o && setDevolviendo(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pedir cambios al objetivo</DialogTitle>
+            <DialogDescription>{pr?.title}</DialogDescription>
+          </DialogHeader>
+          <Textarea aria-label="Qué hay que cambiar" rows={4} maxLength={1000} placeholder="¿Qué hay que cambiar?" value={comentario} onChange={(e) => setComentario(e.target.value)} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDevolviendo(false)}>Cancelar</Button>
+            <Button disabled={!comentario.trim() || decidir.isPending} onClick={() => decidir.mutate({ aprobar: false, comentario: comentario.trim() })}>Enviar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {editandoObjetivo && <ObjetivoDialog objetivo={o} guardando={objetivo.isPending} onClose={() => setEditandoObjetivo(false)} onGuardar={(dto) => objetivo.mutate(dto)} />}
       {editando && (
         <ProyectoDialog

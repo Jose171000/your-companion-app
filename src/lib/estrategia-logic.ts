@@ -1,5 +1,5 @@
 // Lógica de la sección «Estrategia», sin React, para poder probarla (node scripts/probar-estrategia.ts).
-import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta } from './estrategia-api';
+import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta, ResultadoClave } from './estrategia-api';
 
 export const COLUMNAS: { estado: EstadoDeTarea; agencia: string; cliente: string }[] = [
   { estado: 'por_hacer', agencia: 'Por hacer', cliente: 'Por hacer' },
@@ -144,4 +144,19 @@ export function lineasQueCoinciden(texto: string, busqueda: string): string[] {
   const lineas = texto.split('\n').filter((l) => l.trim());
   const termino = sinTildes(busqueda.trim());
   return termino ? lineas.filter((l) => sinTildes(l).includes(termino)) : lineas;
+}
+
+const NOMBRES_DE_CANAL: Record<string, string> = { falabella: 'Falabella', mercadolibre: 'Mercado Libre', ripley: 'Ripley', woocommerce: 'WooCommerce', shopify: 'Shopify', yavendio: 'Yavendió', web: 'la web' };
+/** El nombre de un canal tal como se lee. */
+export const nombreDeCanal = (c: string) => NOMBRES_DE_CANAL[c] ?? c;
+
+/** Qué se está contando en un resultado que se mide solo, dicho en una frase: «Ventas de Falabella, desde el 1 dic hasta el 31 dic». */
+export function describirFuente(fuente: NonNullable<ResultadoClave['fuente']>, periodo?: { desde: string; hasta: string | null }): string {
+  const canales = (fuente.canales ?? []).map(nombreDeCanal);
+  const de = canales.length ? ` de ${canales.join(' y ')}` : '';
+  const lapso = periodo ? `, desde el ${fechaCorta(periodo.desde)}${periodo.hasta ? ` hasta el ${fechaCorta(periodo.hasta)}` : ''}` : '';
+  if (fuente.tipo === 'ventas') return `Ventas${de}${lapso}`;
+  if (fuente.tipo === 'pedidos') return `Pedidos${de}${lapso}`;
+  if (fuente.tipo === 'canales') return 'Canales conectados';
+  return `Productos publicados${de}`;
 }

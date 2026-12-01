@@ -75,10 +75,10 @@ function Reunion({ storeId, r, esAgencia, onAbrir }: { storeId: string; r: Reuni
 }
 
 /** Las reuniones que ya pasaron: primero el resumen y los puntos importantes; la transcripción, plegada. */
-export function ReunionesRealizadas({ storeId, esAgencia, abierta, onAbrir }: { storeId: string; esAgencia: boolean; abierta: string | null; onAbrir: (id: string | null) => void }) {
+export function ReunionesRealizadas({ storeId, esAgencia, puedeReservar = false, abierta, onAbrir }: { storeId: string; esAgencia: boolean; puedeReservar?: boolean; abierta: string | null; onAbrir: (id: string | null) => void }) {
   const query = useQuery({ queryKey: ["estrategia-realizadas", storeId], queryFn: () => exigir(estrategiaApi.realizadas(storeId)) });
   const filas = query.data ?? [];
-  if (abierta) return <DetalleDeReunion storeId={storeId} id={abierta} esAgencia={esAgencia} anteriores={filas} onVolver={() => onAbrir(null)} onAbrir={onAbrir} />;
+  if (abierta) return <DetalleDeReunion storeId={storeId} id={abierta} esAgencia={esAgencia} puedeReservar={puedeReservar} anteriores={filas} onVolver={() => onAbrir(null)} onAbrir={onAbrir} />;
   if (!filas.length) return null;
   return (
     <section className="glass rounded-2xl p-4 space-y-3" aria-label="Reuniones realizadas">

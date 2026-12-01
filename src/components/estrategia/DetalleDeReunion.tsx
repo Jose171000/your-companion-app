@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, CalendarClock, Loader2, RefreshCw, Search } from "lucide-react";
 import { estrategiaApi, ReunionRealizada } from "@/lib/estrategia-api";
 import { COLUMNAS, fechaCorta, fechaYHora, lineasQueCoinciden } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { ReservarDialog } from "./Reuniones";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -19,10 +20,12 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
 const ESTADOS = { pendiente: "Esperando la transcripción", procesando: "Preparando el resumen", lista: "Resumen listo", sin_transcripcion: "Sin transcripción", sin_resumen: "Sin resumen" };
 const LADO = { synkro: "Agencia", cliente: "Cliente" };
 /** La página de una reunión: resumen, acuerdos que salieron de ella, quién habló y la transcripción con buscador. */
-export function DetalleDeReunion({ storeId, id, esAgencia, anteriores, onVolver, onAbrir }: {
+export function DetalleDeReunion({ storeId, id, esAgencia, puedeReservar = false, anteriores, onVolver, onAbrir }: {
   storeId: string;
   id: string;
   esAgencia: boolean;
+  /** Puede agendar la siguiente reunión con el calendario del equipo. */
+  puedeReservar?: boolean;
   /** Las demás reuniones ya realizadas de la tienda, para saltar a ellas. */
   anteriores: ReunionRealizada[];
   onVolver: () => void;
@@ -32,6 +35,8 @@ export function DetalleDeReunion({ storeId, id, esAgencia, anteriores, onVolver,
   const clave = ["estrategia-detalle-reunion", storeId, id];
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.detalleDeReunion(storeId, id)) });
   const [verTexto, setVerTexto] = useState(false);
+  const [programando, setProgramando] = useState(false);
+  const reuniones = useQuery({ queryKey: ["estrategia-reuniones", storeId], queryFn: () => exigir(estrategiaApi.reuniones(storeId)), enabled: puedeReservar });
   const [busqueda, setBusqueda] = useState("");
   const texto = useQuery({ queryKey: ["estrategia-transcripcion", storeId, id], queryFn: () => exigir(estrategiaApi.transcripcion(storeId, id)), enabled: verTexto });
 
@@ -65,8 +70,16 @@ export function DetalleDeReunion({ storeId, id, esAgencia, anteriores, onVolver,
           <h3 className="text-xl font-bold break-words">{d.reasonLabel}</h3>
           <p className="text-sm text-muted-foreground">{fechaYHora(d.startAt)}</p>
         </div>
-        <Badge variant="outline" className="font-normal">{ESTADOS[d.status]}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="font-normal">{ESTADOS[d.status]}</Badge>
+          {puedeReservar && reuniones.data?.disponible && (
+            <Button size="sm" className="gap-1.5" onClick={() => setProgramando(true)}><CalendarClock className="w-4 h-4" /> Programar siguiente</Button>
+          )}
+        </div>
       </div>
+      {programando && reuniones.data && (
+        <ReservarDialog storeId={storeId} motivos={reuniones.data.motivos} motivoInicial={null} duracion={reuniones.data.duracion} onClose={() => setProgramando(false)} />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] items-start">
         <div className="space-y-4 min-w-0">

@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { contarPorEstado, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -39,6 +39,15 @@ igual('pestañas del cliente y de la agencia', [pestanasDe(true, false).map((p) 
 igual('cifras de un proyecto', contarPorEstado([t('a', null, true, 'en_curso'), t('b', null, false, 'listo'), t('c', null, true, 'listo'), t('d', null, false, 'revision_cliente')] as any), { porEstado: { por_hacer: 0, en_curso: 1, revision_cliente: 1, listo: 2 }, total: 4, vencidas: 1 });
 igual('etiqueta de un proyecto', [etiquetaDeProyecto({ enRiesgo: true, avance: 10, total: 3 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: 100, total: 3 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: null, total: 0 }).texto, etiquetaDeProyecto({ enRiesgo: false, avance: 30, total: 3 }).texto], ['En riesgo', 'Terminado', 'Sin empezar', 'En camino']);
 igual('buscar en la transcripción', [lineasQueCoinciden('[10:00] Ana: Hola\n\n[10:01] José: Subimos el Banner de Navidad', 'navidad').length, lineasQueCoinciden('[10:00] Ana: Hola\n[10:01] José: Adiós', '').length, lineasQueCoinciden('[10:00] Ana: Reunión', 'reunion').length, lineasQueCoinciden('[10:00] Ana: Hola', 'zzz').length], [1, 2, 1, 0]);
+
+igual('qué se está contando en un resultado', [
+  describirFuente({ tipo: 'ventas', canales: ['falabella'] }, { desde: '2026-12-01', hasta: '2026-12-31' }),
+  describirFuente({ tipo: 'ventas', canales: ['web', 'mercadolibre'] }, { desde: '2026-12-01', hasta: null }),
+  describirFuente({ tipo: 'pedidos' }, { desde: '2026-11-15', hasta: '2026-12-31' }),
+  describirFuente({ tipo: 'canales' }),
+  describirFuente({ tipo: 'productos', canales: ['ripley'] }),
+], ['Ventas de Falabella, desde el 1 dic hasta el 31 dic', 'Ventas de la web y Mercado Libre, desde el 1 dic', 'Pedidos, desde el 15 nov hasta el 31 dic', 'Canales conectados', 'Productos publicados de Ripley']);
+igual('nombre de un canal', [nombreDeCanal('mercadolibre'), nombreDeCanal('otro')], ['Mercado Libre', 'otro']);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

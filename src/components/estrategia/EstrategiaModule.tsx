@@ -64,7 +64,7 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
             <TableroDeTienda storeId={tienda.id} vista="objetivos" puedeAprobar={puedeAprobar} proyecto={null} onProyecto={() => undefined} onVerProyectos={() => onPestana("proyectos")} />
           </TabsContent>
           <TabsContent value="proyectos" className="pt-2">
-            <TableroDeTienda storeId={tienda.id} vista="proyectos" puedeAprobar={puedeAprobar} proyecto={proyecto} onProyecto={setProyecto} />
+            <TableroDeTienda storeId={tienda.id} vista="proyectos" puedeAprobar={puedeAprobar} puedeCrearTareas={puedeEnviar} proyecto={proyecto} onProyecto={setProyecto} />
           </TabsContent>
           <TabsContent value="vista" className="pt-2 space-y-3">
             <p className="rounded-xl border border-border/60 bg-muted/40 p-3 text-sm">Así ve el cliente esta tienda. Aquí no se puede aprobar ni reservar.</p>
@@ -74,7 +74,7 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
       )}
       <TabsContent value="reuniones" className="pt-2 space-y-4">
         {!reunion && <ReunionesDeTienda storeId={tienda.id} puedeReservar={puedeReservar} esAgencia={esAgencia} />}
-        <ReunionesRealizadas storeId={tienda.id} esAgencia={esAgencia} abierta={reunion} onAbrir={setReunion} />
+        <ReunionesRealizadas storeId={tienda.id} esAgencia={esAgencia} puedeReservar={puedeReservar} abierta={reunion} onAbrir={setReunion} />
       </TabsContent>
       <TabsContent value="solicitudes" className="pt-2">
         <SolicitudesDeTienda storeId={tienda.id} puedeEnviar={puedeEnviar} />
@@ -155,7 +155,7 @@ function SoloSincronizacion({ storeId, puedeReservar, puedeEnviar }: { storeId: 
   return (
     <>
       {!reunion && <ReunionesDeTienda storeId={storeId} puedeReservar={puedeReservar} />}
-      <ReunionesRealizadas storeId={storeId} esAgencia={false} abierta={reunion} onAbrir={setReunion} />
+      <ReunionesRealizadas storeId={storeId} esAgencia={false} puedeReservar={puedeReservar} abierta={reunion} onAbrir={setReunion} />
       {!reunion && <SolicitudesDeTienda storeId={storeId} puedeEnviar={puedeEnviar} />}
     </>
   );

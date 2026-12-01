@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TareaDialog } from "./TareaDialog";
+import { TareaDelClienteDialog } from "./TareaDelClienteDialog";
 import { PlanDeTienda } from "./PlanDeTienda";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
@@ -25,11 +26,13 @@ async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promi
  * Los pendientes de una tienda gestionada. La agencia los crea y los mueve; el cliente ve su avance y aprueba o pide cambios en lo
  * que espera su revisión. El servidor decide qué ve y qué puede hacer cada uno: esto solo muestra u oculta botones.
  */
-export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProyecto, comoCliente = false, onVerProyectos }: {
+export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas = false, proyecto, onProyecto, comoCliente = false, onVerProyectos }: {
   storeId: string;
   /** «objetivos»: el objetivo y el avance general. «proyectos»: los proyectos y el tablero. */
   vista: "objetivos" | "proyectos";
   puedeAprobar: boolean;
+  /** El cliente puede crear tareas (para su equipo o para Synkro). */
+  puedeCrearTareas?: boolean;
   /** El proyecto abierto (su página) y cómo abrir o cerrar uno. */
   proyecto: string | null;
   onProyecto: (id: string | null) => void;
@@ -42,6 +45,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tablero(storeId, comoCliente)) });
   const [editando, setEditando] = useState<Tarea | "nueva" | null>(null);
   const [cambios, setCambios] = useState<Tarea | null>(null);
+  const [editandoCliente, setEditandoCliente] = useState<Tarea | "nueva" | null>(null);
   const [comentario, setComentario] = useState("");
   const plan = useQuery({ queryKey: ["estrategia-plan", storeId, comoCliente], queryFn: () => exigir(estrategiaApi.plan(storeId, comoCliente)) });
 
@@ -57,6 +61,12 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
     ...opciones,
   });
   const eliminar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditando(null), ...opciones });
+  const guardarCliente = useMutation({
+    mutationFn: (dto: TareaDto) => exigir(editandoCliente && editandoCliente !== "nueva" ? estrategiaApi.actualizar(storeId, editandoCliente.id, dto) : estrategiaApi.crear(storeId, dto)),
+    onSuccess: () => { toast.success(editandoCliente === "nueva" ? "Tarea asignada" : "Tarea guardada"); setEditandoCliente(null); },
+    ...opciones,
+  });
+  const eliminarCliente = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditandoCliente(null), ...opciones });
   // Mover sin abrir el pendiente. El servidor decide si se puede (sacar de revisión como «Listo» es aprobar).
   const moverBloqueado = comoCliente;
   const mover = useMutation({ mutationFn: (v: { id: string; status: Tarea["status"] }) => exigir(estrategiaApi.actualizar(storeId, v.id, { status: v.status })), ...opciones });
@@ -70,7 +80,8 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
 
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;
   if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar los pendientes: {(query.error as Error)?.message}</p>;
-  const { agencia, revisa, resumen, tareas, personas } = query.data;
+  const { agencia, revisa, resumen, tareas, personas, equipo } = query.data;
+  const clienteActivo = !agencia && puedeCrearTareas && !comoCliente;
   // El responsable aprueba por ser quien está a cargo; el cliente, además, necesita el permiso en su rol.
   const aprueba = !comoCliente && !!revisa && (agencia || puedeAprobar);
   const delProyecto = proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas;
@@ -84,6 +95,11 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
       {agencia && !comoCliente && vista === "proyectos" && (
         <div className="flex justify-end">
           <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>
+        </div>
+      )}
+      {clienteActivo && vista === "proyectos" && (
+        <div className="flex justify-end">
+          <Button className="gap-1.5" onClick={() => setEditandoCliente("nueva")}><Plus className="w-4 h-4" /> Nueva tarea</Button>
         </div>
       )}
 
@@ -106,7 +122,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
         )
       )}
 
-      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={onProyecto} />}
+      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={onProyecto} puedeEscribir={!comoCliente && (agencia || puedeAprobar)} />}
       {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
 
       {vista === "proyectos" && proyecto && (
@@ -154,6 +170,8 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
                 <article key={t.id} className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60")}>
                   {agencia && !comoCliente ? (
                     <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditando(t)}>{t.title}</button>
+                  ) : clienteActivo && t.mia && t.status !== "revision_cliente" ? (
+                    <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditandoCliente(t)}>{t.title}</button>
                   ) : (
                     <p className="text-sm font-medium break-words">{t.title}</p>
                   )}
@@ -174,10 +192,10 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
                   </div>
-                  {agencia && !moverBloqueado && (
+                  {((agencia && !moverBloqueado) || (clienteActivo && (t.mia || t.side === "cliente") && t.status !== "revision_cliente")) && (
                     <Select value={t.status} onValueChange={(v) => mover.mutate({ id: t.id, status: v as Tarea["status"] })} disabled={mover.isPending}>
                       <SelectTrigger className="h-8 text-xs" aria-label={`Estado de ${t.title}`}><SelectValue /></SelectTrigger>
-                      <SelectContent>{COLUMNAS.map((x) => <SelectItem key={x.estado} value={x.estado}>{x.agencia}</SelectItem>)}</SelectContent>
+                      <SelectContent>{COLUMNAS.filter((x) => agencia || x.estado !== "revision_cliente").map((x) => <SelectItem key={x.estado} value={x.estado}>{agencia ? x.agencia : x.cliente}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
                   {t.status === "revision_cliente" && agencia && (
@@ -209,6 +227,18 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, proyecto, onProy
           onClose={() => setEditando(null)}
           onGuardar={(dto) => guardar.mutate(dto)}
           onEliminar={editando === "nueva" ? undefined : () => eliminar.mutate(editando.id)}
+        />
+      )}
+
+      {editandoCliente && (
+        <TareaDelClienteDialog
+          key={editandoCliente === "nueva" ? "nueva" : editandoCliente.id}
+          tarea={editandoCliente === "nueva" ? null : editandoCliente}
+          equipo={equipo ?? []}
+          guardando={guardarCliente.isPending || eliminarCliente.isPending}
+          onClose={() => setEditandoCliente(null)}
+          onGuardar={(dto) => guardarCliente.mutate(dto)}
+          onEliminar={editandoCliente === "nueva" ? undefined : () => eliminarCliente.mutate(editandoCliente.id)}
         />
       )}
 

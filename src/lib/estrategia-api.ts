@@ -11,7 +11,7 @@ export interface Tarea {
   assigneeId: string | null;
   assigneeName: string | null;
   executor: 'persona' | 'ia';
-  origin: 'manual' | 'reunion' | 'solicitud';
+  origin: 'manual' | 'reunion' | 'solicitud' | 'cliente';
   /** Lo que se dijo en la reunión de la que salió. */
   quote?: string | null;
   projectId?: string | null;
@@ -22,6 +22,8 @@ export interface Tarea {
   /** Solo llegan a la agencia. */
   internalNote?: string | null;
   visibleToClient?: boolean;
+  /** La creó quien mira: puede cambiarla (el cliente solo cambia lo que él creó). */
+  mia?: boolean;
 }
 
 export interface ResumenDeTareas {
@@ -50,6 +52,8 @@ export interface Tablero {
   resumen: ResumenDeTareas;
   tareas: Tarea[];
   personas?: { synkro: { id: string; name: string; principal: boolean }[]; cliente: PersonaDelCliente[] };
+  /** Para el cliente: a quién de su equipo puede asignarle una tarea. */
+  equipo?: { id: string; name: string }[];
 }
 
 export interface TiendaDeCuenta extends ResumenDeTareas {
@@ -168,16 +172,53 @@ export interface ProyectoDelPlan {
   enRiesgo: boolean;
 }
 
+/** De dónde sale solo el «vamos en» de un resultado. */
+export interface FuenteDeResultado {
+  tipo: 'ventas' | 'pedidos' | 'canales' | 'productos';
+  /** Vacío = todos los canales. «web» agrupa WooCommerce y Shopify. */
+  canales?: string[];
+  /** Solo ventas y pedidos: desde qué día (AAAA-MM-DD). */
+  desde?: string;
+}
+
 export interface ResultadoClave {
   title: string;
   current: number;
   target: number;
   unit?: string;
+  /** Con fuente, «vamos en» se calcula solo con los datos de la plataforma. */
+  fuente?: FuenteDeResultado;
+}
+
+export interface ResultadoEnVivo extends ResultadoClave {
+  automatico: boolean;
+  periodo?: { desde: string; hasta: string | null };
+  avance: number;
+}
+
+/** Un objetivo que escribió el cliente y espera a la agencia (o que ella devolvió con un comentario). */
+export interface PropuestaDeObjetivo {
+  title: string;
+  dueDate: string | null;
+  status: 'pendiente' | 'rechazada';
+  comment: string | null;
+  proposedByName: string | null;
+  proposedAt: string;
+  results: ResultadoEnVivo[];
+}
+
+/** Lo que la IA entendió de lo que se escribió: nada se guarda hasta que la persona lo confirma. */
+export interface ObjetivoEntendido {
+  title: string;
+  dueDate: string | null;
+  canales: string[];
+  results: (ResultadoEnVivo & { motivo: string | null })[];
 }
 
 export interface Plan {
   agencia: boolean;
-  objetivo: { title: string; dueDate: string | null; avance: number | null; results: (ResultadoClave & { avance: number })[] } | null;
+  objetivo: { title: string; dueDate: string | null; avance: number | null; results: ResultadoEnVivo[] } | null;
+  propuesta: PropuestaDeObjetivo | null;
   proyectos: ProyectoDelPlan[];
 }
 
@@ -232,6 +273,12 @@ export const estrategiaApi = {
   /** Con `comoCliente` la agencia ve lo que ve el cliente (solo quita, nunca agrega). */
   plan: (storeId: string, comoCliente = false) => apiRequest<Plan>(`/estrategia/plan${comoCliente ? '?comoCliente=1' : ''}`, en(storeId, { method: 'GET' })),
   guardarObjetivo: (storeId: string, dto: ObjetivoDto) => apiRequest<Plan>('/estrategia/plan/objetivo', en(storeId, { method: 'PUT', body: JSON.stringify(dto) })),
+  entenderObjetivo: (storeId: string, texto: string) => apiRequest<ObjetivoEntendido>('/estrategia/plan/objetivo/entender', en(storeId, { method: 'POST', body: JSON.stringify({ texto }) })),
+  /** La agencia lo deja en vigor; el cliente lo deja como propuesta por aprobar. */
+  proponerObjetivo: (storeId: string, dto: ObjetivoDto) => apiRequest<Plan>('/estrategia/plan/objetivo/proponer', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  aprobarPropuesta: (storeId: string) => apiRequest<Plan>('/estrategia/plan/objetivo/propuesta/aprobar', en(storeId, { method: 'POST' })),
+  rechazarPropuesta: (storeId: string, comentario: string) =>
+    apiRequest<Plan>('/estrategia/plan/objetivo/propuesta/rechazar', en(storeId, { method: 'POST', body: JSON.stringify({ comentario }) })),
   crearProyecto: (storeId: string, dto: ProyectoDto) => apiRequest<Plan>('/estrategia/plan/proyectos', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
   actualizarProyecto: (storeId: string, id: string, dto: ProyectoDto) =>
     apiRequest<Plan>(`/estrategia/plan/proyectos/${id}`, en(storeId, { method: 'PATCH', body: JSON.stringify(dto) })),
