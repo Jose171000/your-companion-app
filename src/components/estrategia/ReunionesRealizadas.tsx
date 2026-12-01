@@ -6,6 +6,7 @@ import { estrategiaApi, ReunionRealizada } from "@/lib/estrategia-api";
 import { fechaYHora } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -24,6 +25,9 @@ const ESTADOS: Record<ReunionRealizada["status"], string> = {
 function Reunion({ storeId, r, esAgencia }: { storeId: string; r: ReunionRealizada; esAgencia: boolean }) {
   const queryClient = useQueryClient();
   const [abierta, setAbierta] = useState(false);
+  // Los resúmenes largos (de reuniones anteriores) se leen en cuatro líneas y se despliegan.
+  const [completo, setCompleto] = useState(false);
+  const largo = (r.summary?.length ?? 0) > 320;
   const texto = useQuery({ queryKey: ["estrategia-transcripcion", storeId, r.id], queryFn: () => exigir(estrategiaApi.transcripcion(storeId, r.id)), enabled: abierta });
   const buscar = useMutation({
     mutationFn: () => exigir(estrategiaApi.buscarTranscripcion(storeId, r.id)),
@@ -41,7 +45,8 @@ function Reunion({ storeId, r, esAgencia }: { storeId: string; r: ReunionRealiza
         <p className="text-sm font-medium">{r.reasonLabel} · {fechaYHora(r.startAt)}</p>
         <Badge variant="outline" className="font-normal">{ESTADOS[r.status]}</Badge>
       </div>
-      {r.summary && <p className="text-sm whitespace-pre-line break-words">{r.summary}</p>}
+      {r.summary && <p className={cn("text-sm whitespace-pre-line break-words", largo && !completo && "line-clamp-4")}>{r.summary}</p>}
+      {largo && <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" aria-expanded={completo} onClick={() => setCompleto(!completo)}>{completo ? "Ver menos" : "Ver resumen completo"}</button>}
       {r.keyPoints.length > 0 && (
         <div>
           <p className="text-xs font-semibold mb-1">Puntos importantes</p>
