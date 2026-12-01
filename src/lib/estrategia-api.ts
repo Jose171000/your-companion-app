@@ -157,6 +157,47 @@ export interface RespuestaDeChat {
   listo: boolean;
 }
 
+/** Una tarea que la IA propone sobre los productos: se ve qué pasaría, una persona con permiso la aplica y se puede deshacer. */
+export type EstadoDeTareaIa = 'propuesta' | 'por_aprobar' | 'aplicando' | 'aplicada' | 'descartada' | 'deshecha';
+
+export interface ItemDeTareaIa {
+  productId: string;
+  sku: string;
+  name: string;
+  antes: string;
+  despues: string;
+  /** Se guarda al momento, queda por aprobar en Revisión, o no se toca. */
+  destino: 'inmediato' | 'revision' | 'no';
+  motivo?: string;
+  aviso?: string;
+}
+
+export interface ResultadoDeTareaIa {
+  productId: string;
+  sku: string;
+  resultado: string;
+  detalle?: string;
+}
+
+export interface TareaIa {
+  id: string;
+  instruction: string;
+  action: 'precio' | 'descuento' | 'apagar' | 'prender';
+  actionLabel: string;
+  summary: string;
+  status: EstadoDeTareaIa;
+  items: ItemDeTareaIa[];
+  result: ResultadoDeTareaIa[] | null;
+  undoResult: ResultadoDeTareaIa[] | null;
+  limits: { productosPorTarea: number; descuentoMaximo: number };
+  createdAt: string;
+  createdByName: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  appliedAt: string | null;
+  undoneAt: string | null;
+}
+
 export interface Solicitud {
   id: string;
   type: string;
@@ -294,6 +335,12 @@ export const estrategiaApi = {
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
     apiRequest<{ managed: boolean; tipos: Record<string, string>; esquemas: Record<string, CampoDeSolicitud[]>; canales: { valor: string; etiqueta: string }[]; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
+  tareasIa: (storeId: string) => apiRequest<TareaIa[]>('/estrategia/tareas-ia', en(storeId, { method: 'GET' })),
+  prepararTareaIa: (storeId: string, instruccion: string) => apiRequest<TareaIa>('/estrategia/tareas-ia/preparar', en(storeId, { method: 'POST', body: JSON.stringify({ instruccion }) })),
+  aplicarTareaIa: (storeId: string, id: string) => apiRequest<TareaIa>(`/estrategia/tareas-ia/${id}/aplicar`, en(storeId, { method: 'POST' })),
+  pedirAprobacionTareaIa: (storeId: string, id: string) => apiRequest<TareaIa>(`/estrategia/tareas-ia/${id}/pedir-aprobacion`, en(storeId, { method: 'POST' })),
+  descartarTareaIa: (storeId: string, id: string) => apiRequest<TareaIa>(`/estrategia/tareas-ia/${id}/descartar`, en(storeId, { method: 'POST' })),
+  deshacerTareaIa: (storeId: string, id: string) => apiRequest<TareaIa>(`/estrategia/tareas-ia/${id}/deshacer`, en(storeId, { method: 'POST' })),
   chatDeSolicitud: (storeId: string, dto: { mensajes: { rol: 'usuario' | 'asistente'; texto: string }[]; tipo: string | null; datos: DatosDeSolicitud }) =>
     apiRequest<RespuestaDeChat>('/estrategia/solicitudes/chat', en(storeId, { method: 'POST', body: JSON.stringify({ ...dto, tipo: dto.tipo ?? undefined }) })),
   enviarSolicitud: (storeId: string, dto: SolicitudDto) => apiRequest<Solicitud>('/estrategia/solicitudes', en(storeId, { method: 'POST', body: JSON.stringify(dto) })),

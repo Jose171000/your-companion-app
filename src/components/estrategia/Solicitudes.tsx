@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Plus, Send } from "lucide-react";
-import { estrategiaApi, SolicitudDeLaBandeja, Solicitud, SolicitudDto } from "@/lib/estrategia-api";
+import { estrategiaApi, SolicitudDeLaBandeja, Solicitud, SolicitudDto, TareaIa } from "@/lib/estrategia-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { DatosEnviados, SolicitudConIa } from "./SolicitudConIa";
+import { TareasDeIa } from "./TareasDeIa";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -109,7 +110,7 @@ const OPCIONES_SOLO_SYNC = [
  * Las solicitudes de la tienda. En una tienda de solo sincronización es además la portada de «Estrategia»: pedir ayuda, una
  * capacitación o asesoría, o pasar a gestión.
  */
-export function SolicitudesDeTienda({ storeId, puedeEnviar }: { storeId: string; puedeEnviar: boolean }) {
+export function SolicitudesDeTienda({ storeId, puedeEnviar, tareasIa }: { storeId: string; puedeEnviar: boolean; tareasIa?: { puedeAplicar: (accion: TareaIa["action"]) => boolean } }) {
   const queryClient = useQueryClient();
   const clave = ["estrategia-solicitudes", storeId];
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.solicitudes(storeId)) });
@@ -150,6 +151,8 @@ export function SolicitudesDeTienda({ storeId, puedeEnviar }: { storeId: string;
         {solicitudes.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay solicitudes.</p>}
         <div className="space-y-2">{solicitudes.map((s) => <Fila key={s.id} s={s} />)}</div>
       </section>
+
+      {tareasIa && puedeEnviar && <TareasDeIa storeId={storeId} puedeAplicar={tareasIa.puedeAplicar} />}
 
       {nueva && managed && (
         <SolicitudConIa storeId={storeId} tipos={tipos} esquemas={esquemas} canales={canales} tipoInicial={nueva.tipo} enviando={enviar.isPending} onClose={() => setNueva(null)} onEnviar={(dto) => enviar.mutate(dto)} />

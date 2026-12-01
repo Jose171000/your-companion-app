@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { resumenDeResultados, separarTareasIa, campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -58,6 +58,9 @@ const campos = [
 igual('qué falta en una solicitud', [camposQueFaltan(campos, {}).map((c) => c.clave), camposQueFaltan(campos, { nombre: 'x', canales: ['web'], fotos: ['a', 'b'] }).map((c) => c.clave), camposQueFaltan(campos, { nombre: 'x', canales: ['web'], fotos: ['a', 'b', 'c'] }).length], [['nombre', 'canales', 'fotos'], ['fotos'], 0]);
 igual('campo completo', [campoCompleto(campos[0], { nombre: '  ' }), campoCompleto(campos[0], { nombre: 'x' }), campoCompleto(campos[1], { canales: [] }), campoCompleto(campos[2], { fotos: ['a', 'b', 'c'] })], [false, true, false, true]);
 igual('datos para enviar sin vacíos', datosParaEnviar({ nombre: 'x', notas: '  ', canales: [], precio: 0, fotos: undefined }), { nombre: 'x', precio: 0 });
+
+igual('resumen de lo que pasó con una tarea', [resumenDeResultados([{ resultado: 'aplicado' }, { resultado: 'aplicado' }, { resultado: 'pendiente de aprobación' }, { resultado: 'no se hizo' }]), resumenDeResultados([]), resumenDeResultados(null), resumenDeResultados([{ resultado: 'raro' }])], ['2 guardados · 1 pendientes en Revisión · 1 sin hacer', '', '', '1 raro']);
+igual('tareas de la IA abiertas y registro', (() => { const r = separarTareasIa([{ status: 'propuesta' }, { status: 'aplicada' }, { status: 'por_aprobar' }, { status: 'deshecha' }] as any); return [r.abiertas.length, r.registro.map((t: any) => t.status)]; })(), [2, ['aplicada', 'deshecha']]);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

@@ -1,5 +1,5 @@
 // Lógica de la sección «Estrategia», sin React, para poder probarla (node scripts/probar-estrategia.ts).
-import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta, ResultadoClave, CampoDeSolicitud, DatosDeSolicitud } from './estrategia-api';
+import type { CuentaDelPortafolio, EstadoDeTarea, Tarea, TiendaDeCuenta, ResultadoClave, CampoDeSolicitud, DatosDeSolicitud, ResultadoDeTareaIa, TareaIa } from './estrategia-api';
 
 export const COLUMNAS: { estado: EstadoDeTarea; agencia: string; cliente: string }[] = [
   { estado: 'por_hacer', agencia: 'Por hacer', cliente: 'Por hacer' },
@@ -175,4 +175,27 @@ export const camposQueFaltan = (campos: readonly CampoDeSolicitud[], datos: Dato
 /** Los datos sin los campos vacíos, listos para enviar. */
 export function datosParaEnviar(datos: DatosDeSolicitud): DatosDeSolicitud {
   return Object.fromEntries(Object.entries(datos).filter(([, v]) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === '') && !(Array.isArray(v) && v.length === 0)));
+}
+
+const ETIQUETA_DE_RESULTADO: Record<string, string> = {
+  aplicado: 'guardados', 'pendiente de aprobación': 'pendientes en Revisión', hecho: 'hechos', parcial: 'a medias', 'no se hizo': 'sin hacer', 'sin cambios': 'sin cambios',
+  deshecho: 'deshechos', retirado: 'retirados de Revisión', 'ya enviado': 'ya enviados al canal', revisar: 'para revisar',
+};
+
+/** Lo que pasó con una tarea, en una frase: «3 guardados · 2 pendientes en Revisión · 1 no se hizo». */
+export function resumenDeResultados(resultados: readonly Pick<ResultadoDeTareaIa, 'resultado'>[] | null): string {
+  if (!resultados?.length) return '';
+  const cuenta = new Map<string, number>();
+  for (const r of resultados) cuenta.set(r.resultado, (cuenta.get(r.resultado) ?? 0) + 1);
+  return [...cuenta.entries()].map(([k, n]) => `${n} ${ETIQUETA_DE_RESULTADO[k] ?? k}`).join(' · ');
+}
+
+/** Cómo se llama el estado de una tarea para quien la lee. */
+export const ESTADO_DE_TAREA_IA: Record<TareaIa['status'], string> = {
+  propuesta: 'Por aprobar', por_aprobar: 'Espera aprobación', aplicando: 'Aplicándose', aplicada: 'Aplicada', descartada: 'Descartada', deshecha: 'Deshecha',
+};
+
+/** Las tareas que todavía esperan decisión, y el resto (el registro). */
+export function separarTareasIa(tareas: readonly TareaIa[]): { abiertas: TareaIa[]; registro: TareaIa[] } {
+  return { abiertas: tareas.filter((t) => t.status === 'propuesta' || t.status === 'por_aprobar'), registro: tareas.filter((t) => t.status !== 'propuesta' && t.status !== 'por_aprobar') };
 }

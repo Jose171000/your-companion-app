@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { CuentaDelPortafolio, TiendaDeCuenta } from "@/lib/estrategia-api";
+import { CuentaDelPortafolio, TareaIa, TiendaDeCuenta } from "@/lib/estrategia-api";
 import { PestanaDeEstrategia, pestanasDe } from "@/lib/estrategia-logic";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStores } from "@/contexts/StoreContext";
@@ -25,12 +25,14 @@ interface TiendaAbierta {
  * Las pestañas de una tienda. El cliente tiene su Resumen; la agencia, Objetivos y «Vista del cliente». Las de solo sincronización
  * no tienen objetivos ni proyectos: la agencia ve sus reuniones y solicitudes.
  */
-function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, puedeEnviar, pestana, onPestana }: {
+function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, puedeEnviar, puedeAplicar, pestana, onPestana }: {
   tienda: TiendaAbierta;
   esAgencia: boolean;
   puedeAprobar: boolean;
   puedeReservar: boolean;
   puedeEnviar: boolean;
+  /** Quien puede aplicar una tarea de la IA de esa clase (aprobar cambios y el permiso de lo que toca). */
+  puedeAplicar: (accion: TareaIa["action"]) => boolean;
   pestana: PestanaDeEstrategia;
   onPestana: (p: PestanaDeEstrategia) => void;
 }) {
@@ -77,7 +79,7 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
         <ReunionesRealizadas storeId={tienda.id} esAgencia={esAgencia} puedeReservar={puedeReservar} abierta={reunion} onAbrir={setReunion} />
       </TabsContent>
       <TabsContent value="solicitudes" className="pt-2">
-        <SolicitudesDeTienda storeId={tienda.id} puedeEnviar={puedeEnviar} />
+        <SolicitudesDeTienda storeId={tienda.id} puedeEnviar={puedeEnviar || esAgencia} tareasIa={{ puedeAplicar }} />
       </TabsContent>
     </Tabs>
   );
@@ -106,7 +108,7 @@ function VistaDeAgencia() {
         {abierta.cuenta && <Badge variant="outline" className="font-normal">{abierta.cuenta}</Badge>}
         {!abierta.managed && <Badge variant="secondary" className="font-normal">Solo sincronización</Badge>}
       </div>
-      <PestanasDeTienda key={abierta.id} tienda={abierta} esAgencia puedeAprobar={false} puedeReservar puedeEnviar={false} pestana={pestana} onPestana={setPestana} />
+      <PestanasDeTienda key={abierta.id} tienda={abierta} esAgencia puedeAprobar={false} puedeReservar puedeEnviar={false} puedeAplicar={() => true} pestana={pestana} onPestana={setPestana} />
     </div>
   );
 }
@@ -117,6 +119,8 @@ export function EstrategiaModule() {
   const { stores, activeStore, can } = useStores();
   const [pestana, setPestana] = useState<PestanaDeEstrategia>("resumen");
   const agencia = user?.role === "admin" || stores.some((s) => s.responsable);
+  // Aplicar una tarea de la IA exige poder aprobar cambios y el permiso de lo que toca.
+  const puedeAplicar = (accion: TareaIa["action"]) => can("cambios.aprobar") && can(accion === "apagar" || accion === "prender" ? "canales.publicar" : "inventario.editar");
 
   if (agencia) return <VistaDeAgencia />;
   if (!activeStore) return <p className="text-sm text-muted-foreground">Elige una tienda.</p>;
@@ -129,7 +133,7 @@ export function EstrategiaModule() {
           <h2 className="text-xl font-bold">{activeStore.name}</h2>
           <p className="text-sm text-muted-foreground">Pide ayuda, una capacitación o asesoría, o pasa a gestión para que lo hagamos por ti.</p>
         </div>
-        <SoloSincronizacion storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} puedeEnviar={can("solicitudes.crear")} />
+        <SoloSincronizacion storeId={activeStore.id} puedeReservar={can("reuniones.reservar")} puedeEnviar={can("solicitudes.crear")} puedeAplicar={puedeAplicar} />
       </div>
     );
   }
@@ -142,6 +146,7 @@ export function EstrategiaModule() {
         puedeAprobar={can("estrategia.aprobar")}
         puedeReservar={can("reuniones.reservar")}
         puedeEnviar={can("solicitudes.crear")}
+        puedeAplicar={puedeAplicar}
         pestana={pestana}
         onPestana={setPestana}
       />
@@ -150,13 +155,13 @@ export function EstrategiaModule() {
 }
 
 /** La página única de una tienda sin gestión. */
-function SoloSincronizacion({ storeId, puedeReservar, puedeEnviar }: { storeId: string; puedeReservar: boolean; puedeEnviar: boolean }) {
+function SoloSincronizacion({ storeId, puedeReservar, puedeEnviar, puedeAplicar }: { storeId: string; puedeReservar: boolean; puedeEnviar: boolean; puedeAplicar: (accion: TareaIa["action"]) => boolean }) {
   const [reunion, setReunion] = useState<string | null>(null);
   return (
     <>
       {!reunion && <ReunionesDeTienda storeId={storeId} puedeReservar={puedeReservar} />}
       <ReunionesRealizadas storeId={storeId} esAgencia={false} puedeReservar={puedeReservar} abierta={reunion} onAbrir={setReunion} />
-      {!reunion && <SolicitudesDeTienda storeId={storeId} puedeEnviar={puedeEnviar} />}
+      {!reunion && <SolicitudesDeTienda storeId={storeId} puedeEnviar={puedeEnviar} tareasIa={{ puedeAplicar }} />}
     </>
   );
 }
