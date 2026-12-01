@@ -173,6 +173,11 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
                 {verLista && (
                   <>
                     <Input placeholder="Buscar por SKU o nombre" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+                    {/* Sirven sobre lo que muestra el buscador: así se puede probar primero con un solo producto. */}
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => { setExcluidos(new Set([...excluidos, ...filtrados.map((p) => p.productId)])); setConfirmacion(""); }}>Desmarcar todos</Button>
+                      <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => { const quitar = new Set(filtrados.map((p) => p.productId)); setExcluidos(new Set([...excluidos].filter((id) => !quitar.has(id)))); setConfirmacion(""); }}>Marcar todos</Button>
+                    </div>
                     <div className="max-h-56 overflow-y-auto rounded-lg border border-border divide-y divide-border/50">
                       {filtrados.slice(0, 300).map((p) => (
                         <label key={p.productId} className="flex items-center gap-2 px-3 py-2 text-xs cursor-pointer">
