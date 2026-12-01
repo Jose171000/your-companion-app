@@ -74,6 +74,49 @@ export function fechaCorta(iso: string): string {
   return `${dia} ${MESES[mes - 1]}`;
 }
 
+/** «hace 2 h», «hace 3 días»; pasada una semana, la fecha. */
+export function haceCuanto(iso: string, ahora = new Date()): string {
+  const min = Math.floor((ahora.getTime() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return 'ahora';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `hace ${d} ${d === 1 ? 'día' : 'días'}`;
+  return fechaCorta(new Date(new Date(iso).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10));
+}
+
+export interface ItemDeAgenda {
+  fecha: string;
+  titulo: string;
+  tipo: 'reunion' | 'tarea' | 'cierre';
+}
+
+/** Lo que viene en un proyecto, en orden: reuniones de la tienda, pendientes con fecha y el cierre. `hoy` es AAAA-MM-DD en Lima. */
+export function agendaDelProyecto(
+  reuniones: readonly { startAt: string; reasonLabel: string }[],
+  tareas: readonly Pick<Tarea, 'title' | 'dueDate' | 'status'>[],
+  proyecto: { name: string; endDate: string | null } | undefined,
+  hoy: string,
+  maximo = 6,
+): ItemDeAgenda[] {
+  const items: ItemDeAgenda[] = [
+    ...reuniones.map((r) => ({ fecha: new Date(new Date(r.startAt).getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10), titulo: r.reasonLabel, tipo: 'reunion' as const })),
+    ...tareas.filter((t) => t.dueDate && t.status !== 'listo').map((t) => ({ fecha: t.dueDate as string, titulo: t.title, tipo: 'tarea' as const })),
+    ...(proyecto?.endDate ? [{ fecha: proyecto.endDate, titulo: `Cierre de ${proyecto.name}`, tipo: 'cierre' as const }] : []),
+  ];
+  return items.filter((i) => i.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(0, maximo);
+}
+
+/** Los pendientes de un proyecto en listas, como las de Basecamp. Las vacías no salen. */
+export function listasDelProyecto<T extends Pick<Tarea, 'status'>>(tareas: readonly T[], agencia: boolean): { titulo: string; tareas: T[] }[] {
+  return [
+    { titulo: 'Pendientes', tareas: tareas.filter((t) => t.status === 'por_hacer' || t.status === 'en_curso') },
+    { titulo: agencia ? 'Esperan al cliente' : 'Esperan tu revisión', tareas: tareas.filter((t) => t.status === 'revision_cliente') },
+    { titulo: 'Listas', tareas: tareas.filter((t) => t.status === 'listo') },
+  ].filter((l) => l.tareas.length > 0);
+}
+
 export type PestanaDeEstrategia = 'resumen' | 'objetivos' | 'proyectos' | 'reuniones' | 'solicitudes' | 'vista';
 export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; soloGestionada: boolean; para: 'agencia' | 'cliente' | 'todos' }[] = [
   { id: 'resumen', titulo: 'Resumen', soloGestionada: true, para: 'cliente' },

@@ -15,6 +15,13 @@ import { cn } from "@/lib/utils";
 import { TareaDialog } from "./TareaDialog";
 import { TareaDelClienteDialog } from "./TareaDelClienteDialog";
 import { PlanDeTienda } from "./PlanDeTienda";
+import { EspacioDeProyecto } from "./EspacioDeProyecto";
+
+/** Cada persona elige cómo ver un proyecto y la elección se recuerda en este navegador. */
+const CLAVE_DE_MODO = "synkro-estrategia-modo-de-proyecto";
+const modoGuardado = (): "tablero" | "espacio" => {
+  try { return localStorage.getItem(CLAVE_DE_MODO) === "espacio" ? "espacio" : "tablero"; } catch { return "tablero"; }
+};
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -47,6 +54,11 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   const [cambios, setCambios] = useState<Tarea | null>(null);
   const [editandoCliente, setEditandoCliente] = useState<Tarea | "nueva" | null>(null);
   const [comentario, setComentario] = useState("");
+  const [modo, setModoDeVista] = useState<"tablero" | "espacio">(modoGuardado);
+  const elegirModo = (m: "tablero" | "espacio") => {
+    setModoDeVista(m);
+    try { localStorage.setItem(CLAVE_DE_MODO, m); } catch { /* sin almacenamiento: vale solo por ahora */ }
+  };
   const plan = useQuery({ queryKey: ["estrategia-plan", storeId, comoCliente], queryFn: () => exigir(estrategiaApi.plan(storeId, comoCliente)) });
 
   const refrescar = () => {
@@ -89,6 +101,8 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   const avanceDelProyecto = cifras.total ? Math.round((cifras.porEstado.listo / cifras.total) * 100) : null;
   const aprobadores = (personas?.cliente ?? []).filter((p) => p.aprueba).map((p) => p.name);
   const esperan = resumen.porEstado.revision_cliente;
+  const verEspacio = vista === "proyectos" && !!proyecto && modo === "espacio";
+  const puedeMoverDesdeLista = (t: Tarea) => (agencia && !moverBloqueado) || (clienteActivo && (t.mia || t.side === "cliente") && t.status !== "revision_cliente");
 
   return (
     <div className="space-y-4 min-w-0">
@@ -126,6 +140,16 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
       {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
 
       {vista === "proyectos" && proyecto && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Cambiar vista del proyecto" className="flex gap-1 rounded-full border border-border/60 bg-muted/30 p-1">
+            <Button size="sm" className="rounded-full" variant={modo === "tablero" ? "default" : "ghost"} aria-pressed={modo === "tablero"} onClick={() => elegirModo("tablero")}>Tablero</Button>
+            <Button size="sm" className="rounded-full" variant={modo === "espacio" ? "default" : "ghost"} aria-pressed={modo === "espacio"} onClick={() => elegirModo("espacio")}>Espacio del proyecto</Button>
+          </div>
+          <span className="text-xs text-muted-foreground">Mismos datos, dos formas de verlos. Cada persona elige la suya.</span>
+        </div>
+      )}
+
+      {vista === "proyectos" && proyecto && (
         <section className="glass rounded-2xl p-4 flex flex-wrap items-center gap-4" aria-label="Avance del proyecto">
           <div className="flex-1 min-w-[220px] space-y-1">
             <div className="flex items-baseline justify-between"><h3 className="text-sm font-semibold">Avance según sus pendientes</h3><strong className="text-2xl">{avanceDelProyecto === null ? "—" : `${avanceDelProyecto}%`}</strong></div>
@@ -157,7 +181,23 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
       </div>
       )}
 
-      {vista === "proyectos" && (
+      {verEspacio && proyecto && (
+        <EspacioDeProyecto
+          storeId={storeId}
+          proyectoId={proyecto}
+          proyecto={plan.data?.proyectos.find((p) => p.id === proyecto)}
+          tareas={delProyecto}
+          agencia={agencia}
+          puedeEscribir={!comoCliente && (agencia || puedeCrearTareas)}
+          puedeMover={puedeMoverDesdeLista}
+          onMover={(id, status) => mover.mutate({ id, status })}
+          moviendo={mover.isPending}
+          equipo={(personas?.synkro ?? []).map((p) => p.name)}
+          cliente={personas ? personas.cliente.map((p) => p.name) : (equipo ?? []).map((p) => p.name)}
+        />
+      )}
+
+      {vista === "proyectos" && !verEspacio && (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
         {COLUMNAS.map((c) => {
           const suyas = ordenar(delProyecto, c.estado);

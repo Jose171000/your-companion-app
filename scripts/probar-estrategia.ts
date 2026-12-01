@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { resumenDeResultados, separarTareasIa, campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { agendaDelProyecto, haceCuanto, listasDelProyecto, resumenDeResultados, separarTareasIa, campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -61,6 +61,16 @@ igual('datos para enviar sin vacíos', datosParaEnviar({ nombre: 'x', notas: '  
 
 igual('resumen de lo que pasó con una tarea', [resumenDeResultados([{ resultado: 'aplicado' }, { resultado: 'aplicado' }, { resultado: 'pendiente de aprobación' }, { resultado: 'no se hizo' }]), resumenDeResultados([]), resumenDeResultados(null), resumenDeResultados([{ resultado: 'raro' }])], ['2 guardados · 1 pendientes en Revisión · 1 sin hacer', '', '', '1 raro']);
 igual('tareas de la IA abiertas y registro', (() => { const r = separarTareasIa([{ status: 'propuesta' }, { status: 'aplicada' }, { status: 'por_aprobar' }, { status: 'deshecha' }] as any); return [r.abiertas.length, r.registro.map((t: any) => t.status)]; })(), [2, ['aplicada', 'deshecha']]);
+
+const ahoraP = new Date('2026-12-01T20:00:00Z');
+igual('hace cuánto', [haceCuanto('2026-12-01T19:59:40Z', ahoraP), haceCuanto('2026-12-01T19:15:00Z', ahoraP), haceCuanto('2026-12-01T18:00:00Z', ahoraP), haceCuanto('2026-11-30T20:00:00Z', ahoraP), haceCuanto('2026-11-27T20:00:00Z', ahoraP), haceCuanto('2026-11-10T20:00:00Z', ahoraP)], ['ahora', 'hace 45 min', 'hace 2 h', 'hace 1 día', 'hace 4 días', '10 nov']);
+igual('agenda del proyecto: lo próximo en orden, sin lo pasado ni lo listo', agendaDelProyecto(
+  [{ startAt: '2026-12-12T15:00:00Z', reasonLabel: 'Seguimiento' }, { startAt: '2026-11-20T15:00:00Z', reasonLabel: 'Vieja' }],
+  [{ title: 'Entrega lote 3', dueDate: '2026-12-14', status: 'en_curso' }, { title: 'Ya hecha', dueDate: '2026-12-13', status: 'listo' }, { title: 'Sin fecha', dueDate: null, status: 'por_hacer' }],
+  { name: 'Catálogo', endDate: '2026-12-20' }, '2026-12-01',
+), [{ fecha: '2026-12-12', titulo: 'Seguimiento', tipo: 'reunion' }, { fecha: '2026-12-14', titulo: 'Entrega lote 3', tipo: 'tarea' }, { fecha: '2026-12-20', titulo: 'Cierre de Catálogo', tipo: 'cierre' }]);
+igual('una reunión de las 22:00 de Lima cae en su día de Lima', agendaDelProyecto([{ startAt: '2026-12-13T03:00:00Z', reasonLabel: 'Tarde' }], [], undefined, '2026-12-01')[0].fecha, '2026-12-12');
+igual('listas del proyecto, según quién mira, sin las vacías', [listasDelProyecto([{ status: 'por_hacer' }, { status: 'en_curso' }, { status: 'revision_cliente' }] as any, true).map((l) => [l.titulo, l.tareas.length]), listasDelProyecto([{ status: 'revision_cliente' }] as any, false)[0].titulo], [[['Pendientes', 2], ['Esperan al cliente', 1]], 'Esperan tu revisión']);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

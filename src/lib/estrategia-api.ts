@@ -26,6 +26,23 @@ export interface Tarea {
   mia?: boolean;
 }
 
+/** Un mensaje del tablón de un proyecto; las respuestas van dentro del mensaje inicial. */
+export interface MensajeDelTablon {
+  id: string;
+  title: string | null;
+  body: string;
+  authorName: string | null;
+  authorSide: 'synkro' | 'cliente';
+  createdAt: string;
+  puedeBorrar: boolean;
+}
+
+export interface EspacioDeProyecto {
+  mensajes: (MensajeDelTablon & { respuestas: MensajeDelTablon[] })[];
+  documentos: { id: string; title: string; url: string; addedByName: string | null; side: 'synkro' | 'cliente'; createdAt: string; puedeBorrar: boolean }[];
+  ultimaActividad: string | null;
+}
+
 export interface ResumenDeTareas {
   total: number;
   porEstado: Record<EstadoDeTarea, number>;
@@ -345,6 +362,13 @@ export const estrategiaApi = {
     apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; duraciones: number[]; equipo: { id: string; name: string; principal: boolean }[]; tareas: { id: string; title: string }[]; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
   horarios: (storeId: string, minutos?: number) => apiRequest<string[]>(`/estrategia/reuniones/horarios${minutos ? `?minutos=${minutos}` : ''}`, en(storeId, { method: 'GET' })),
   reservar: (storeId: string, start: string, reason: string, opciones: OpcionesDeReserva = {}) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason, ...opciones }) })),
+  espacio: (storeId: string, proyectoId: string) => apiRequest<EspacioDeProyecto>(`/estrategia/espacio/${proyectoId}`, en(storeId, { method: 'GET' })),
+  escribirMensaje: (storeId: string, proyectoId: string, dto: { title?: string; body: string; parentId?: string }) =>
+    apiRequest<{ id: string }>(`/estrategia/espacio/${proyectoId}/mensajes`, en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  borrarMensaje: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/espacio/${proyectoId}/mensajes/${id}`, en(storeId, { method: 'DELETE' })),
+  agregarDocumento: (storeId: string, proyectoId: string, dto: { title: string; url: string }) =>
+    apiRequest<{ id: string }>(`/estrategia/espacio/${proyectoId}/documentos`, en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  borrarDocumento: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/espacio/${proyectoId}/documentos/${id}`, en(storeId, { method: 'DELETE' })),
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>
     apiRequest<{ managed: boolean; tipos: Record<string, string>; esquemas: Record<string, CampoDeSolicitud[]>; canales: { valor: string; etiqueta: string }[]; solicitudes: Solicitud[] }>('/estrategia/solicitudes', en(storeId, { method: 'GET' })),
