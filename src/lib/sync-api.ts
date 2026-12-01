@@ -36,6 +36,9 @@ export interface ListingInfo {
 
 export type ChannelActionType = 'pause' | 'resume' | 'remove';
 
+/** Lo que pasó con Ripley al guardar la ficha: Ripley admite un envío de productos cada 15 minutos, así que el cambio se programa. */
+export type ProgramacionDeRipley = { estado: 'programado'; saldraA: string; esperando: number } | { estado: 'omitido'; motivo: string };
+
 export type AccionDeRetiro = 'pause' | 'remove';
 
 export interface VistaDeRetiro {
@@ -810,14 +813,14 @@ export const syncApi = {
 
   /** Guarda cambios de la ficha; se envían solos a los canales donde está publicado. */
   saveProductSheet: (productId: string, cambios: Record<string, any>) =>
-    apiRequest<{ saved: boolean; willUpdate: string[]; pricesSent?: string[] }>(`/sync/products/${productId}/sheet`, {
+    apiRequest<{ saved: boolean; willUpdate: string[]; pricesSent?: string[]; ripley?: ProgramacionDeRipley }>(`/sync/products/${productId}/sheet`, {
       method: 'PATCH',
       body: JSON.stringify(cambios),
     }),
 
   /** Guarda lo COMÚN de un grupo de variantes en todas a la vez (título, descripciones, HTML, marca, medidas, atributos de los canales) */
   saveGroupSheet: (groupId: string, cambios: Record<string, any>) =>
-    apiRequest<{ saved: boolean; variantes: number; willUpdate: string[] }>(`/sync/groups/${groupId}/sheet`, {
+    apiRequest<{ saved: boolean; variantes: number; willUpdate: string[]; ripley?: ProgramacionDeRipley }>(`/sync/groups/${groupId}/sheet`, {
       method: 'PATCH',
       body: JSON.stringify(cambios),
     }),

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertCircle, CheckCircle2, Download, ExternalLink, FileText, Loader2, MoreHorizontal, Pause, Play, Plug, RefreshCw, Rocket, Save, Sparkles, Trash2 } from "lucide-react";
 import { Product, productsApi } from "@/lib/products-api";
-import { SheetChannel, SheetData, SheetPrice, SheetSync, UserListing, syncApi } from "@/lib/sync-api";
+import { ProgramacionDeRipley, SheetChannel, SheetData, SheetPrice, SheetSync, UserListing, syncApi } from "@/lib/sync-api";
 import { ChannelActionDialog, PendingChannelAction } from "@/components/marketplaces/ChannelActionDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStores } from "@/contexts/StoreContext";
@@ -511,14 +511,22 @@ function FichaDeProducto({
     mutationFn: () => (modoGrupo && grupoId ? syncApi.saveGroupSheet(grupoId, cambios!) : syncApi.saveProductSheet(product!.id, cambios!)),
     onSuccess: (res) => {
       if (res.error || !res.data) return toast.error(res.error ?? "No se pudo guardar");
-      const data = res.data as { willUpdate: string[]; pricesSent?: string[]; variantes?: number };
-      const destinos = data.willUpdate.map((m) => NOMBRE_CANAL[m] ?? m);
+      const data = res.data as { willUpdate: string[]; pricesSent?: string[]; variantes?: number; ripley?: ProgramacionDeRipley };
+      // Ripley va aparte: acepta un envío de productos cada 15 minutos, así que el cambio sale en el próximo turno junto con los demás.
+      const destinos = data.willUpdate.filter((m) => m !== "ripley").map((m) => NOMBRE_CANAL[m] ?? m);
+      const ripley = data.ripley;
+      if (ripley?.estado === "programado") {
+        const hora = new Date(ripley.saldraA).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+        toast.info(`Ripley: acepta un envío de productos cada 15 minutos. Tu cambio saldrá hacia las ${hora}${ripley.esperando > 1 ? ` junto con otros ${ripley.esperando - 1}` : ""}; te avisamos cuando Ripley lo procese.`, { duration: 9000 });
+      } else if (ripley?.estado === "omitido") {
+        toast.warning(`Ripley no se actualizó: ${ripley.motivo}`, { duration: 9000 });
+      }
       const precios = (data.pricesSent ?? []).map((m) => NOMBRE_CANAL[m] ?? m);
       if (modoGrupo) {
         toast.success(
           destinos.length
             ? `Guardado en ${data.variantes ?? "todas las"} variantes. Se enviará a ${destinos.join(" y ")} de a una, en unos minutos.`
-            : `Guardado en ${data.variantes ?? "todas las"} variantes. Todavía no están publicadas en ningún canal, así que no hay nada que enviar.`,
+            : ripley ? `Guardado en ${data.variantes ?? "todas las"} variantes.` : `Guardado en ${data.variantes ?? "todas las"} variantes. Todavía no están publicadas en ningún canal, así que no hay nada que enviar.`,
         );
       } else {
         toast.success(
@@ -526,7 +534,9 @@ function FichaDeProducto({
             ? `Guardado. Se enviará solo a ${destinos.join(" y ")} en menos de un minuto.`
             : precios.length
               ? `Guardado. Los precios se enviarán a ${precios.join(" y ")} en unos minutos.`
-              : "Guardado. Este producto aún no está publicado en ningún canal, así que no hay nada que enviar.",
+              : ripley
+                ? "Guardado."
+                : "Guardado. Este producto aún no está publicado en ningún canal, así que no hay nada que enviar.",
         );
       }
       refrescar();
@@ -557,7 +567,7 @@ function FichaDeProducto({
           <DialogDescription className="break-words">
             {modoGrupo
               ? `${nombreDelGrupo ?? product?.name} · ${variantes.length} variantes. Lo que cambies aquí se aplica a todas.`
-              : `${hoja ? `${hoja.product.name} · SKU ${hoja.product.sku}` : product?.name}. Esto es lo que se envía a cada canal; al guardar, los cambios se envían solos a donde está publicado.`}
+              : `${hoja ? `${hoja.product.name} · SKU ${hoja.product.sku}` : product?.name}. Esto es lo que se envía a cada canal; al guardar, los cambios se envían solos a donde está publicado (Falabella y Mercado Libre en un minuto; Ripley acepta un envío de productos cada 15 minutos, así que sale en su próximo turno).`}
           </DialogDescription>
         </DialogHeader>
 
@@ -827,7 +837,7 @@ function FichaDeProducto({
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Esta pestaña es solo de lectura. Para cambiar el nombre, la descripción corta, la categoría, los atributos o la marca, ve a la pestaña Canales y pulsa «Revisar» o «Preparar» en Ripley. Guardar no lo envía: pulsa «Guardar y revisar envío» y luego «Enviar a Ripley». El stock y el precio se sincronizan solos.
+                  Lo que cambies en la ficha (descripción, fotos, medidas) se envía solo a Ripley al guardar. Ripley acepta un envío de productos cada 15 minutos por cuenta: los cambios se juntan y salen en el próximo turno, y te avisamos cuando Ripley los procese. El nombre, la descripción corta, la categoría, los atributos y la marca de Ripley se cambian en la pestaña Canales → «Revisar» (allí también se puede enviar al momento). El stock y el precio se sincronizan solos.
                 </p>
               </TabsContent>
             )}
