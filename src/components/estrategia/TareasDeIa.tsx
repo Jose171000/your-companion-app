@@ -20,6 +20,7 @@ const EJEMPLOS = [
   "Baja 10% a las sandalias de verano hasta el 15 de noviembre",
   "Apaga los productos sin stock",
   "Sube 5% el precio de los productos de calzado",
+  "Suma 10 unidades al stock de las sandalias",
 ];
 
 const DESTINO: Record<ItemDeTareaIa["destino"], { texto: string; clase: string }> = {
@@ -57,7 +58,7 @@ function Vista({ items }: { items: ItemDeTareaIa[] }) {
 }
 
 /**
- * Pedirle a la IA cambios en los productos (precios, descuentos, apagar o prender). Antes de cambiar nada se ve qué pasaría;
+ * Pedirle a la IA cambios en los productos (precios, descuentos, stock, apagar o prender). Antes de cambiar nada se ve qué pasaría;
  * lo aplica quien puede aprobar cambios, y lo publicado queda en Marketplaces → Revisión.
  */
 export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAplicar: (accion: TareaIa["action"]) => boolean }) {
