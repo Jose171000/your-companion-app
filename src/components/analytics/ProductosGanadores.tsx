@@ -65,9 +65,8 @@ function Fila({ g, puesto }: { g: ProductoGanador; puesto: number }) {
         <ProductThumb src={g.imageUrl} alt={g.name} className="w-11 h-11" />
         <div className="min-w-0">
           <p className="font-medium leading-snug line-clamp-2" title={g.name}>{g.name}</p>
-          <p className="text-[11px] text-muted-foreground truncate">
-            {[g.variant, g.sku].filter(Boolean).join(" · ") || "Sin SKU"}
-          </p>
+          {g.variant && <p className="text-xs font-medium text-foreground/80 break-words">{g.variant}</p>}
+          <p className="text-[11px] text-muted-foreground truncate">{g.sku || "Sin SKU"}</p>
         </div>
       </div>
 

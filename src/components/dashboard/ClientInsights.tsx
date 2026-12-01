@@ -156,6 +156,7 @@ function FilaGanadora({ g, posicion }: { g: Ganadora; posicion: number }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{g.nombre}</p>
+          {g.variante && <p className="text-xs font-medium text-foreground/80 break-words">{g.variante}</p>}
           <p className="text-[11px] font-mono text-muted-foreground truncate" title="SKU">{g.sku}</p>
           <p className="text-xs text-muted-foreground">
             {g.unidades} {g.unidades === 1 ? "unidad" : "unidades"} · {money(g.importe)}

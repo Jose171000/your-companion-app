@@ -100,6 +100,7 @@ export interface CanalDeVenta {
 }
 
 export interface Ganadora {
+  variante?: string | null;
   sku: string;
   nombre: string;
   unidades: number;
