@@ -723,7 +723,7 @@ export const syncApi = {
 
   /** Categorías de Falabella que la tienda no puede usar (solo superadmin). */
   categoriasBloqueadas: () =>
-    apiRequest<{ categoryId: string; path: string | null; reason: string | null; sku: string | null; createdAt: string }[]>('/sync/falabella/blocked-categories'),
+    apiRequest<{ categoryId: string; path: string | null; reason: string | null; sku: string | null; createdAt: string; pendiente?: boolean }[]>('/sync/falabella/blocked-categories'),
   bloquearCategoria: (categoryId: string, path?: string) =>
     apiRequest<unknown>('/sync/falabella/blocked-categories', { method: 'POST', body: JSON.stringify({ categoryId, path }) }),
   habilitarCategoria: (categoryId: string) =>

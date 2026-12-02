@@ -24,7 +24,8 @@ export function CategoriasBloqueadasDialog({ storeId, storeName, open, onOpenCha
     queryFn: () => syncApi.searchFalabellaCategories(buscado),
     enabled: open && buscado.length >= 3,
   });
-  const lista = res?.data ?? [];
+  const lista = (res?.data ?? []).filter((c) => !c.pendiente);
+  const porDecidir = (res?.data ?? []).filter((c) => c.pendiente);
 
   const bloquear = useMutation({
     mutationFn: (c: { id: string; path: string }) => syncApi.bloquearCategoria(c.id, c.path),
@@ -57,6 +58,23 @@ export function CategoriasBloqueadasDialog({ storeId, storeName, open, onOpenCha
             Las que esta tienda no puede usar. La IA y las publicaciones las saltan solo aquí; las demás tiendas las siguen usando. Se anotan solas cuando Falabella las rechaza.
           </DialogDescription>
         </DialogHeader>
+
+        {porDecidir.length > 0 && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 space-y-2 min-w-0">
+            <p className="text-sm font-medium">Por decidir</p>
+            <p className="text-xs text-muted-foreground">Falabella las rechazó, pero esta tienda ya tiene productos publicados en ellas. Mientras no decidas, se siguen usando.</p>
+            {porDecidir.map((c) => (
+              <div key={c.categoryId} className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-2">
+                <p className="text-xs min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="font-medium">{c.path ?? `Categoría ${c.categoryId}`}</span>
+                  <span className="text-muted-foreground"> ({c.categoryId}){c.sku ? ` · rechazada con ${c.sku}` : ""}</span>
+                </p>
+                <Button size="sm" variant="outline" className="h-7 text-xs" disabled={bloquear.isPending} onClick={() => bloquear.mutate({ id: c.categoryId, path: c.path ?? "" })}>Bloquear</Button>
+                <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={habilitar.isPending} onClick={() => habilitar.mutate(c.categoryId)}>Dejar habilitada</Button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {isLoading ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando…</p>
