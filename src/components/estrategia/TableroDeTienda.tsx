@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, EyeOff, Plus } from "lucide-react";
-import { estrategiaApi, Tarea, TareaDto } from "@/lib/estrategia-api";
+import { estrategiaApi, Tablero, Tarea, TareaDto } from "@/lib/estrategia-api";
 import { COLUMNAS, contarPorEstado, deQuien, fechaCorta, ordenar } from "@/lib/estrategia-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,17 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   const eliminarCliente = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.eliminar(storeId, id)), onSuccess: () => setEditandoCliente(null), ...opciones });
   // Mover sin abrir el pendiente. El servidor decide si se puede (sacar de revisión como «Listo» es aprobar).
   const moverBloqueado = comoCliente;
-  const mover = useMutation({ mutationFn: (v: { id: string; status: Tarea["status"] }) => exigir(estrategiaApi.actualizar(storeId, v.id, { status: v.status })), ...opciones });
+  const mover = useMutation({
+    mutationFn: (v: { id: string; status: Tarea["status"] }) => exigir(estrategiaApi.actualizar(storeId, v.id, { status: v.status })),
+    onMutate: async (v) => {
+      await queryClient.cancelQueries({ queryKey: clave });
+      queryClient.setQueryData<Tablero>(clave, (antes) => (antes ? { ...antes, tareas: antes.tareas.map((t) => (t.id === v.id ? { ...t, status: v.status } : t)) } : antes));
+    },
+    ...opciones,
+  });
+  // Arrastrar una tarjeta a otra columna (con el ratón; en el celular se usa el selector de estado de cada tarjeta).
+  const [arrastrando, setArrastrando] = useState<string | null>(null);
+  const [sobre, setSobre] = useState<Tarea["status"] | null>(null);
   // Qué tarjetas tienen abierto el detalle.
   const [abiertas, setAbiertas] = useState<string[]>([]);
   const revisar = useMutation({
@@ -102,6 +112,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   const aprobadores = (personas?.cliente ?? []).filter((p) => p.aprueba).map((p) => p.name);
   const esperan = resumen.porEstado.revision_cliente;
   const verEspacio = vista === "proyectos" && !!proyecto && modo === "espacio";
+  const puedeSoltarEn = (estado: Tarea["status"]) => agencia || estado !== "revision_cliente";
   const puedeMoverDesdeLista = (t: Tarea) => (agencia && !moverBloqueado) || (clienteActivo && (t.mia || t.side === "cliente") && t.status !== "revision_cliente");
 
   return (
@@ -202,12 +213,32 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
         {COLUMNAS.map((c) => {
           const suyas = ordenar(delProyecto, c.estado);
           return (
-            <section key={c.estado} className="glass rounded-2xl p-3 space-y-2 min-w-0" aria-label={agencia ? c.agencia : c.cliente}>
+            <section
+              key={c.estado}
+              className={cn("glass rounded-2xl p-3 space-y-2 min-w-0 transition-shadow", sobre === c.estado && "ring-2 ring-[#FCCB34]")}
+              aria-label={agencia ? c.agencia : c.cliente}
+              onDragOver={(e) => { if (arrastrando && puedeSoltarEn(c.estado)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setSobre(c.estado); } }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSobre((s) => (s === c.estado ? null : s)); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = arrastrando;
+                setArrastrando(null);
+                setSobre(null);
+                const t = id ? delProyecto.find((x) => x.id === id) : undefined;
+                if (t && t.status !== c.estado && puedeSoltarEn(c.estado) && puedeMoverDesdeLista(t)) mover.mutate({ id: t.id, status: c.estado });
+              }}
+            >
               <h3 className="flex justify-between text-sm font-semibold">
                 <span>{agencia ? c.agencia : c.cliente}</span><span className="text-muted-foreground">{suyas.length}</span>
               </h3>
               {suyas.map((t) => (
-                <article key={t.id} className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60")}>
+                <article
+                  key={t.id}
+                  draggable={puedeMoverDesdeLista(t)}
+                  onDragStart={(e) => { setArrastrando(t.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); }}
+                  onDragEnd={() => { setArrastrando(null); setSobre(null); }}
+                  className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60", puedeMoverDesdeLista(t) && "cursor-grab active:cursor-grabbing", arrastrando === t.id && "opacity-50")}
+                >
                   {agencia && !comoCliente ? (
                     <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditando(t)}>{t.title}</button>
                   ) : clienteActivo && t.mia && t.status !== "revision_cliente" ? (
