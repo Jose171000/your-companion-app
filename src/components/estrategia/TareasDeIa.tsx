@@ -21,6 +21,8 @@ const EJEMPLOS = [
   "Apaga los productos sin stock",
   "Sube 5% el precio de los productos de calzado",
   "Suma 10 unidades al stock de las sandalias",
+  "Agrega «Verano 2026» al final del nombre de las sandalias",
+  "Completa con IA los productos que aún no se publican",
 ];
 
 const DESTINO: Record<ItemDeTareaIa["destino"], { texto: string; clase: string }> = {
@@ -58,13 +60,18 @@ function Vista({ items }: { items: ItemDeTareaIa[] }) {
 }
 
 /**
- * Pedirle a la IA cambios en los productos (precios, descuentos, stock, apagar o prender). Antes de cambiar nada se ve qué pasaría;
+ * Pedirle a la IA cambios en los productos (precios, descuentos, stock, nombres, completar con IA, apagar o prender). Antes de cambiar nada se ve qué pasaría;
  * lo aplica quien puede aprobar cambios, y lo publicado queda en Marketplaces → Revisión.
  */
 export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAplicar: (accion: TareaIa["action"]) => boolean }) {
   const queryClient = useQueryClient();
   const clave = ["estrategia-tareas-ia", storeId];
-  const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.tareasIa(storeId)) });
+  // Completar con IA tarda: mientras una tarea corre, se vuelve a mirar cada pocos segundos.
+  const query = useQuery({
+    queryKey: clave,
+    queryFn: () => exigir(estrategiaApi.tareasIa(storeId)),
+    refetchInterval: (q) => ((q.state.data as TareaIa[] | undefined)?.some((t) => t.status === "aplicando") ? 5000 : false),
+  });
   const [texto, setTexto] = useState("");
   const refrescar = () => queryClient.invalidateQueries({ queryKey: clave });
   const opciones = { onError: (e: Error) => toast.error(e.message), onSettled: refrescar };
@@ -103,7 +110,7 @@ export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAp
           <Badge variant="outline" className="font-normal">Descuento máximo 30 %</Badge>
           <Badge variant="outline" className="font-normal">Hasta 200 productos por vez</Badge>
           <Badge variant="outline" className="font-normal">Lo publicado queda en Revisión</Badge>
-          <Badge variant="outline" className="font-normal">Se puede deshacer</Badge>
+          <Badge variant="outline" className="font-normal">Se puede deshacer (menos «completar con IA»)</Badge>
         </div>
       </div>
 
@@ -149,7 +156,8 @@ export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAp
               {t.result && <p className="text-xs">{resumenDeResultados(t.result)}</p>}
               {t.undoResult && <p className="text-xs text-muted-foreground">Al deshacer: {resumenDeResultados(t.undoResult)}</p>}
               {t.result?.filter((r) => r.resultado === "no se hizo" || r.resultado === "revisar").slice(0, 3).map((r) => <p key={r.productId} className="text-xs text-muted-foreground break-words">{r.sku}: {r.detalle}</p>)}
-              {t.status === "aplicada" && puedeAplicar(t.action) && (
+              {t.status === "aplicando" && <p className="text-xs text-muted-foreground">La IA está trabajando: cada producto tarda cerca de un minuto. Puedes salir de esta pantalla, sigue sola.</p>}
+              {t.status === "aplicada" && t.action !== "contenido" && puedeAplicar(t.action) && (
                 <Button size="sm" variant="outline" className="gap-1.5" disabled={ocupado} onClick={() => deshacer.mutate(t.id)}><Undo2 className="h-3.5 w-3.5" /> Deshacer</Button>
               )}
             </article>

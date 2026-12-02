@@ -224,7 +224,7 @@ export interface ResultadoDeTareaIa {
 export interface TareaIa {
   id: string;
   instruction: string;
-  action: 'precio' | 'descuento' | 'apagar' | 'prender';
+  action: 'precio' | 'descuento' | 'stock' | 'renombrar' | 'contenido' | 'apagar' | 'prender';
   actionLabel: string;
   summary: string;
   status: EstadoDeTareaIa;

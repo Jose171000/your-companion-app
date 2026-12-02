@@ -120,7 +120,7 @@ export function EstrategiaModule() {
   const [pestana, setPestana] = useState<PestanaDeEstrategia>("resumen");
   const agencia = user?.role === "admin" || stores.some((s) => s.responsable);
   // Aplicar una tarea de la IA exige poder aprobar cambios y el permiso de lo que toca.
-  const puedeAplicar = (accion: TareaIa["action"]) => can("cambios.aprobar") && can(accion === "apagar" || accion === "prender" ? "canales.publicar" : "inventario.editar");
+  const puedeAplicar = (accion: TareaIa["action"]) => can("cambios.aprobar") && can(accion === "apagar" || accion === "prender" ? "canales.publicar" : accion === "renombrar" || accion === "contenido" ? "productos.editar" : "inventario.editar");
 
   if (agencia) return <VistaDeAgencia />;
   if (!activeStore) return <p className="text-sm text-muted-foreground">Elige una tienda.</p>;
