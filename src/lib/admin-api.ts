@@ -215,6 +215,13 @@ export const adminApi = {
       body: JSON.stringify({ role }),
     }),
 
+  /** Cambia el correo con el que la cuenta inicia sesión, cierra sus sesiones y avisa a los dos correos. */
+  cambiarCorreo: (id: string, email: string) =>
+    apiRequest<{ message: string; email: string }>(`/admin/clients/${id}/email`, {
+      method: "PATCH",
+      body: JSON.stringify({ email }),
+    }),
+
   /** Todas las tiendas con su cuenta y sus responsables (solo superadmin). */
   gestionTiendas: () => apiRequest<TiendaEnGestion[]>('/admin/gestion/tiendas', { method: 'GET' }),
 

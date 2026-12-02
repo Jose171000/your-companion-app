@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Copy, KeyRound, Loader2, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, KeyRound, Loader2, Mail, Plus, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRestrictableSections } from "@/hooks/use-app-sections";
 import { useAuth } from "@/contexts/AuthContext";
@@ -60,6 +60,7 @@ export function ClientDetailDialog({ client, onClose }: ClientDetailDialogProps)
   const { user: yo } = useAuth();
   const open = client !== null;
   const [rol, setRol] = useState<"admin" | "contador" | "user">("user");
+  const [correoNuevo, setCorreoNuevo] = useState("");
 
   const [profile, setProfile] = useState<UpdateClientProfileDto>({});
   const [payment, setPayment] = useState<CreatePaymentDto>({
@@ -185,6 +186,27 @@ export function ClientDetailDialog({ client, onClose }: ClientDetailDialogProps)
     },
     onError: () => toast.error("Error al cambiar el rol"),
   });
+
+  const saveCorreo = useMutation({
+    mutationFn: () => adminApi.cambiarCorreo(client!.id, correoNuevo.trim()),
+    onSuccess: (res) => {
+      if (res.error) return toast.error(res.error);
+      toast.success(res.data?.message ?? "Correo actualizado", { duration: 9000 });
+      setCorreoNuevo("");
+      queryClient.invalidateQueries({ queryKey: ["admin-clients"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-client", client?.id] });
+    },
+    onError: () => toast.error("Error al cambiar el correo"),
+  });
+
+  const cambiarCorreo = () => {
+    const nuevo = correoNuevo.trim().toLowerCase();
+    if (window.confirm(`Vas a cambiar el correo de ${client?.email} a ${nuevo}.
+
+La persona tendrá que iniciar sesión con el correo nuevo (misma contraseña) y se cerrarán sus sesiones abiertas. Se avisará a los dos correos.
+
+¿Continuar?`)) saveCorreo.mutate();
+  };
 
   const cambiarRol = () => {
     const destino = ROLES.find((r) => r.id === rol)!;
@@ -506,6 +528,37 @@ export function ClientDetailDialog({ client, onClose }: ClientDetailDialogProps)
               {client?.id === yo?.id && (
                 <p className="text-xs text-muted-foreground">No puedes cambiar tu propio rol.</p>
               )}
+            </div>
+
+            {/* Correo */}
+            <div className="pt-5 border-t border-border space-y-3">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#FCCB34]" />
+                <p className="font-medium text-sm">Correo de la cuenta</p>
+              </div>
+              <p className="text-xs text-muted-foreground break-all">
+                Hoy entra con <span className="font-medium text-foreground">{client?.email}</span>. Al cambiarlo se cierran sus sesiones y se avisa al correo anterior y al nuevo; la contraseña y los permisos no cambian.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="email"
+                  className="w-72 max-w-full"
+                  placeholder="correo-nuevo@empresa.com"
+                  value={correoNuevo}
+                  onChange={(e) => setCorreoNuevo(e.target.value)}
+                  disabled={client?.id === yo?.id}
+                  autoComplete="off"
+                />
+                <Button
+                  variant="outline"
+                  onClick={cambiarCorreo}
+                  disabled={saveCorreo.isPending || !/^S+@S+.S+$/.test(correoNuevo.trim()) || correoNuevo.trim().toLowerCase() === client?.email?.toLowerCase() || client?.id === yo?.id}
+                >
+                  {saveCorreo.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Cambiar correo
+                </Button>
+              </div>
+              {client?.id === yo?.id && <p className="text-xs text-muted-foreground">No puedes cambiar tu propio correo desde aquí.</p>}
             </div>
 
             {/* Contraseña */}
