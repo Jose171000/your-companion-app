@@ -37,7 +37,19 @@ export interface MensajeDelTablon {
   puedeBorrar: boolean;
 }
 
+/** Un check-in semanal con las respuestas de esta ronda y de la anterior. */
+export interface CheckinDelProyecto {
+  id: string;
+  question: string;
+  weekday: number;
+  cuando: string;
+  ronda: string;
+  respuestas: { id: string; body: string; authorName: string | null; side: 'synkro' | 'cliente'; createdAt: string; mia: boolean }[];
+  anteriores: { id: string; body: string; authorName: string | null; side: 'synkro' | 'cliente'; createdAt: string; mia: boolean }[];
+}
+
 export interface EspacioDeProyecto {
+  colina: { id: string; label: string; position: number }[];
   mensajes: (MensajeDelTablon & { respuestas: MensajeDelTablon[] })[];
   documentos: { id: string; title: string; url: string | null; archivo: { nombre: string; tamano: number | null; tipo: string | null } | null; addedByName: string | null; side: 'synkro' | 'cliente'; createdAt: string; puedeBorrar: boolean }[];
   ultimaActividad: string | null;
@@ -378,6 +390,14 @@ export const estrategiaApi = {
   },
   descargarArchivo: (storeId: string, proyectoId: string, id: string, nombre: string) =>
     apiDownload(`/estrategia/espacio/${proyectoId}/documentos/${id}/archivo`, nombre, { headers: { 'X-Store-Id': storeId } }),
+  guardarColina: (storeId: string, proyectoId: string, puntos: { label: string; position: number }[]) =>
+    apiRequest<{ puntos: number }>(`/estrategia/espacio/${proyectoId}/colina`, en(storeId, { method: 'PUT', body: JSON.stringify({ puntos }) })),
+  checkins: (storeId: string, proyectoId: string) => apiRequest<{ puedeGestionar: boolean; checkins: CheckinDelProyecto[] }>(`/estrategia/checkins/${proyectoId}`, en(storeId, { method: 'GET' })),
+  crearCheckin: (storeId: string, proyectoId: string, dto: { question: string; weekday: number }) =>
+    apiRequest<{ id: string }>(`/estrategia/checkins/${proyectoId}`, en(storeId, { method: 'POST', body: JSON.stringify(dto) })),
+  borrarCheckin: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/checkins/${proyectoId}/${id}`, en(storeId, { method: 'DELETE' })),
+  responderCheckin: (storeId: string, proyectoId: string, id: string, body: string) =>
+    apiRequest<{ id?: string; cambiada: boolean }>(`/estrategia/checkins/${proyectoId}/${id}/respuesta`, en(storeId, { method: 'POST', body: JSON.stringify({ body }) })),
   borrarDocumento: (storeId: string, proyectoId: string, id: string) => apiRequest<{ deleted: boolean }>(`/estrategia/espacio/${proyectoId}/documentos/${id}`, en(storeId, { method: 'DELETE' })),
   cancelarReunion: (storeId: string, id: string) => apiRequest<{ cancelled: boolean }>(`/estrategia/reuniones/${id}`, en(storeId, { method: 'DELETE' })),
   solicitudes: (storeId: string) =>

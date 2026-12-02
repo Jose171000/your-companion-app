@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { ChecksInDelProyecto } from "./ChecksInDelProyecto";
+import { ColinaDelProyecto } from "./ColinaDelProyecto";
 
 async function exigir<T>(peticion: Promise<{ data?: T; error?: string }>): Promise<T> {
   const r = await peticion;
@@ -189,6 +191,7 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
         </Seccion>
 
         <Seccion titulo="Tareas y pendientes">
+          {datos && <ColinaDelProyecto storeId={storeId} proyectoId={proyectoId} puntos={datos.colina} puedeEditar={agencia} />}
           {listas.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay pendientes en este proyecto.</p>}
           {listas.map((l, i) => (
             <div key={l.titulo}>
@@ -267,7 +270,7 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
         </Seccion>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 items-start">
         <Seccion titulo="Agenda">
           {agenda.length === 0 && <p className="text-sm text-muted-foreground">No hay reuniones ni fechas por venir.</p>}
           {agenda.map((a, i) => (
@@ -276,6 +279,10 @@ export function EspacioDeProyecto({ storeId, proyectoId, proyecto, tareas, agenc
               <span className="flex-none text-muted-foreground">{fechaCorta(a.fecha)}</span>
             </div>
           ))}
+        </Seccion>
+
+        <Seccion titulo="Check-ins automáticos">
+          <ChecksInDelProyecto storeId={storeId} proyectoId={proyectoId} puedeResponder={puedeEscribir} />
         </Seccion>
 
         <Seccion titulo="Solicitudes del cliente">

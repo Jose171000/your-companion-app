@@ -117,6 +117,27 @@ export function listasDelProyecto<T extends Pick<Tarea, 'status'>>(tareas: reado
   ].filter((l) => l.tareas.length > 0);
 }
 
+/** Los días en que se puede preguntar un check-in (1 = lunes). */
+export const DIAS_DE_CHECKIN = [
+  { valor: 1, nombre: 'lunes' }, { valor: 2, nombre: 'martes' }, { valor: 3, nombre: 'miércoles' }, { valor: 4, nombre: 'jueves' },
+  { valor: 5, nombre: 'viernes' }, { valor: 6, nombre: 'sábado' }, { valor: 7, nombre: 'domingo' },
+];
+
+const SALTO_X = 276 / 100;
+/** Dónde cae un punto (0 a 100) sobre la colina dibujada en un lienzo de 300 × 120: sube hasta la cima en 50 y baja después. */
+export function puntoEnLaColina(posicion: number): { x: number; y: number } {
+  const p = Math.min(100, Math.max(0, posicion));
+  return { x: Math.round((12 + p * SALTO_X) * 10) / 10, y: Math.round((96 - 78 * Math.sin((Math.PI * p) / 100)) * 10) / 10 };
+}
+
+/** La línea de la colina, para el trazo del dibujo. */
+export function trazoDeLaColina(): string {
+  return Array.from({ length: 51 }, (_, i) => puntoEnLaColina(i * 2)).map(({ x, y }) => `${x},${y}`).join(' ');
+}
+
+/** En qué momento va un punto de la colina, dicho con palabras. */
+export const etapaDeLaColina = (posicion: number): string => (posicion < 45 ? 'Descubriendo cómo hacerlo' : posicion <= 55 ? 'En la cima: ya se sabe cómo' : 'Ejecutando');
+
 export type PestanaDeEstrategia = 'resumen' | 'objetivos' | 'proyectos' | 'reuniones' | 'solicitudes' | 'vista';
 export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; soloGestionada: boolean; para: 'agencia' | 'cliente' | 'todos' }[] = [
   { id: 'resumen', titulo: 'Resumen', soloGestionada: true, para: 'cliente' },

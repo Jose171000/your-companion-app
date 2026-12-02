@@ -1,5 +1,5 @@
 // Prueba de la sección «Estrategia» (orden de las columnas y textos). Se ejecuta con: node scripts/probar-estrategia.ts
-import { agendaDelProyecto, haceCuanto, listasDelProyecto, resumenDeResultados, separarTareasIa, campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
+import { etapaDeLaColina, puntoEnLaColina, trazoDeLaColina, agendaDelProyecto, haceCuanto, listasDelProyecto, resumenDeResultados, separarTareasIa, campoCompleto, camposQueFaltan, datosParaEnviar, contarPorEstado, describirFuente, nombreDeCanal, deQuien, etiquetaDeProyecto, lineasQueCoinciden, pestanasDe, diasDeHorarios, estadoDeTienda, fechaCorta, fechaYHora, filtrarCuentas, iniciales, ordenar, semanasDe, separarPortafolio, tituloDeMes } from '../src/lib/estrategia-logic.ts';
 import type { Tarea } from '../src/lib/estrategia-api.ts';
 
 let fallos = 0;
@@ -71,6 +71,11 @@ igual('agenda del proyecto: lo próximo en orden, sin lo pasado ni lo listo', ag
 ), [{ fecha: '2026-12-12', titulo: 'Seguimiento', tipo: 'reunion' }, { fecha: '2026-12-14', titulo: 'Entrega lote 3', tipo: 'tarea' }, { fecha: '2026-12-20', titulo: 'Cierre de Catálogo', tipo: 'cierre' }]);
 igual('una reunión de las 22:00 de Lima cae en su día de Lima', agendaDelProyecto([{ startAt: '2026-12-13T03:00:00Z', reasonLabel: 'Tarde' }], [], undefined, '2026-12-01')[0].fecha, '2026-12-12');
 igual('listas del proyecto, según quién mira, sin las vacías', [listasDelProyecto([{ status: 'por_hacer' }, { status: 'en_curso' }, { status: 'revision_cliente' }] as any, true).map((l) => [l.titulo, l.tareas.length]), listasDelProyecto([{ status: 'revision_cliente' }] as any, false)[0].titulo], [[['Pendientes', 2], ['Esperan al cliente', 1]], 'Esperan tu revisión']);
+
+igual('la colina: el inicio abajo a la izquierda, la cima al centro y el final abajo a la derecha', [puntoEnLaColina(0), puntoEnLaColina(50), puntoEnLaColina(100)], [{ x: 12, y: 96 }, { x: 150, y: 18 }, { x: 288, y: 96 }]);
+igual('un punto fuera de 0 a 100 se queda en el borde', [puntoEnLaColina(-30).x, puntoEnLaColina(250).x], [12, 288]);
+igual('el trazo de la colina tiene 51 puntos y empieza en el inicio', [trazoDeLaColina().split(' ').length, trazoDeLaColina().split(' ')[0]], [51, '12,96']);
+igual('etapas de la colina', [etapaDeLaColina(10), etapaDeLaColina(50), etapaDeLaColina(80)], ['Descubriendo cómo hacerlo', 'En la cima: ya se sabe cómo', 'Ejecutando']);
 
 console.log(fallos ? `\n${fallos} fallo(s)` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);
