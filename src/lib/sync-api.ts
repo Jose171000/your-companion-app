@@ -721,6 +721,14 @@ export const syncApi = {
       categorias: { categoryId: string; total: number; productos: { id: string; sku: string; name: string }[] }[];
     }>('/sync/falabella/categories/obsoletas', { method: 'GET' }),
 
+  /** Categorías de Falabella que la tienda no puede usar (solo superadmin). */
+  categoriasBloqueadas: () =>
+    apiRequest<{ categoryId: string; path: string | null; reason: string | null; sku: string | null; createdAt: string }[]>('/sync/falabella/blocked-categories'),
+  bloquearCategoria: (categoryId: string, path?: string) =>
+    apiRequest<unknown>('/sync/falabella/blocked-categories', { method: 'POST', body: JSON.stringify({ categoryId, path }) }),
+  habilitarCategoria: (categoryId: string) =>
+    apiRequest<{ habilitada: string; afectados: { sku: string; nombre: string; categoriaActual: string | null }[] }>(`/sync/falabella/blocked-categories/${encodeURIComponent(categoryId)}`, { method: 'DELETE' }),
+
   /** Categorías de Falabella donde se puede publicar, filtradas por texto. */
   searchFalabellaCategories: (search: string) =>
     apiRequest<{ id: string; name: string; path: string }[]>(

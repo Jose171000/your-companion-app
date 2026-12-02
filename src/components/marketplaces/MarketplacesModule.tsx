@@ -13,9 +13,10 @@ import { InventoryBoard } from "./InventoryBoard";
 import { ImportListingsDialog } from "./ImportListingsDialog";
 import { ImportYavendioDialog } from "./ImportYavendioDialog";
 import { Button } from "@/components/ui/button";
-import { Download, Loader2, PowerOff, RefreshCw } from "lucide-react";
+import { Ban, Download, Loader2, PowerOff, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RetiroMasivoDialog } from "./RetiroMasivoDialog";
+import { CategoriasBloqueadasDialog } from "./CategoriasBloqueadasDialog";
 import { ReviewQueue } from "./ReviewQueue";
 import { SalesList } from "./SalesList";
 import { useStores } from "@/contexts/StoreContext";
@@ -67,6 +68,7 @@ export function MarketplacesModule() {
   // Retirar en masa es solo de superadmin.
   const { user } = useAuth();
   const [retiroOpen, setRetiroOpen] = useState(false);
+  const [bloqueadasOpen, setBloqueadasOpen] = useState(false);
   // Roles: el lector mira; el editor propone cambios; el dueño conecta, importa y aprueba.
   // Lo que cada persona puede hacer lo dicen sus permisos en la tienda (docs/roles-de-tienda.md en el servidor).
   const puedeConectar = can("canales.conectar");
@@ -244,9 +246,14 @@ export function MarketplacesModule() {
           )}
         </TabsList>
         {user?.role === "admin" && storeId && (
-          <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setRetiroOpen(true)}>
-            <PowerOff className="w-3.5 h-3.5" /> Retirar en masa
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setBloqueadasOpen(true)}>
+              <Ban className="w-3.5 h-3.5" /> Categorías bloqueadas
+            </Button>
+            <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setRetiroOpen(true)}>
+              <PowerOff className="w-3.5 h-3.5" /> Retirar en masa
+            </Button>
+          </div>
         )}
         </div>
 
@@ -398,6 +405,7 @@ export function MarketplacesModule() {
       </AlertDialog>
 
       {user?.role === "admin" && storeId && <RetiroMasivoDialog storeId={storeId} open={retiroOpen} onOpenChange={setRetiroOpen} />}
+      {user?.role === "admin" && storeId && <CategoriasBloqueadasDialog storeId={storeId} storeName={activeStore?.name ?? ""} open={bloqueadasOpen} onOpenChange={setBloqueadasOpen} />}
       <ConnectYavendioDialog open={yavendioOpen} onOpenChange={setYavendioOpen} />
       <ConnectFalabellaDialog open={falabellaOpen} onOpenChange={setFalabellaOpen} />
       <ConnectWooCommerceDialog open={wooOpen} onOpenChange={setWooOpen} />
