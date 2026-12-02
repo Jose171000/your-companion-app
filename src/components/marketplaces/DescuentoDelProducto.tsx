@@ -76,11 +76,15 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
       : modo === "precio" && precioBase != null && valorNum >= precioBase ? `El precio con descuento debe ser menor que el regular (${money(precioBase)}).`
       : null;
 
-  // Solo los canales cuyo precio con descuento cambió.
+  // Solo los canales cuyo precio con descuento cambió. Vaciar el campo de uno que tenía su propio descuento quita SOLO ese.
   const cambiosDeCanal = canales
     .map((c) => ({ c, texto: (porCanal[c.listingId] ?? "").trim() }))
-    .filter(({ c, texto }) => texto !== "" && Number(texto) !== (c.propio?.price ?? null));
+    .filter(({ c, texto }) => (texto === "" ? c.propio != null : Number(texto) !== (c.propio?.price ?? null)));
+  const aQuitar = cambiosDeCanal.filter(({ texto }) => texto === "");
+  // Quitar no lleva fecha; poner un descuento sí.
+  const necesitaFecha = hayGeneral || cambiosDeCanal.length > aQuitar.length;
   const errorDeCanal = cambiosDeCanal
+    .filter(({ texto }) => texto !== "")
     .map(({ c, texto }) => {
       const n = Number(texto);
       const base = c.precioRegular ?? precioBase;
@@ -96,7 +100,7 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
       : desde !== "" && hasta < desde ? "La fecha de fin no puede ser anterior a la de inicio."
       : null;
   const hayAlgo = hayGeneral || cambiosDeCanal.length > 0;
-  const listo = hayAlgo && hasta !== "" && !errorDeValor && !errorDeCanal && !errorDeFechas && productIds.length > 0;
+  const listo = hayAlgo && (!necesitaFecha || (hasta !== "" && !errorDeFechas)) && !errorDeValor && !errorDeCanal && productIds.length > 0;
 
   const vista = useMemo(() => {
     if (precioBase == null || !hayGeneral || errorDeValor) return null;
@@ -110,7 +114,10 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
     onDone?.();
   };
 
+  const nombreDe = (c: CanalDeDescuento) => `${channelName(c.marketplace)}${c.cuenta ? ` · ${c.cuenta}` : ""}`;
+
   const aplicar = async () => {
+    if (aQuitar.length && !window.confirm(`¿Quitar el descuento propio de ${aQuitar.map(({ c }) => nombreDe(c)).join(", ")}? Los demás canales no cambian. En Falabella, si ya se publicó, además hay que quitarlo en el Seller Center.`)) return;
     setOcupado(true);
     const mensajes: string[] = [];
     const fallos: string[] = [];
@@ -125,7 +132,7 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
       }
       // El de una cuenta va después: si hay una solicitud pendiente del general para esa cuenta, esta la reemplaza.
       for (const { c, texto } of cambiosDeCanal) {
-        const res = await syncApi.setListingPromo(c.listingId, { salePrice: Number(texto), saleStart: desde || null, saleEnd: hasta });
+        const res = await syncApi.setListingPromo(c.listingId, texto === "" ? { salePrice: null } : { salePrice: Number(texto), saleStart: desde || null, saleEnd: hasta });
         if (res.error) fallos.push(`${channelName(c.marketplace)}${c.cuenta ? ` · ${c.cuenta}` : ""}: ${res.error}`);
         else mensajes.push(res.data?.message ?? `Descuento en ${channelName(c.marketplace)}.`);
       }
@@ -224,7 +231,7 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
           </button>
           {abierto && (
             <div className="px-3 pb-3 space-y-2">
-              <p className="text-[11px] text-muted-foreground">Lo que pongas en un canal manda sobre el descuento general. Se usan las mismas fechas. Vacío usa el general.</p>
+              <p className="text-[11px] text-muted-foreground">Lo que pongas en un canal manda sobre el descuento general y usa las mismas fechas. Para quitar solo el de un canal, vacía su campo y aplica: quedará con el general.</p>
               {canales.map((c) => {
                 const id = `dc-${c.listingId}`;
                 const nombre = `${channelName(c.marketplace)}${c.cuenta ? ` · ${c.cuenta}` : ""}`;
@@ -247,12 +254,12 @@ export function DescuentoDelProducto({ productIds, precioBase, general, canales 
       )}
 
       {errorDeCanal && <p className="text-[11px] text-red-400">{errorDeCanal}</p>}
-      {hayAlgo && hasta === "" && <p className="text-[11px] text-amber-500">Falta la fecha de fin: el descuento siempre lleva una.</p>}
+      {necesitaFecha && hasta === "" && <p className="text-[11px] text-amber-500">Falta la fecha de fin: el descuento siempre lleva una.</p>}
 
       <div className="flex justify-end">
         <Button type="button" size="sm" className="gradient-primary gap-1.5" disabled={!listo || ocupado} onClick={aplicar}>
           {ocupado && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-          Aplicar descuento
+          {aQuitar.length && !necesitaFecha ? "Quitar el descuento del canal" : "Aplicar descuento"}
         </Button>
       </div>
     </div>
