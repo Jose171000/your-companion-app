@@ -15,6 +15,8 @@ export const PENDING_INVITATION_KEY = 'pending_invitation';
 interface StoreContextType {
   stores: StoreSummary[];
   isLoading: boolean;
+  /** El servidor respondió y la persona no pertenece a ninguna tienda (no es «aún cargando» ni «falló»). */
+  sinTiendas: boolean;
   activeStore: StoreSummary | null;
   /** ¿Puede esta persona hacer esto en la tienda activa? (El servidor lo vuelve a comprobar en cada petición.) */
   can: (permiso: Permiso) => boolean;
@@ -44,6 +46,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const stores = useMemo(() => data?.data?.stores ?? [], [data]);
   const canCreateStores = data?.data?.canCreateStores ?? false;
+  const sinTiendas = isAuthenticated && !!data?.data && stores.length === 0;
 
   // Si la tienda guardada ya no existe o perdió el acceso, se usa la primera.
   // El encabezado de las peticiones sale de aquí: se mantiene en sincronía con lo que se ve.
@@ -107,8 +110,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [activeStore]);
 
   const value = useMemo(
-    () => ({ stores, isLoading, activeStore, can, canCreateStores, setActiveStore, refresh }),
-    [stores, isLoading, activeStore, can, canCreateStores, setActiveStore, refresh],
+    () => ({ stores, isLoading, sinTiendas, activeStore, can, canCreateStores, setActiveStore, refresh }),
+    [stores, isLoading, sinTiendas, activeStore, can, canCreateStores, setActiveStore, refresh],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

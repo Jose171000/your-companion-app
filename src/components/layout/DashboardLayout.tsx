@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { NavigationGuardDialog } from "./NavigationGuardDialog";
 import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import { useStores } from "@/contexts/StoreContext";
+import { SinCuenta } from "@/components/stores/SinCuenta";
 import { Construction, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { alPedirDestino, descartarDestino } from "@/lib/aviso-destino";
@@ -79,7 +80,7 @@ function DashboardContent() {
   // El contador entra a la misma sección, que ya se recorta por su rol
   const canSeeAdmin    = isAdmin || isAccountant;
   const allowed        = user?.allowedSections;
-  const { stores, activeStore, can, setActiveStore } = useStores();
+  const { stores, sinTiendas, activeStore, can, setActiveStore } = useStores();
   /**
    * Lo que permite el rol de la persona en la tienda activa: «ver» también es un permiso, así que un rol sin «ver analíticas» no
    * ve esa sección, y quien no puede crear productos no ve «IA Productos». Mientras no hay tienda cargada no se oculta nada.
@@ -168,6 +169,9 @@ function DashboardContent() {
   }, [stores, activeStore?.id, setActiveStore, handleSectionChange]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
+  // Sin ninguna cuenta no hay nada que mostrar: se avisa y se pide crear una. El equipo de Synkro trabaja sin tienda propia.
+  if (sinTiendas && user && !canSeeAdmin) return <SinCuenta />;
+
   return (
     <div className="min-h-screen bg-background">
       <Sidebar

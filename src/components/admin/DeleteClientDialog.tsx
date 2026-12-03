@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { EstadoDelBorrado, RevisionAntesDeEliminar } from "./RevisionAntesDeEliminar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi, AdminClient } from "@/lib/admin-api";
 import { Button } from "@/components/ui/button";
@@ -23,13 +24,16 @@ interface DeleteClientDialogProps {
 export function DeleteClientDialog({ client, onClose }: DeleteClientDialogProps) {
   const queryClient = useQueryClient();
   const [confirmText, setConfirmText] = useState("");
+  const [revision, setRevision] = useState<EstadoDelBorrado>({ listo: false, dejarPublicaciones: false });
+  const alRevisar = useCallback((e: EstadoDelBorrado) => setRevision(e), []);
 
   useEffect(() => {
     setConfirmText("");
+    setRevision({ listo: false, dejarPublicaciones: false });
   }, [client]);
 
   const deleteMutation = useMutation({
-    mutationFn: () => adminApi.deleteClient(client!.id),
+    mutationFn: () => adminApi.deleteClient(client!.id, revision.dejarPublicaciones),
     onSuccess: (res) => {
       if (res.error) return toast.error(res.error);
       toast.success(res.data?.message ?? "Cuenta eliminada");
@@ -44,6 +48,7 @@ export function DeleteClientDialog({ client, onClose }: DeleteClientDialogProps)
   const requiresTyping = true;
   const canDelete =
     !deleteMutation.isPending &&
+    revision.listo &&
     (!requiresTyping || confirmText.trim().toLowerCase() === client?.email.toLowerCase());
 
   return (
@@ -64,19 +69,15 @@ export function DeleteClientDialog({ client, onClose }: DeleteClientDialogProps)
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5 space-y-1">
-            <p className="text-sm font-medium">Se borrará también:</p>
-            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5">
-              <li>Las tiendas de las que es dueño, con sus ventas, productos y canales conectados</li>
-              <li>{client?.stats.products ?? 0} productos y sus imágenes</li>
-              <li>{client?.stats.publishedListings ?? 0} publicaciones sincronizadas</li>
-              <li>Sus conexiones a marketplaces y su historial de pagos</li>
-            </ul>
-            <p className="text-xs text-muted-foreground pt-1">
-              Sus publicaciones ya creadas en Mercado Libre no se eliminan, pero Synkro dejará de
-              gestionarlas.
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Se borran sus tiendas con productos, fotos, ventas y canales, y los datos de la persona. Los pagos se conservan sin cuenta.
+            Lo que haya creado en tiendas de otros pasa al dueño de cada una.
+          </p>
+          {client && (
+            <div className="p-3 rounded-xl border border-destructive/30 bg-destructive/5">
+              <RevisionAntesDeEliminar objetivo={{ tipo: "cuenta", id: client.id }} onEstado={alRevisar} />
+            </div>
+          )}
 
           {requiresTyping && (
             <div className="space-y-2">

@@ -158,6 +158,17 @@ export interface TiendaEnGestion {
 // Admin API
 // ─────────────────────────────────────────────
 
+export interface ObjetivoDeBorrado { tipo: 'cuenta' | 'tienda'; id: string }
+
+export interface VistaDeBorrado {
+  tiendas: { id: string; nombre: string; productos: number; retiro: { estado: 'en_curso' | 'terminado' | 'interrumpido'; fallos: { sku: string; canal: string; motivo: string }[] } | null }[];
+  publicaciones: { tienda: string; canal: string; cuenta: string | null; tipo: 'retirable' | 'importada' | 'manual'; cantidad: number }[];
+  retirosPorConfirmar: number;
+  cargasEnCurso: number;
+  quedanSinTienda: { name: string; email: string }[];
+  skusEnConflicto: { sku: string; tienda: string }[];
+}
+
 export const adminApi = {
   /** Secciones sobre las que se puede dar o quitar acceso (definidas en el servidor) */
   getSections: () => apiRequest<AppSectionDef[]>('/admin/sections', { method: 'GET' }),
@@ -205,8 +216,20 @@ export const adminApi = {
     apiRequest<{ message: string }>(`/admin/signups/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
 
   /** Elimina una tienda con todo lo suyo: ventas, productos, canales y miembros. */
-  deleteStore: (id: string) =>
-    apiRequest<{ message: string; resumen: { pedidos: number; productos: number; canales: number } }>(`/admin/stores/${id}`, { method: 'DELETE' }),
+  deleteStore: (id: string, keepListings = false) =>
+    apiRequest<{ message: string; resumen: { pedidos: number; productos: number; canales: number } }>(
+      `/admin/stores/${id}${keepListings ? '?keepListings=true' : ''}`, { method: 'DELETE' }),
+
+  /** Qué se eliminaría con una cuenta o una tienda. */
+  deletionPreview: (o: ObjetivoDeBorrado) =>
+    apiRequest<VistaDeBorrado>(`/admin/${o.tipo === 'cuenta' ? 'clients' : 'stores'}/${o.id}/deletion-preview`, { method: 'GET' }),
+
+  /** Retira de los canales las publicaciones, antes de eliminar. */
+  retireListings: (o: ObjetivoDeBorrado, includeImported: boolean) =>
+    apiRequest<{ message: string; total: number }>(`/admin/${o.tipo === 'cuenta' ? 'clients' : 'stores'}/${o.id}/retire-listings`, {
+      method: 'POST',
+      body: JSON.stringify({ includeImported }),
+    }),
 
   /** Cambia el rol de la cuenta (superadmin, contador o cliente) y cierra sus sesiones. */
   updateRole: (id: string, role: "admin" | "contador" | "user") =>
@@ -247,9 +270,9 @@ export const adminApi = {
   googleConectar: () => apiRequest<{ authUrl: string }>('/admin/google/conectar', { method: 'POST' }),
   googleDesconectar: () => apiRequest<{ connected: boolean }>('/admin/google', { method: 'DELETE' }),
 
-  /** Elimina la cuenta y todos sus datos */
-  deleteClient: (id: string) =>
-    apiRequest<{ message: string }>(`/admin/clients/${id}`, { method: 'DELETE' }),
+  /** Elimina la cuenta, sus tiendas y sus datos; los pagos se conservan sin cuenta. */
+  deleteClient: (id: string, keepListings = false) =>
+    apiRequest<{ message: string }>(`/admin/clients/${id}${keepListings ? '?keepListings=true' : ''}`, { method: 'DELETE' }),
 
   /** Crea o actualiza el perfil comercial del cliente */
   updateProfile: (id: string, dto: UpdateClientProfileDto) =>

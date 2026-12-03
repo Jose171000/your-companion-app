@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { dashboardApi, AgencyClient, moneyIn } from "@/lib/dashboard-api";
 import { adminApi } from "@/lib/admin-api";
+import { EstadoDelBorrado, RevisionAntesDeEliminar } from "@/components/admin/RevisionAntesDeEliminar";
 import { storesApi } from "@/lib/stores-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -215,8 +216,10 @@ function refrescarTodo(queryClient: ReturnType<typeof useQueryClient>) {
 function ZonaDePeligro({ cliente, onDeleted }: { cliente: AgencyClient; onDeleted: () => void }) {
   const queryClient = useQueryClient();
   const [texto, setTexto] = useState("");
+  const [revision, setRevision] = useState<EstadoDelBorrado>({ listo: false, dejarPublicaciones: false });
+  const alRevisar = useCallback((e: EstadoDelBorrado) => setRevision(e), []);
   const eliminar = useMutation({
-    mutationFn: () => adminApi.deleteStore(cliente.id),
+    mutationFn: () => adminApi.deleteStore(cliente.id, revision.dejarPublicaciones),
     onSuccess: (res) => {
       if (res.error) return toast.error(res.error);
       const r = res.data?.resumen;
@@ -232,13 +235,14 @@ function ZonaDePeligro({ cliente, onDeleted }: { cliente: AgencyClient; onDelete
     <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 space-y-3">
       <p className="text-sm font-medium flex items-center gap-1.5 text-destructive"><Trash2 className="w-4 h-4" /> Eliminar tienda</p>
       <p className="text-xs text-muted-foreground">
-        Se borran sus ventas, productos, canales conectados, miembros e invitaciones. Los pagos registrados se conservan sin tienda. No se puede deshacer.
+        Se borran sus productos, fotos, ventas, canales conectados e invitaciones. Las personas no se eliminan y los pagos se conservan sin tienda. No se puede deshacer.
       </p>
+      <RevisionAntesDeEliminar objetivo={{ tipo: "tienda", id: cliente.id }} onEstado={alRevisar} />
       <div className="space-y-1.5">
         <Label htmlFor="borrar-tienda">Para confirmar, escribe «{cliente.nombre}»</Label>
         <Input id="borrar-tienda" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={cliente.nombre} autoComplete="off" />
       </div>
-      <Button variant="destructive" size="sm" disabled={!coincide || eliminar.isPending} onClick={() => eliminar.mutate()}>
+      <Button variant="destructive" size="sm" disabled={!coincide || !revision.listo || eliminar.isPending} onClick={() => eliminar.mutate()}>
         {eliminar.isPending ? "Eliminando…" : "Eliminar definitivamente"}
       </Button>
     </div>
