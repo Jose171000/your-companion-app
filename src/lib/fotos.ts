@@ -49,6 +49,15 @@ export async function prepararFotos(archivos: File[]): Promise<{ validas: File[]
   return { validas, errores };
 }
 
+/** Cuántas filas del Excel nombran los avisos de una carga: «Fila 5: …» es una; «Filas 35 a 76: …», 42. */
+export function filasEnAvisos(avisos: string[]): number {
+  return avisos.reduce((total, aviso) => {
+    const lista = /^Filas? ([d ,ay]+):/.exec(aviso)?.[1];
+    if (!lista) return total + 1;
+    return total + [...lista.matchAll(/(d+)(?: a (d+))?/g)].reduce((n, [, a, b]) => n + (b ? Number(b) - Number(a) + 1 : 1), 0);
+  }, 0);
+}
+
 /** Un solo mensaje para mostrar los rechazos (máximo tres líneas). */
 export function resumenDeErrores(errores: string[]): string {
   return errores.slice(0, 3).join("\n") + (errores.length > 3 ? `\n… y ${errores.length - 3} más` : "");

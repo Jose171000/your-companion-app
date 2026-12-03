@@ -129,7 +129,7 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
           const rechazos = response.data?.rejectedDetails ?? [];
           toast.success(response.data?.message ?? "Productos encolados correctamente");
           if (rechazos.length) {
-            toast.warning(`No se cargaron ${rechazos.length} fila(s):\n${rechazos.slice(0, 6).join("\n")}${rechazos.length > 6 ? "\n…" : ""}`, { duration: 20000 });
+            toast.warning(`No se cargaron ${response.data?.totalSkipped ?? rechazos.length} fila(s):\n${rechazos.slice(0, 6).join("\n")}${rechazos.length > 6 ? "\n…" : ""}`, { duration: 20000 });
           }
           // El formulario se limpia: así no se puede enviar el mismo archivo otra vez por error mientras se procesa.
           setFormKey((k) => k + 1);

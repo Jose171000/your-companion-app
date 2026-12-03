@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Clock, Loader2 } from "lucide
 import { bulkUploadApi, CargaMasiva, ProductoDeCarga } from "@/lib/bulk-upload-api";
 import { useStores } from "@/contexts/StoreContext";
 import { cn } from "@/lib/utils";
+import { filasEnAvisos } from "@/lib/fotos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -110,7 +111,7 @@ function Carga({ carga }: { carga: CargaMasiva }) {
             <p className="text-xs text-muted-foreground tabular-nums">
               {cuando(carga.creada)} · {carga.creados} de {carga.total} creados
               {carga.fallidos ? ` · ${carga.fallidos} con error` : ""}
-              {carga.rechazadas.length ? ` · ${carga.rechazadas.length} fila(s) no entraron` : ""}
+              {carga.rechazadas.length ? ` · ${filasEnAvisos(carga.rechazadas)} fila(s) no entraron` : ""}
             </p>
           </div>
           <Badge className={cn("text-[10px] shrink-0", clase)}>{texto}</Badge>
@@ -144,7 +145,7 @@ function Carga({ carga }: { carga: CargaMasiva }) {
           )}
           {carga.rechazadas.length > 0 && (
             <details className="text-xs text-amber-500">
-              <summary className="cursor-pointer">{carga.rechazadas.length} fila(s) del Excel no se cargaron</summary>
+              <summary className="cursor-pointer">{filasEnAvisos(carga.rechazadas)} fila(s) del Excel no se cargaron</summary>
               <ul className="mt-1 space-y-0.5 list-disc pl-4 break-words max-h-48 overflow-y-auto">
                 {carga.rechazadas.map((r, i) => <li key={i}>{r}</li>)}
               </ul>
