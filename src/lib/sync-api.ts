@@ -635,9 +635,9 @@ export const syncApi = {
     }),
 
   /** Trae los productos que ya existen en WooCommerce, Shopify o Ripley. Con dryRun solo informa qué pasaría. */
-  importChannelListings: (marketplace: 'woocommerce' | 'shopify' | 'ripley', dryRun: boolean, connectionId?: string, gruposManuales: GrupoManual[] = []) =>
+  importChannelListings: (marketplace: 'woocommerce' | 'shopify' | 'ripley', dryRun: boolean, connectionId?: string, gruposManuales: GrupoManual[] = [], soloCompletar = false) =>
     apiRequest<FalabellaImportSummary>(
-      `/sync/channels/${marketplace}/listings/import?dryRun=${dryRun}${connectionId ? `&connectionId=${connectionId}` : ''}`,
+      `/sync/channels/${marketplace}/listings/import?dryRun=${dryRun}${connectionId ? `&connectionId=${connectionId}` : ''}${soloCompletar ? '&soloCompletar=true' : ''}`,
       { method: 'POST', ...(gruposManuales.length ? { body: JSON.stringify({ gruposManuales }) } : {}) },
     ),
 

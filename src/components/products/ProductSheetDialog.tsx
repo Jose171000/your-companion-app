@@ -18,6 +18,7 @@ import { CorregirValorDeVariante } from "./CorregirValorDeVariante";
 import { CategoriaDelGrupo } from "./CategoriaDelGrupo";
 import { CodigoDelGrupo } from "./CodigoDelGrupo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PestanaWoo } from "./PestanaWoo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -558,6 +559,7 @@ function FichaDeProducto({
   const fal = hoja?.channels.find((c) => c.marketplace === "falabella");
   const meli = hoja?.channels.find((c) => c.marketplace === "mercadolibre");
   const ripley = hoja?.channels.find((c) => c.marketplace === "ripley");
+  const woo = hoja?.channels.find((c) => c.marketplace === "woocommerce");
 
   return (
     <Dialog open={open && !oculta} onOpenChange={(o) => !o && onClose()}>
@@ -611,6 +613,7 @@ function FichaDeProducto({
               {fal && <TabsTrigger value="falabella">Falabella</TabsTrigger>}
               {meli && <TabsTrigger value="mercadolibre">Mercado Libre</TabsTrigger>}
               {ripley && <TabsTrigger value="ripley">Ripley</TabsTrigger>}
+              {woo && <TabsTrigger value="woocommerce">WooCommerce</TabsTrigger>}
             </TabsList>
 
             {hoja.channels.length === 0 && (
@@ -797,6 +800,13 @@ function FichaDeProducto({
                     <CampoDeAtributo key={a.id} etiqueta={a.id} origen={a.origin} enviadoComo={a.sentAs} canal="Mercado Libre" propio={modoGrupo && esPropioDeVariante(a.id, ejes)} valor={borrador.atributosMeli[a.id] ?? ""} onChange={(v) => cambia("atributosMeli", { ...borrador.atributosMeli, [a.id]: v })} />
                   ))}
                 </div>
+              </TabsContent>
+            )}
+
+            {/* ── WooCommerce (solo lectura) ── */}
+            {woo && (
+              <TabsContent value="woocommerce" className="pt-4">
+                <PestanaWoo canal={woo} />
               </TabsContent>
             )}
 

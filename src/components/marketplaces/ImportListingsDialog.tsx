@@ -132,6 +132,24 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
     onError: () => setError("Error al conectar con el servidor"),
   });
 
+  // Rellena lo vacío de los productos que ya están (descripción, marca, atributos, peso…): no crea productos ni cambia enlaces.
+  const puedeCompletar = marketplace === "woocommerce" || marketplace === "shopify" || marketplace === "ripley";
+  const completarMutation = useMutation({
+    mutationFn: () => syncApi.importChannelListings(marketplace as "woocommerce" | "shopify" | "ripley", false, accountId, [], true),
+    onSuccess: (res) => {
+      if (res.error || !res.data) {
+        toast.error(res.error ?? "No se pudieron completar los datos");
+        return;
+      }
+      const n = (res.data as any).contenido?.productosCompletados ?? 0;
+      toast.success(n ? `Se completaron datos en ${n} ${n === 1 ? "producto" : "productos"}` : "No había nada vacío que completar");
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["product-sheet"] });
+      onOpenChange(false);
+    },
+    onError: () => toast.error("Error al conectar con el servidor"),
+  });
+
   const importMutation = useMutation({
     mutationFn: () => llamar(false, accountId, generarSku),
     onSuccess: (res) => {
@@ -415,7 +433,8 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
             )}
 
             <p className="text-xs text-muted-foreground">
-              Los productos nuevos se crean como borradores en el catálogo de la tienda. Lo que ya existe no se modifica.
+              Los productos nuevos se crean como borradores en el catálogo de la tienda. En los que ya existen solo se completa lo que esté
+              vacío (descripción, marca, atributos, peso y medidas): se conserva lo que trajo el primer canal y lo que hayas editado.
             </p>
           </div>
         )}
@@ -424,9 +443,18 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
+          {puedeCompletar && (
+            <Button
+              variant="outline"
+              disabled={!preview || preview.yaEnCatalogo === 0 || completarMutation.isPending || importMutation.isPending}
+              onClick={() => completarMutation.mutate()}
+            >
+              {completarMutation.isPending ? "Completando…" : "Solo completar datos"}
+            </Button>
+          )}
           <Button
             className="gradient-primary"
-            disabled={!preview || preview.total === 0 || importMutation.isPending}
+            disabled={!preview || preview.total === 0 || importMutation.isPending || completarMutation.isPending}
             onClick={() => importMutation.mutate()}
           >
             {importMutation.isPending
