@@ -204,6 +204,22 @@ export function ReunionesDeTienda({ storeId, puedeReservar, esAgencia = false }:
   });
 
   const datos = query.data;
+  // Si falla la carga se dice: antes la sección desaparecía sin explicación.
+  if (query.isError) {
+    return (
+      <section className="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2" aria-label="Reuniones">
+        <p className="text-sm text-destructive">No se pudieron cargar las reuniones: {(query.error as Error).message}</p>
+        <Button size="sm" variant="outline" onClick={() => query.refetch()}>Reintentar</Button>
+      </section>
+    );
+  }
+  if (datos && !datos.disponible && datos.reuniones.length === 0 && esAgencia) {
+    return (
+      <section className="glass rounded-2xl p-4" aria-label="Reuniones">
+        <p className="text-sm text-muted-foreground">No se puede reservar: Google no está conectado. Conéctalo en Superadmin › Gestión.</p>
+      </section>
+    );
+  }
   if (!datos || (!datos.disponible && datos.reuniones.length === 0)) return null;
 
   return (
