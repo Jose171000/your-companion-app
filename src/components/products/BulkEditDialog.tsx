@@ -58,7 +58,8 @@ export function BulkEditDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={cerrar}>
-      <DialogContent className="sm:max-w-[760px] max-h-[88vh] overflow-y-auto">
+      {/* [&>*]:min-w-0: una línea muy larga de la vista previa no debe estirar el cuadro más allá de su ancho. */}
+      <DialogContent className="sm:max-w-[760px] max-h-[88vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Edición masiva de productos</DialogTitle>
           <DialogDescription>Cambia nombre, precio, stock y descuentos de muchos productos a la vez con un Excel. Antes de aplicar ves qué cambiaría en cada uno.</DialogDescription>
@@ -78,7 +79,7 @@ export function BulkEditDialog({ open, onOpenChange }: Props) {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <div className="rounded-lg border border-border p-3 flex items-center justify-between gap-3">
               <div className="text-sm">
                 <p className="font-medium">1. Descarga tus productos</p>
@@ -90,7 +91,7 @@ export function BulkEditDialog({ open, onOpenChange }: Props) {
             </div>
 
             <div className="rounded-lg border border-border p-3 flex items-center justify-between gap-3">
-              <div className="text-sm">
+              <div className="text-sm min-w-0 break-words">
                 <p className="font-medium">2. Sube el Excel editado</p>
                 <p className="text-xs text-muted-foreground">{archivo ? archivo.name : "Una celda vacía significa «no tocar». También puedes agregar una columna Descripción."}</p>
               </div>
@@ -103,7 +104,7 @@ export function BulkEditDialog({ open, onOpenChange }: Props) {
             {error && <p className="text-sm text-red-400 flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> {error}</p>}
 
             {vista && (
-              <div className="space-y-3">
+              <div className="space-y-3 min-w-0">
                 <p className="font-medium text-sm flex items-center gap-2"><FileSpreadsheet className="w-4 h-4" /> 3. Revisa lo que cambiaría</p>
                 <p className="text-sm">
                   <b>{vista.conCambios}</b> producto(s) con cambios · {vista.sinCambios} sin cambios · {vista.totalFilas} filas leídas.
@@ -118,12 +119,12 @@ export function BulkEditDialog({ open, onOpenChange }: Props) {
                   </div>
                 )}
                 {vista.cambios.length > 0 && (
-                  <div className="rounded-lg border border-border divide-y divide-border/50 max-h-72 overflow-y-auto">
+                  <div className="rounded-lg border border-border divide-y divide-border/50 max-h-72 overflow-y-auto overflow-x-hidden">
                     {vista.cambios.map((c) => (
-                      <div key={c.sku} className="px-3 py-2 text-xs">
+                      <div key={c.sku} className="px-3 py-2 text-xs min-w-0">
                         <p className="font-medium text-sm truncate" title={c.nombre}>{c.nombre} <code className="text-[10px] text-muted-foreground font-mono">{c.sku}</code></p>
                         {c.cambios.map((x) => (
-                          <p key={x.campo} className="text-muted-foreground">
+                          <p key={x.campo} className="text-muted-foreground break-words line-clamp-3" title={`${mostrar(x.campo, x.antes)} → ${mostrar(x.campo, x.despues)}`}>
                             {ETIQUETA[x.campo]}: <span className="line-through">{mostrar(x.campo, x.antes)}</span> → <span className="text-foreground font-medium">{mostrar(x.campo, x.despues)}</span>
                           </p>
                         ))}
