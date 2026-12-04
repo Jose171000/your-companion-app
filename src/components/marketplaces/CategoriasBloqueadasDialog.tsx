@@ -55,7 +55,7 @@ export function CategoriasBloqueadasDialog({ storeId, storeName, open, onOpenCha
         <DialogHeader>
           <DialogTitle>Categorías de Falabella bloqueadas — {storeName}</DialogTitle>
           <DialogDescription>
-            Las que esta tienda no puede usar. La IA y las publicaciones las saltan solo aquí; las demás tiendas las siguen usando. Se anotan solas cuando Falabella las rechaza.
+            Las que esta tienda no puede usar. La IA y las publicaciones las saltan. Se anotan solas cuando Falabella las rechaza.
           </DialogDescription>
         </DialogHeader>
 
