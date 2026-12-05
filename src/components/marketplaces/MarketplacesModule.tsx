@@ -54,7 +54,7 @@ const MARKETPLACES: MarketplaceDef[] = [
   { id: "woocommerce",  name: "WooCommerce",  logo: "/woocomerce.png",   available: true },
   { id: "shopify",      name: "Shopify",      logo: "/shopify.png",      available: true },
   { id: "ripley",       name: "Ripley",       logo: "/Logo_Ripley_com.png", available: true },
-  { id: "intercorp",    name: "Intercorp",    logoText: "intercorp",     available: true },
+  { id: "intercorp",    name: "Intercorp",    logo: "/intercorp.png",    available: true },
   { id: "amazon",       name: "Amazon",       logo: "/amazon.png",       imgClass: "scale-[1.7]", available: false },
 ];
 
