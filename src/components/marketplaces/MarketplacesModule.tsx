@@ -7,6 +7,7 @@ import { ConnectFalabellaDialog } from "./ConnectFalabellaDialog";
 import { ConnectWooCommerceDialog } from "./ConnectWooCommerceDialog";
 import { ConnectShopifyDialog } from "./ConnectShopifyDialog";
 import { ConnectRipleyDialog } from "./ConnectRipleyDialog";
+import { ConnectIntercorpDialog } from "./ConnectIntercorpDialog";
 import { useDestinoPendiente } from "@/lib/aviso-destino";
 import { ListingsTable } from "./ListingsTable";
 import { InventoryBoard } from "./InventoryBoard";
@@ -53,6 +54,7 @@ const MARKETPLACES: MarketplaceDef[] = [
   { id: "woocommerce",  name: "WooCommerce",  logo: "/woocomerce.png",   available: true },
   { id: "shopify",      name: "Shopify",      logo: "/shopify.png",      available: true },
   { id: "ripley",       name: "Ripley",       logo: "/Logo_Ripley_com.png", available: true },
+  { id: "intercorp",    name: "Intercorp",    logoText: "intercorp",     available: true },
   { id: "amazon",       name: "Amazon",       logo: "/amazon.png",       imgClass: "scale-[1.7]", available: false },
 ];
 
@@ -89,7 +91,8 @@ export function MarketplacesModule() {
   const [wooOpen, setWooOpen] = useState(false);
   const [shopifyOpen, setShopifyOpen] = useState(false);
   const [ripleyOpen, setRipleyOpen] = useState(false);
-  const [importFrom, setImportFrom] = useState<"falabella" | "mercadolibre" | "woocommerce" | "shopify" | "ripley" | null>(null);
+  const [intercorpOpen, setIntercorpOpen] = useState(false);
+  const [importFrom, setImportFrom] = useState<"falabella" | "mercadolibre" | "woocommerce" | "shopify" | "ripley" | "intercorp" | null>(null);
 
   // ── Resultado del flujo OAuth (query params que deja el callback) ──────────
   useEffect(() => {
@@ -160,8 +163,9 @@ export function MarketplacesModule() {
   const wooAccounts = connections.filter((c) => c.marketplace === "woocommerce" && c.status === "active");
   const shopifyAccounts = connections.filter((c) => c.marketplace === "shopify" && c.status === "active");
   const ripleyAccounts = connections.filter((c) => c.marketplace === "ripley" && c.status === "active");
+  const intercorpAccounts = connections.filter((c) => c.marketplace === "intercorp" && c.status === "active");
   const yavendioAccounts = connections.filter((c) => c.marketplace === "yavendio" && c.status === "active");
-  const importAccounts = { falabella: falabellaAccounts, mercadolibre: meliAccounts, woocommerce: wooAccounts, shopify: shopifyAccounts, ripley: ripleyAccounts };
+  const importAccounts = { falabella: falabellaAccounts, mercadolibre: meliAccounts, woocommerce: wooAccounts, shopify: shopifyAccounts, ripley: ripleyAccounts, intercorp: intercorpAccounts };
   // Hasta que el servidor responda se asume revisión: es el valor por defecto.
   const reviewMode  = settingsResult?.data?.reviewMode ?? true;
 
@@ -222,6 +226,7 @@ export function MarketplacesModule() {
     if (marketplaceId === "woocommerce") setWooOpen(true);
     if (marketplaceId === "shopify") setShopifyOpen(true);
     if (marketplaceId === "ripley") setRipleyOpen(true);
+    if (marketplaceId === "intercorp") setIntercorpOpen(true);
   };
 
   // El texto del aviso de desconexión depende del canal.
@@ -325,7 +330,7 @@ export function MarketplacesModule() {
               Productos publicados en tus canales y su estado de sincronización
             </p>
           </div>
-          {puedeConectar && (falabellaAccounts.length > 0 || meliAccounts.length > 0 || wooAccounts.length > 0 || shopifyAccounts.length > 0 || ripleyAccounts.length > 0 || yavendioAccounts.length > 0) && (
+          {puedeConectar && (falabellaAccounts.length > 0 || meliAccounts.length > 0 || wooAccounts.length > 0 || shopifyAccounts.length > 0 || ripleyAccounts.length > 0 || intercorpAccounts.length > 0 || yavendioAccounts.length > 0) && (
             <div className="flex flex-wrap gap-2 shrink-0">
               <Button variant="outline" size="sm" className="gap-1.5" disabled={refreshMutation.isPending} onClick={() => refreshMutation.mutate()}>
                 {refreshMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Actualizar ahora
@@ -353,6 +358,11 @@ export function MarketplacesModule() {
               {ripleyAccounts.length > 0 && (
                 <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("ripley")}>
                   <Download className="w-3.5 h-3.5" /> Importar desde Ripley
+                </Button>
+              )}
+              {intercorpAccounts.length > 0 && (
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("intercorp")}>
+                  <Download className="w-3.5 h-3.5" /> Importar desde Intercorp
                 </Button>
               )}
               {yavendioAccounts.length > 0 && (
@@ -411,6 +421,7 @@ export function MarketplacesModule() {
       <ConnectWooCommerceDialog open={wooOpen} onOpenChange={setWooOpen} />
       <ConnectShopifyDialog open={shopifyOpen} onOpenChange={setShopifyOpen} />
       <ConnectRipleyDialog open={ripleyOpen} onOpenChange={setRipleyOpen} />
+      <ConnectIntercorpDialog open={intercorpOpen} onOpenChange={setIntercorpOpen} />
       <ImportYavendioDialog open={yavendioImportOpen} onOpenChange={setYavendioImportOpen} accounts={yavendioAccounts} />
       <ImportListingsDialog
         open={importFrom !== null}

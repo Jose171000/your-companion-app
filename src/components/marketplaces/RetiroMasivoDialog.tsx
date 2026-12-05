@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-const CANALES: Record<string, string> = { mercadolibre: "Mercado Libre", falabella: "Falabella", ripley: "Ripley", woocommerce: "WooCommerce", shopify: "Shopify", yavendio: "Yavendió" };
+const CANALES: Record<string, string> = { mercadolibre: "Mercado Libre", falabella: "Falabella", ripley: "Ripley", intercorp: "Intercorp", woocommerce: "WooCommerce", shopify: "Shopify", yavendio: "Yavendió" };
 const ADMITE: Record<AccionDeRetiro, string[]> = { pause: ["published"], remove: ["published", "paused", "error", "pending"] };
 
 const QUE_HACE: Record<AccionDeRetiro, Record<string, string>> = {

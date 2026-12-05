@@ -8,6 +8,7 @@ export const CHANNEL_NAMES: Record<string, string> = {
   amazon: "Amazon",
   // Canales que se registran a mano (no conectados)
   ripley: "Ripley",
+  intercorp: "Intercorp",
   juntoz: "Juntoz",
   whatsapp: "WhatsApp",
   "tienda-fisica": "Tienda física",

@@ -293,6 +293,7 @@ export const MARKETPLACE_LABEL: Record<string, string> = {
   woocommerce: 'WooCommerce',
   amazon: 'Amazon',
   ripley: 'Ripley',
+  intercorp: 'Intercorp',
 };
 
 /** Importe en la moneda del plan (soles por defecto). */

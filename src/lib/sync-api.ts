@@ -634,8 +634,15 @@ export const syncApi = {
       body: JSON.stringify({ apiKey, ...(site?.trim() ? { site: site.trim() } : {}), ...(label?.trim() ? { label: label.trim() } : {}) }),
     }),
 
-  /** Trae los productos que ya existen en WooCommerce, Shopify o Ripley. Con dryRun solo informa qué pasaría. */
-  importChannelListings: (marketplace: 'woocommerce' | 'shopify' | 'ripley', dryRun: boolean, connectionId?: string, gruposManuales: GrupoManual[] = [], soloCompletar = false) =>
+  /** Conecta Intercorp Retail (Seller Center, sin API) con el correo y la contraseña de un usuario de la cuenta. */
+  connectIntercorp: (email: string, password: string, label?: string) =>
+    apiRequest<{ marketplace: string; nickname: string }>('/sync/intercorp/connect', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, ...(label?.trim() ? { label: label.trim() } : {}) }),
+    }),
+
+  /** Trae los productos que ya existen en WooCommerce, Shopify, Ripley o Intercorp. Con dryRun solo informa qué pasaría. */
+  importChannelListings: (marketplace: 'woocommerce' | 'shopify' | 'ripley' | 'intercorp', dryRun: boolean, connectionId?: string, gruposManuales: GrupoManual[] = [], soloCompletar = false) =>
     apiRequest<FalabellaImportSummary>(
       `/sync/channels/${marketplace}/listings/import?dryRun=${dryRun}${connectionId ? `&connectionId=${connectionId}` : ''}${soloCompletar ? '&soloCompletar=true' : ''}`,
       { method: 'POST', ...(gruposManuales.length ? { body: JSON.stringify({ gruposManuales }) } : {}) },

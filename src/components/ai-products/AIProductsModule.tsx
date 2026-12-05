@@ -21,7 +21,7 @@ import { useFormDraft } from "@/contexts/FormDraftContext";
 
 /** Canales que Synkro publica por sí mismo desde aquí; el resto se avisa en la revisión en vez de omitirse en silencio. */
 const CANALES_LANZABLES = ["mercadolibre", "falabella", "woocommerce", "ripley"];
-const NOMBRE_DE_CANAL: Record<string, string> = { mercadolibre: "Mercado Libre", falabella: "Falabella", woocommerce: "WooCommerce", ripley: "Ripley", amazon: "Amazon", shopify: "Shopify", juntoz: "Juntoz", yape: "Yape" };
+const NOMBRE_DE_CANAL: Record<string, string> = { mercadolibre: "Mercado Libre", falabella: "Falabella", woocommerce: "WooCommerce", ripley: "Ripley", intercorp: "Intercorp", amazon: "Amazon", shopify: "Shopify", juntoz: "Juntoz", yape: "Yape" };
 
 interface AIProductsModuleProps {
   /** Dentro de una ventana: sin la tarjeta de bienvenida. */

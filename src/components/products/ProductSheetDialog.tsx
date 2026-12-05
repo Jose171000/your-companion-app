@@ -26,7 +26,7 @@ import { GroupPriceForm } from "@/components/marketplaces/GroupPriceForm";
 import { GroupStockForm } from "@/components/marketplaces/GroupStockForm";
 import { CanalDeDescuento, DescuentoDelProducto } from "@/components/marketplaces/DescuentoDelProducto";
 
-const NOMBRE_CANAL: Record<string, string> = { falabella: "Falabella", mercadolibre: "Mercado Libre", woocommerce: "WooCommerce", shopify: "Shopify", ripley: "Ripley" };
+const NOMBRE_CANAL: Record<string, string> = { falabella: "Falabella", mercadolibre: "Mercado Libre", woocommerce: "WooCommerce", shopify: "Shopify", ripley: "Ripley", intercorp: "Intercorp" };
 
 /** «Pausado» es una decisión de la persona; una oferta que el canal dejó inactiva (por ejemplo sin stock) no es una pausa. */
 function estadoDeCanal(estado: string, pausedByUser: boolean | undefined, stock: number | null | undefined): { texto: string; clase: string } {

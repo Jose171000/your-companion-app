@@ -210,7 +210,7 @@ export function lineasQueCoinciden(texto: string, busqueda: string): string[] {
   return termino ? lineas.filter((l) => sinTildes(l).includes(termino)) : lineas;
 }
 
-const NOMBRES_DE_CANAL: Record<string, string> = { falabella: 'Falabella', mercadolibre: 'Mercado Libre', ripley: 'Ripley', woocommerce: 'WooCommerce', shopify: 'Shopify', yavendio: 'Yavendió', web: 'la web' };
+const NOMBRES_DE_CANAL: Record<string, string> = { falabella: 'Falabella', mercadolibre: 'Mercado Libre', ripley: 'Ripley', intercorp: 'Intercorp', woocommerce: 'WooCommerce', shopify: 'Shopify', yavendio: 'Yavendió', web: 'la web' };
 /** El nombre de un canal tal como se lee. */
 export const nombreDeCanal = (c: string) => NOMBRES_DE_CANAL[c] ?? c;
 

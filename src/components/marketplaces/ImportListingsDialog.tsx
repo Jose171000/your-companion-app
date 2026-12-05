@@ -23,7 +23,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Canal desde el que se importa */
-  marketplace: "falabella" | "mercadolibre" | "woocommerce" | "shopify" | "ripley";
+  marketplace: "falabella" | "mercadolibre" | "woocommerce" | "shopify" | "ripley" | "intercorp";
   /** Las cuentas de ese canal en la tienda activa */
   accounts: MarketplaceConnection[];
 }
@@ -34,6 +34,7 @@ const CANAL = {
   woocommerce: "WooCommerce",
   shopify: "Shopify",
   ripley: "Ripley",
+  intercorp: "Intercorp",
 };
 
 const ESTADOS: Record<string, string> = {
@@ -133,9 +134,9 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
   });
 
   // Rellena lo vacío de los productos que ya están (descripción, marca, atributos, peso…): no crea productos ni cambia enlaces.
-  const puedeCompletar = marketplace === "woocommerce" || marketplace === "shopify" || marketplace === "ripley";
+  const puedeCompletar = marketplace === "woocommerce" || marketplace === "shopify" || marketplace === "ripley" || marketplace === "intercorp";
   const completarMutation = useMutation({
-    mutationFn: () => syncApi.importChannelListings(marketplace as "woocommerce" | "shopify" | "ripley", false, accountId, [], true),
+    mutationFn: () => syncApi.importChannelListings(marketplace as "woocommerce" | "shopify" | "ripley" | "intercorp", false, accountId, [], true),
     onSuccess: (res) => {
       if (res.error || !res.data) {
         toast.error(res.error ?? "No se pudieron completar los datos");

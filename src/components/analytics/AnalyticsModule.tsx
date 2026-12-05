@@ -43,6 +43,7 @@ const CHANNEL_NAMES: Record<string, string> = {
   falabella: "Falabella",
   yavendio: "Yavendió",
   ripley: "Ripley",
+  intercorp: "Intercorp",
   juntoz: "Juntoz",
   tiendanube: "Tiendanube",
   vtex: "VTEX",
