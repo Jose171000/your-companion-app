@@ -178,6 +178,36 @@ export interface Sale {
 }
 
 /** Un producto del catálogo para elegir en una venta manual */
+/** Intercorp: un producto de Intercorp y el de Synkro que le corresponde (o las sugerencias). */
+export interface IntercorpSugerencia {
+  productId: string;
+  sku: string;
+  nombre: string;
+  imagen: string | null;
+  precio: number | null;
+  /** 0 a 1 */
+  puntaje: number;
+  motivo: string;
+}
+export interface IntercorpFilaRelacion {
+  externalId: string;
+  upc: string;
+  titulo: string;
+  imagen: string | null;
+  precio: number | null;
+  stock: number;
+  enlazadoA: { sku: string; nombre: string } | null;
+  sugerencias: IntercorpSugerencia[];
+  /** SKU elegido de antemano (enlace actual o sugerencia segura). */
+  elegido: string | null;
+}
+export type IntercorpAccion = 'enlazar' | 'crear' | 'omitir';
+export interface IntercorpRelacion {
+  externalId: string;
+  accion: IntercorpAccion;
+  sku?: string | null;
+}
+
 export interface ManualSaleProduct {
   sku: string;
   name: string;
@@ -639,6 +669,32 @@ export const syncApi = {
     apiRequest<{ marketplace: string; nickname: string }>('/sync/intercorp/connect', {
       method: 'POST',
       body: JSON.stringify({ email, password, ...(label?.trim() ? { label: label.trim() } : {}) }),
+    }),
+
+  /** Intercorp: sus productos con el producto de Synkro sugerido para cada uno. */
+  getIntercorpRelaciones: (connectionId?: string) =>
+    apiRequest<{ filas: IntercorpFilaRelacion[]; sinUpc: number }>(`/sync/intercorp/relaciones${connectionId ? `?connectionId=${connectionId}` : ''}`, { method: 'GET' }),
+
+  /** Intercorp: plantilla Excel prellenada para relacionar en masa. */
+  downloadIntercorpTemplate: (connectionId?: string) =>
+    apiDownload(`/sync/intercorp/relaciones/plantilla${connectionId ? `?connectionId=${connectionId}` : ''}`, 'relaciones-intercorp.xlsx'),
+
+  /** Intercorp: lee la plantilla llenada y devuelve sus relaciones (no importa nada). */
+  uploadIntercorpTemplate: (file: File, connectionId?: string) => {
+    const form = new FormData();
+    form.append('excel', file);
+    return apiRequestMultipart<{ relaciones: IntercorpRelacion[]; errores: string[] }>(`/sync/intercorp/relaciones/plantilla${connectionId ? `?connectionId=${connectionId}` : ''}`, form);
+  },
+
+  /** Busca productos de la tienda por SKU o nombre (para relacionar con Intercorp). */
+  searchIntercorpProducts: (buscar: string) =>
+    apiRequest<ManualSaleProduct[]>(`/sync/intercorp/productos?buscar=${encodeURIComponent(buscar)}`, { method: 'GET' }),
+
+  /** Importa de Intercorp con las relaciones elegidas. */
+  importIntercorp: (connectionId: string | undefined, relaciones: IntercorpRelacion[]) =>
+    apiRequest<FalabellaImportSummary>(`/sync/channels/intercorp/listings/import?dryRun=false${connectionId ? `&connectionId=${connectionId}` : ''}`, {
+      method: 'POST',
+      body: JSON.stringify({ relacionesIntercorp: relaciones }),
     }),
 
   /** Trae los productos que ya existen en WooCommerce, Shopify, Ripley o Intercorp. Con dryRun solo informa qué pasaría. */

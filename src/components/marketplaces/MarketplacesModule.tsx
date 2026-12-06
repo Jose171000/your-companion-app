@@ -8,6 +8,7 @@ import { ConnectWooCommerceDialog } from "./ConnectWooCommerceDialog";
 import { ConnectShopifyDialog } from "./ConnectShopifyDialog";
 import { ConnectRipleyDialog } from "./ConnectRipleyDialog";
 import { ConnectIntercorpDialog } from "./ConnectIntercorpDialog";
+import { ImportIntercorpDialog } from "./ImportIntercorpDialog";
 import { useDestinoPendiente } from "@/lib/aviso-destino";
 import { ListingsTable } from "./ListingsTable";
 import { InventoryBoard } from "./InventoryBoard";
@@ -423,8 +424,13 @@ export function MarketplacesModule() {
       <ConnectRipleyDialog open={ripleyOpen} onOpenChange={setRipleyOpen} />
       <ConnectIntercorpDialog open={intercorpOpen} onOpenChange={setIntercorpOpen} />
       <ImportYavendioDialog open={yavendioImportOpen} onOpenChange={setYavendioImportOpen} accounts={yavendioAccounts} />
+      <ImportIntercorpDialog
+        open={importFrom === "intercorp"}
+        onOpenChange={(o) => { if (!o) setImportFrom(null); }}
+        accounts={intercorpAccounts}
+      />
       <ImportListingsDialog
-        open={importFrom !== null}
+        open={importFrom !== null && importFrom !== "intercorp"}
         onOpenChange={(o) => { if (!o) setImportFrom(null); }}
         marketplace={importFrom ?? "falabella"}
         accounts={importAccounts[importFrom ?? "falabella"]}

@@ -22,7 +22,7 @@ import { EstadoDeLaVenta, ShipByBadge, StockCell, fmtDate } from "./SaleParts";
 
 const PAGE = 50;
 /** Canales de los que se leen ventas. */
-const VENTA_CHANNELS = ["falabella", "mercadolibre", "woocommerce", "shopify", "ripley"];
+const VENTA_CHANNELS = ["falabella", "mercadolibre", "woocommerce", "shopify", "ripley", "intercorp"];
 
 interface Row {
   sale: Sale;
