@@ -249,7 +249,7 @@ function CampoDeAtributo({
  */
 const TODAS = "__todas__";
 
-const CANALES_DE_PUBLICACION = ["falabella", "ripley", "mercadolibre", "woocommerce"];
+const CANALES_DE_PUBLICACION = ["falabella", "ripley", "intercorp", "mercadolibre", "woocommerce"];
 
 interface AccionesDeCanal { onPublicar?: () => void; onPrepararFalabella?: () => void; onPrepararRipley?: () => void }
 
@@ -283,12 +283,26 @@ function CanalesDelProducto({ hoja, acciones, onVer, modoGrupo, variantes = 1, n
               {ficha?.lastError ? ficha.lastError : c.marketplace === "woocommerce" && ficha ? `${borradorWoo ? "Creado como borrador: revísalo y publícalo en WordPress. " : ""}${ficha.sent?.categoryPath ? `Categoría: ${ficha.sent.categoryPath}` : "Sin categoría elegida"}` : ficha ? (ficha.sent?.categoryPath ?? ficha.sent?.categoryId ?? "") : "Todavía no está en este canal."}
             </p>
             <div className="flex items-center gap-1.5 flex-wrap">
-              {ficha?.permalink && <a href={ficha.permalink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><ExternalLink className="w-3 h-3" />Ver en el canal</a>}
+              {(ficha?.publicLinks?.length ?? 0) > 1 ? (
+                // Intercorp vende el mismo producto en varias tiendas: un enlace por tienda.
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><ExternalLink className="w-3 h-3" />Ver en el canal</button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {ficha!.publicLinks!.map((l) => (
+                      <DropdownMenuItem key={l.url} asChild>
+                        <a href={l.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3.5 h-3.5 mr-2" />{l.nombre}</a>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : ficha?.permalink && <a href={ficha.permalink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><ExternalLink className="w-3 h-3" />{ficha.publicLinks?.length === 1 ? `Ver en ${ficha.publicLinks[0].nombre}` : "Ver en el canal"}</a>}
               {ficha && c.marketplace !== "woocommerce" && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => onVer(c.marketplace)}>Ver ficha</Button>}
               {puede && c.marketplace === "falabella" && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={acciones.onPrepararFalabella}>Preparar</Button>}
               {puede && c.marketplace === "ripley" && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={acciones.onPrepararRipley}>{publicado ? "Revisar" : "Preparar"}</Button>}
               {puede && !publicado && ficha?.status !== "enviado" && <Button size="sm" className="h-8 text-xs" onClick={acciones.onPublicar}><Rocket className="w-3.5 h-3.5 mr-1" />{borradorWoo ? "Reenviar" : "Publicar"}</Button>}
-              {puede && ficha?.linkId && (() => {
+              {puede && ficha?.linkId && c.marketplace !== "intercorp" && (() => {
                 const puedePausar = ficha.status === "published" && !ficha.pausedByUser;
                 const puedeReanudar = ficha.status === "paused" && !!ficha.pausedByUser;
                 const puedeQuitar = ["published", "paused", "error"].includes(ficha.status);
@@ -560,6 +574,7 @@ function FichaDeProducto({
   const meli = hoja?.channels.find((c) => c.marketplace === "mercadolibre");
   const ripley = hoja?.channels.find((c) => c.marketplace === "ripley");
   const woo = hoja?.channels.find((c) => c.marketplace === "woocommerce");
+  const intercorp = hoja?.channels.find((c) => c.marketplace === "intercorp");
 
   return (
     <Dialog open={open && !oculta} onOpenChange={(o) => !o && onClose()}>
@@ -614,6 +629,7 @@ function FichaDeProducto({
               {meli && <TabsTrigger value="mercadolibre">Mercado Libre</TabsTrigger>}
               {ripley && <TabsTrigger value="ripley">Ripley</TabsTrigger>}
               {woo && <TabsTrigger value="woocommerce">WooCommerce</TabsTrigger>}
+              {intercorp && <TabsTrigger value="intercorp">Intercorp</TabsTrigger>}
             </TabsList>
 
             {hoja.channels.length === 0 && (
@@ -851,13 +867,52 @@ function FichaDeProducto({
                 </p>
               </TabsContent>
             )}
+
+            {/* ── Intercorp (solo lectura) ── */}
+            {intercorp && (
+              <TabsContent value="intercorp" className="pt-4 space-y-4">
+                <EstadoDelCanal canal={intercorp} stock={hoja.product.stock} />
+                {intercorp.lastError && <p className="text-xs text-red-400 break-words flex gap-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{intercorp.lastError}</p>}
+                {!intercorp.listo && <p className="text-xs text-amber-500 break-words flex gap-1.5"><AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{intercorp.motivo ?? "Todavía falta preparar este producto para Intercorp."}</p>}
+                <div className="rounded-xl border border-border p-3 space-y-1.5 text-sm">
+                  <p><span className="text-muted-foreground">{intercorp.sent.productId ? "Nombre en Intercorp:" : "Nombre preparado:"}</span> {intercorp.sent.name ?? "—"}</p>
+                  <p><span className="text-muted-foreground">Categoría:</span> {intercorp.sent.categoryPath ?? intercorp.sent.categoryId ?? "sin asignar"}</p>
+                  <p><span className="text-muted-foreground">Marca:</span> {intercorp.sent.brand ?? "—"}</p>
+                  <p><span className="text-muted-foreground">UPC:</span> {intercorp.sent.upc ?? "se genera al publicar"}</p>
+                  <p><span className="text-muted-foreground">Descripción:</span> {intercorp.sent.description ? (intercorp.sent.isHtml ? "HTML" : "texto plano") : "—"}</p>
+                  {intercorp.sent.productId && <p><span className="text-muted-foreground">Producto en Intercorp:</span> {intercorp.sent.productId}{intercorp.sent.channelPrice != null ? ` · S/ ${intercorp.sent.channelPrice}` : ""}{intercorp.sent.channelStock != null ? ` · stock ${intercorp.sent.channelStock}` : ""}</p>}
+                  {(intercorp.publicLinks?.length ?? 0) > 0 && (
+                    <p className="flex flex-wrap gap-x-3 gap-y-1">
+                      <span className="text-muted-foreground">Se vende en:</span>
+                      {intercorp.publicLinks!.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline"><ExternalLink className="w-3 h-3" />{l.nombre}</a>)}
+                    </p>
+                  )}
+                </div>
+                {(intercorp.sent.attributes as any[]).length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="text-xs">Atributos de Intercorp ({(intercorp.sent.attributes as any[]).length})</Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(intercorp.sent.attributes as any[]).map((a) => (
+                        <div key={a.name} className="rounded-lg border border-border px-3 py-2 text-sm break-words">
+                          <p className="text-[11px] text-muted-foreground">{a.label}{a.required ? " · obligatorio" : ""}</p>
+                          <p>{a.value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Esto es lo que el producto tiene en Intercorp (o lo que Synkro preparó para enviarle). Por ahora los cambios de contenido, precio y stock se hacen en el Seller Center de Intercorp; las ventas sí llegan solas a Synkro.
+                </p>
+              </TabsContent>
+            )}
           </Tabs>
         )}
 
         <DialogFooter className="gap-2 sm:gap-2 flex-wrap">
           <Button variant="outline" onClick={onClose}>Cerrar</Button>
           {!modoGrupo && (
-            <Button variant="outline" onClick={() => enviarYa.mutate()} disabled={enviarYa.isPending || !hoja || hoja.channels.filter((c) => c.marketplace !== "ripley" && c.marketplace !== "woocommerce").length === 0 || cambios !== null} title={cambios ? "Guarda primero los cambios" : "Envía ya, sin esperar"}>
+            <Button variant="outline" onClick={() => enviarYa.mutate()} disabled={enviarYa.isPending || !hoja || hoja.channels.filter((c) => !["ripley", "woocommerce", "intercorp"].includes(c.marketplace)).length === 0 || cambios !== null} title={cambios ? "Guarda primero los cambios" : "Envía ya, sin esperar"}>
               {enviarYa.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Rocket className="w-4 h-4 mr-2" />}
               Enviar ahora a los canales
             </Button>

@@ -351,6 +351,8 @@ export interface SheetChannel {
   status: string;
   lastError: string | null;
   permalink: string | null;
+  /** Intercorp: la dirección del producto en cada tienda (Plaza Vea, Oechsle, Promart…). */
+  publicLinks?: { tienda: string; nombre: string; url: string }[] | null;
   sent: Record<string, any>;
   listo: boolean;
   motivo?: string;
