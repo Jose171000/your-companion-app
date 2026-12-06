@@ -19,6 +19,7 @@ const marketplaces: Marketplace[] = [
   { id: "woocommerce", name: "WooCommerce", logo: "/woocomerce.png" },
   { id: "falabella", name: "Falabella", logo: "/Falabella.png" },
   { id: "ripley", name: "Ripley", logo: "/Logo_Ripley_com.png" },
+  { id: "intercorp", name: "Intercorp", logo: "/intercorp.png" },
   { id: "juntoz", name: "Juntoz", logo: "/juntoz.png", imgClass: "scale-[1.8]" },
   { id: "yape", name: "Yape", logo: "/yape-logo-fondo-transparente.png" },
 ];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Product } from "@/lib/products-api";
+import { Product, productsApi } from "@/lib/products-api";
 import { syncApi, FalabellaPrepReport } from "@/lib/sync-api";
 import { FalabellaBrandField } from "./FalabellaBrandField";
 import { PrepareFalabellaDialog } from "./PrepareFalabellaDialog";
@@ -30,6 +30,7 @@ const PUBLISHABLE = [
   { id: "falabella",    name: "Falabella",    logo: "/Falabella.png" },
   { id: "woocommerce",  name: "WooCommerce",  logo: "/woocomerce.png" },
   { id: "ripley",       name: "Ripley",       logo: "/Logo_Ripley_com.png" },
+  { id: "intercorp",    name: "Intercorp",    logo: "/intercorp.png" },
 ];
 
 interface PublishProductDialogProps {
@@ -123,6 +124,28 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
   );
   // Ripley pide su propia categoría y sus datos: el producto tiene que estar preparado (ficha → Ripley → Preparar) antes de publicar.
   const ripleyPreparado = !!String((product?.marketplaceIds as Record<string, unknown> | null | undefined)?.ripley_category_id ?? "").trim();
+  // Intercorp: lo que se enviaría (categoría, UPC, marca, tiendas, atributos) y qué falta. Solo lee: no envía nada.
+  const intercorpElegido = selected.includes("intercorp") && !publicados.has("intercorp");
+  const intercorpVista = useQuery({
+    queryKey: ["intercorp-publish-preview", product?.id],
+    queryFn: async () => {
+      const res = await syncApi.intercorpPublishPreview(product!.id, cuentas.intercorp?.[0]);
+      if (res.error || !res.data) throw new Error(res.error ?? "No se pudo revisar el envío a Intercorp");
+      return res.data;
+    },
+    enabled: open && !!product && intercorpElegido && isConnected("intercorp"),
+    retry: false,
+  });
+  const prepararIntercorp = useMutation({
+    mutationFn: () => productsApi.prepareIntercorp(product!.id),
+    onSuccess: (res) => {
+      if (res.error || !res.data) { toast.error(res.error ?? "No se pudo preparar para Intercorp"); return; }
+      toast.success(res.data.categoriaId ? "Listo: la IA eligió la categoría y los datos para Intercorp." : "La IA no encontró una categoría de Intercorp para este producto.");
+      queryClient.invalidateQueries({ queryKey: ["intercorp-publish-preview", product?.id] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+    onError: () => toast.error("Error al conectar con el servidor"),
+  });
   // Ripley recibe un envío de catálogo y lo aprueba después: ya enviado, queda «pendiente de aprobación» y no se vuelve a enviar (crearía un duplicado).
   const ripleyEnviadoLocal = !!(product?.aiAttributes as Record<string, unknown> | null | undefined)?.ripley_envio;
   // Lo que se enviaría (categoría, avisos y errores) o, si ya se envió, en qué quedó. Solo lee: no envía nada a Ripley.
@@ -192,6 +215,13 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
           if (canal?.status === "error") errores.push(canal.message);
           continue;
         }
+        if (o.mp === "intercorp") {
+          // Intercorp no pasa por la cola: se crea directo (sube las fotos y crea el producto, que queda en revisión de Intercorp).
+          const res = await syncApi.intercorpPublish(product!.id, o.id);
+          if (res.error || !res.data) errores.push(res.error ?? "No se pudo enviar a Intercorp");
+          else toast.success(res.data.mensaje);
+          continue;
+        }
         const res = await syncApi.publish(product!.id, [o.mp], { [o.mp]: o.id });
         if (res.error) errores.push(res.error);
       }
@@ -255,6 +285,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
     porPublicar.every((mp) => isConnected(mp)) &&
     (!porPublicar.includes("falabella") || !!prep?.listo) &&
     (!porPublicar.includes("ripley") || ripleyPreparado) &&
+    (!porPublicar.includes("intercorp") || !!intercorpVista.data?.puedeEnviar) &&
     !(porPublicar.includes("mercadolibre") && meliOpciones && !meliElegida) &&
     !publishMutation.isPending;
 
@@ -434,6 +465,48 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                   {!ripleyVista.data.envioEncendido && <p className="text-xs text-amber-500">El envío a Ripley está apagado en el servidor.</p>}
                 </>
               )}
+            </div>
+          )}
+
+          {product && intercorpElegido && isConnected("intercorp") && (
+            <div className="rounded-xl border border-border p-3 space-y-2 min-w-0">
+              <p className="text-sm font-medium flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> Datos para Intercorp</p>
+              {intercorpVista.isLoading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Revisando lo que se enviaría…</p>}
+              {intercorpVista.isError && <p className="text-xs text-amber-500 break-words">{(intercorpVista.error as Error)?.message}</p>}
+              {intercorpVista.data && (() => {
+                const v = intercorpVista.data;
+                const r = v.resumen;
+                const sinCategoria = !r.categoria;
+                return (
+                  <>
+                    <p className="text-xs break-words"><span className="text-muted-foreground">Título:</span> {r.nombre || "—"}</p>
+                    <p className="text-xs break-words"><span className="text-muted-foreground">Categoría:</span> {r.categoria ?? "sin categoría"}</p>
+                    <p className="text-xs break-words">
+                      <span className="text-muted-foreground">UPC:</span> {r.upc}{r.upcSeGenera ? " (se genera y queda como su EAN)" : ""} ·{" "}
+                      <span className="text-muted-foreground">Marca:</span> {r.marca ?? "—"} · <span className="text-muted-foreground">Fotos:</span> {r.fotos}
+                    </p>
+                    {r.tiendas.length > 0 && <p className="text-xs break-words"><span className="text-muted-foreground">Se vende en:</span> {r.tiendas.join(", ")}</p>}
+                    {r.atributos.length > 0 && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-muted-foreground">Atributos ({r.atributos.length})</summary>
+                        <ul className="mt-1 space-y-0.5">
+                          {r.atributos.map((a) => <li key={a.nombre} className="break-words">{a.nombre}{a.obligatorio ? "*" : ""}: <span className="text-foreground">{a.valor}</span></li>)}
+                        </ul>
+                      </details>
+                    )}
+                    {v.errores.map((e) => <p key={e} className="text-xs text-red-400 break-words">• {e}</p>)}
+                    {v.avisos.map((e) => <p key={e} className="text-xs text-amber-500 break-words">• {e}</p>)}
+                    {(sinCategoria || v.errores.some((e) => /atributo|categor/i.test(e))) && (
+                      <Button size="sm" variant="outline" className="gap-1.5" disabled={prepararIntercorp.isPending} onClick={() => prepararIntercorp.mutate()}>
+                        {prepararIntercorp.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                        {sinCategoria ? "Preparar con IA (categoría y atributos)" : "Completar con IA"}
+                      </Button>
+                    )}
+                    {v.puedeEnviar && <p className="text-xs text-green-500">Listo para enviar. Intercorp lo revisa y lo aprueba antes de mostrarlo en sus tiendas.</p>}
+                    {!v.envioEncendido && <p className="text-xs text-amber-500">El envío a Intercorp está apagado en el servidor: por ahora solo se puede revisar.</p>}
+                  </>
+                );
+              })()}
             </div>
           )}
 

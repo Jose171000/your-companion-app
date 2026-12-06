@@ -341,6 +341,10 @@ export const productsApi = {
     }),
 
   /** La IA prepara el producto para Ripley (categoría verificada, contenido y atributos). `guardar: false` es solo vista previa. */
+  /** Intercorp: la IA elige su categoría, título, marca y atributos y los guarda en el producto. No envía nada a Intercorp. */
+  prepareIntercorp: (id: string) =>
+    apiRequest<{ guardado: boolean; categoriaId: string | null; contenido: Record<string, string>; atributos: Record<string, string>; faltantes: { name: string; description: string }[] }>(`/products/${id}/prepare-intercorp`, { method: 'POST' }),
+
   prepareRipley: (id: string, guardar = false, alGrupo = false) =>
     apiRequest<RipleyPreview>(`/products/${id}/prepare-ripley`, {
       method: 'POST',

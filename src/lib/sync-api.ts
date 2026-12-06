@@ -210,6 +210,28 @@ export interface IntercorpRelacion {
   sku?: string | null;
 }
 
+/** Intercorp: lo que se enviaría al crear el producto (solo lectura) y qué falta. */
+export interface IntercorpPublishPreview {
+  puedeEnviar: boolean;
+  envioEncendido: boolean;
+  errores: string[];
+  avisos: string[];
+  yaEnIntercorp: boolean;
+  resumen: {
+    nombre: string;
+    upc: string | null;
+    upcSeGenera: boolean;
+    precio: number | null;
+    precioOferta: number | null;
+    stock: number;
+    categoria: string | null;
+    marca: string | null;
+    tiendas: string[];
+    fotos: number;
+    atributos: { nombre: string; valor: string; obligatorio: boolean }[];
+  };
+}
+
 export interface ManualSaleProduct {
   sku: string;
   name: string;
@@ -824,6 +846,16 @@ export const syncApi = {
     }),
 
   /** Vista previa de lo que se enviaría a Ripley (valida y arma el archivo). NO envía nada. */
+  intercorpPublishPreview: (productId: string, connectionId?: string) =>
+    apiRequest<IntercorpPublishPreview>(`/sync/intercorp/products/${productId}/publish-preview${connectionId ? `?connectionId=${connectionId}` : ''}`, { method: 'GET' }),
+
+  /** CREA el producto en Intercorp (queda en revisión de Intercorp). El servidor además pide su interruptor encendido. */
+  intercorpPublish: (productId: string, connectionId?: string) =>
+    apiRequest<{ enviado: boolean; upc: string; externalId: string | null; fotos: number; mensaje: string }>(`/sync/intercorp/products/${productId}/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ confirmar: true, ...(connectionId ? { connectionId } : {}) }),
+    }),
+
   ripleyPublishPreview: (productId: string, alGrupo = false) =>
     apiRequest<RipleyPublishPreview>(`/sync/ripley/products/${productId}/publish-preview`, { method: 'POST', body: JSON.stringify({ alGrupo }) }),
 
