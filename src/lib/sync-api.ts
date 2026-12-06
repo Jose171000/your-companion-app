@@ -25,6 +25,8 @@ export interface ListingInfo {
   accountLabel?: string | null;
   externalId: string;
   permalink?: string;
+  /** Intercorp: la misma publicación en varias tiendas (Plaza Vea, Oechsle, Promart), con la dirección de cada una. */
+  publicLinks?: { tienda: string; nombre: string; url: string }[] | null;
   syncStatus: 'pending' | 'published' | 'paused' | 'error' | 'removed';
   /** Pausada por el usuario desde Synkro (en Falabella el canal la sigue mostrando activa, con stock 0) */
   pausedByUser?: boolean;

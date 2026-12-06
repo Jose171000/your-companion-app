@@ -346,7 +346,31 @@ function ChannelChip({ cell, className, canEdit, canResend, onAction }: { cell: 
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="font-semibold min-w-0 max-w-full flex items-baseline gap-1">
-          {l.permalink ? (
+          {(l.publicLinks?.length ?? 0) > 1 ? (
+            // Una publicación que se ve en varias tiendas (Intercorp): se elige en cuál abrirla.
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 shrink-0 hover:underline"
+                  title={`Ver la publicación en las tiendas de ${channelName(l.marketplace)}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {channelName(l.marketplace)}
+                  <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
+                {l.publicLinks!.map((p) => (
+                  <DropdownMenuItem key={p.tienda} asChild>
+                    <a href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 cursor-pointer">
+                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" /> Ver en {p.nombre}
+                    </a>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : l.permalink ? (
             // Enlace directo a la publicación en el canal.
             <a
               href={l.permalink}
