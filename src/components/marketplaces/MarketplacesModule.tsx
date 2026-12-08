@@ -251,14 +251,15 @@ export function MarketplacesModule() {
             </TabsTrigger>
           )}
         </TabsList>
-        {user?.role === "admin" && storeId && (
+        {storeId && (user?.role === "admin" || (puedeConectar && falabellaAccounts.length > 0)) && (
           <div className="flex flex-wrap gap-2">
+            {/* Las categorías bloqueadas son de esta tienda: las ve y gestiona quien puede conectar sus canales. */}
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setBloqueadasOpen(true)}>
               <Ban className="w-3.5 h-3.5" /> Categorías bloqueadas
             </Button>
-            <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setRetiroOpen(true)}>
+            {user?.role === "admin" && <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setRetiroOpen(true)}>
               <PowerOff className="w-3.5 h-3.5" /> Retirar en masa
-            </Button>
+            </Button>}
           </div>
         )}
         </div>
@@ -416,7 +417,7 @@ export function MarketplacesModule() {
       </AlertDialog>
 
       {user?.role === "admin" && storeId && <RetiroMasivoDialog storeId={storeId} open={retiroOpen} onOpenChange={setRetiroOpen} />}
-      {user?.role === "admin" && storeId && <CategoriasBloqueadasDialog storeId={storeId} storeName={activeStore?.name ?? ""} open={bloqueadasOpen} onOpenChange={setBloqueadasOpen} />}
+      {storeId && (user?.role === "admin" || puedeConectar) && <CategoriasBloqueadasDialog storeId={storeId} storeName={activeStore?.name ?? ""} open={bloqueadasOpen} onOpenChange={setBloqueadasOpen} />}
       <ConnectYavendioDialog open={yavendioOpen} onOpenChange={setYavendioOpen} />
       <ConnectFalabellaDialog open={falabellaOpen} onOpenChange={setFalabellaOpen} />
       <ConnectWooCommerceDialog open={wooOpen} onOpenChange={setWooOpen} />

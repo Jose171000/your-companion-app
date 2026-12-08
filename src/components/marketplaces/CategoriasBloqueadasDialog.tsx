@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-/** Las categorías de Falabella que la tienda no puede usar: verlas, bloquear una a mano y volver a habilitarlas. Solo superadmin. */
+/** Las categorías de Falabella que la tienda no puede usar: verlas, bloquear una a mano y volver a habilitarlas. Solo de la tienda activa. */
 export function CategoriasBloqueadasDialog({ storeId, storeName, open, onOpenChange }: { storeId: string; storeName: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const queryClient = useQueryClient();
   const [texto, setTexto] = useState("");
