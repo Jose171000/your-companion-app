@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { authApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,16 +22,30 @@ export default function ResetPassword() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [enlace, setEnlace] = useState<"comprobando" | "sirve" | "no_sirve">("comprobando");
 
   const { resetPassword } = useAuth();
   const navigate = useNavigate();
 
-  // ── Enlace sin token ────────────────────────────────────────────────────────
-  if (!token) {
+  // El enlace se revisa al abrirlo. Si la revisión no responde se muestra el formulario: al guardar se valida igual.
+  useEffect(() => {
+    if (!token) return;
+    let vigente = true;
+    setEnlace("comprobando");
+    authApi.checkResetToken(token).then(({ data }) => {
+      if (vigente) setEnlace(data?.valid === false ? "no_sirve" : "sirve");
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [token]);
+
+  // ── Enlace sin token, usado, vencido o reemplazado ──────────────────────────
+  if (!done && (!token || enlace === "no_sirve")) {
     return (
       <AuthShell
-        title="Enlace no válido"
-        subtitle="Este enlace está incompleto o ya se usó. Pide uno nuevo para continuar."
+        title="Este enlace ya no sirve"
+        subtitle="Se usó, venció, se reemplazó por otro o está incompleto. Pide uno nuevo para continuar."
       >
         <div className="space-y-4">
           <Button className={authButtonClass} onClick={() => navigate("/forgot-password")}>
@@ -67,6 +82,16 @@ export default function ResetPassword() {
     );
   }
 
+  if (!done && enlace === "comprobando") {
+    return (
+      <AuthShell title="Revisando tu enlace" subtitle="Un momento, por favor.">
+        <div className="flex justify-center py-6">
+          <Loader2 className="w-8 h-8 animate-spin text-[#FCCB34]" />
+        </div>
+      </AuthShell>
+    );
+  }
+
   const tooShort = password.length > 0 && password.length < MIN_LENGTH;
   const mismatch = confirm.length > 0 && password !== confirm;
   const canSubmit = password.length >= MIN_LENGTH && password === confirm && !isLoading;
@@ -82,6 +107,9 @@ export default function ResetPassword() {
       setDone(true);
       toast.success("Contraseña actualizada");
     } else {
+      // Pudo usarse o vencer con la pantalla abierta
+      const { data } = await authApi.checkResetToken(token);
+      if (data?.valid === false) setEnlace("no_sirve");
       setError(
         result.error ||
           "No pudimos actualizar tu contraseña. El enlace pudo haber vencido — pide uno nuevo."

@@ -357,6 +357,13 @@ export const authApi = {
       body: JSON.stringify(credentials),
     }),
 
+  /** Si el enlace de recuperación todavía sirve; no lo gasta. */
+  checkResetToken: (token: string) =>
+    apiRequest<{ valid: boolean }>('/auth/reset-password/check', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+
   getProfile: () =>
     apiRequest<User>('/auth/profile', {
       method: 'GET',
