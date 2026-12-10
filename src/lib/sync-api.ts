@@ -211,6 +211,9 @@ export interface IntercorpRelacion {
 }
 
 /** Intercorp: lo que se enviaría al crear el producto (solo lectura) y qué falta. */
+/** De dónde salió el código de barras de un producto. */
+export type OrigenUpc = "usuario" | "foto" | "texto" | "importado" | "generado" | "guardado";
+
 export interface IntercorpPublishPreview {
   puedeEnviar: boolean;
   envioEncendido: boolean;
@@ -221,6 +224,8 @@ export interface IntercorpPublishPreview {
     nombre: string;
     upc: string | null;
     upcSeGenera: boolean;
+    upcOrigen: OrigenUpc | null;
+    upcUsadoPor: { id: string; nombre: string; sku: string } | null;
     precio: number | null;
     precioOferta: number | null;
     stock: number;
@@ -850,6 +855,10 @@ export const syncApi = {
   /** Vista previa de lo que se enviaría a Ripley (valida y arma el archivo). NO envía nada. */
   intercorpPublishPreview: (productId: string, connectionId?: string) =>
     apiRequest<IntercorpPublishPreview>(`/sync/intercorp/products/${productId}/publish-preview${connectionId ? `?connectionId=${connectionId}` : ''}`, { method: 'GET' }),
+
+  /** Escribe (o borra, con null) el código de barras del producto. No escribe en Intercorp. */
+  intercorpGuardarUpc: (productId: string, upc: string | null) =>
+    apiRequest<{ upc: string | null }>(`/sync/intercorp/products/${productId}/upc`, { method: 'PUT', body: JSON.stringify({ upc }) }),
 
   /** CREA el producto en Intercorp (queda en revisión de Intercorp). El servidor además pide su interruptor encendido. */
   intercorpPublish: (productId: string, connectionId?: string) =>

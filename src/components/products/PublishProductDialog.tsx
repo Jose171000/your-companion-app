@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AlertCircle, Check, ExternalLink, Loader2, Rocket, Sparkles } from "lucide-react";
 import { VolverALaFicha } from "./VolverALaFicha";
+import { CodigoDeBarrasIntercorp } from "./CodigoDeBarrasIntercorp";
 import { toast } from "sonner";
 
 // Canales donde Synkro publica por sí mismo. WooCommerce lo crea oculto y lo publica al terminar de cargar variaciones y fotos.
@@ -482,9 +483,15 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                     <p className="text-xs break-words"><span className="text-muted-foreground">Título:</span> {r.nombre || "—"}</p>
                     <p className="text-xs break-words"><span className="text-muted-foreground">Categoría:</span> {r.categoria ?? "sin categoría"}</p>
                     <p className="text-xs break-words">
-                      <span className="text-muted-foreground">UPC:</span> {r.upc}{r.upcSeGenera ? " (se genera y queda como su EAN)" : ""} ·{" "}
                       <span className="text-muted-foreground">Marca:</span> {r.marca ?? "—"} · <span className="text-muted-foreground">Fotos:</span> {r.fotos}
                     </p>
+                    <CodigoDeBarrasIntercorp
+                      productId={product.id}
+                      upc={r.upc}
+                      origen={r.upcOrigen ?? null}
+                      usadoPor={r.upcUsadoPor ?? null}
+                      onGuardado={() => intercorpVista.refetch()}
+                    />
                     {r.tiendas.length > 0 && <p className="text-xs break-words"><span className="text-muted-foreground">Se vende en:</span> {r.tiendas.join(", ")}</p>}
                     {r.atributos.length > 0 && (
                       <details className="text-xs">
@@ -494,7 +501,8 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                         </ul>
                       </details>
                     )}
-                    {v.errores.map((e) => <p key={e} className="text-xs text-red-400 break-words">• {e}</p>)}
+                    {/* El código repetido ya se avisa junto al campo. */}
+                    {v.errores.filter((e) => !(r.upcUsadoPor && e.startsWith("El código de barras"))).map((e) => <p key={e} className="text-xs text-red-400 break-words">• {e}</p>)}
                     {v.avisos.map((e) => <p key={e} className="text-xs text-amber-500 break-words">• {e}</p>)}
                     {(sinCategoria || v.errores.some((e) => /atributo|categor/i.test(e))) && (
                       <Button size="sm" variant="outline" className="gap-1.5" disabled={prepararIntercorp.isPending} onClick={() => prepararIntercorp.mutate()}>
