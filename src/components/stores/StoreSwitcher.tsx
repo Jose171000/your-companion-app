@@ -39,15 +39,18 @@ export function StoreSwitcher() {
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuLabel className="text-xs text-muted-foreground">Tus tiendas</DropdownMenuLabel>
 
-          {stores.map((s) => (
-            <DropdownMenuItem key={s.id} className="gap-2 justify-between" onSelect={() => setActiveStore(s.id)}>
-              <span className="flex items-center gap-2 min-w-0">
-                <Check className={`w-3.5 h-3.5 shrink-0 ${s.id === activeStore?.id ? "opacity-100" : "opacity-0"}`} />
-                <span className="truncate">{s.name}</span>
-              </span>
-              <span className="text-[10px] text-muted-foreground shrink-0">{s.roleName ?? ROLE_LABELS[s.role]}</span>
-            </DropdownMenuItem>
-          ))}
+          {/* Con muchas tiendas la lista se desplaza sola; las acciones de abajo quedan siempre a la vista */}
+          <div className="max-h-[min(45vh,22rem)] overflow-y-auto overscroll-contain">
+            {stores.map((s) => (
+              <DropdownMenuItem key={s.id} className="gap-2 justify-between" onSelect={() => setActiveStore(s.id)}>
+                <span className="flex items-center gap-2 min-w-0">
+                  <Check className={`w-3.5 h-3.5 shrink-0 ${s.id === activeStore?.id ? "opacity-100" : "opacity-0"}`} />
+                  <span className="truncate">{s.name}</span>
+                </span>
+                <span className="text-[10px] text-muted-foreground shrink-0">{s.roleName ?? ROLE_LABELS[s.role]}</span>
+              </DropdownMenuItem>
+            ))}
+          </div>
 
           <DropdownMenuSeparator />
           {activeStore && (
