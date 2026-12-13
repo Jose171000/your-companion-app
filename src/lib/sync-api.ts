@@ -284,7 +284,7 @@ export interface SalesQuery {
   offset?: number;
 }
 
-export type ChangeRequestStatus = 'pending' | 'approved' | 'rejected' | 'sent' | 'error' | 'skipped';
+export type ChangeRequestStatus = 'pending' | 'approved' | 'sending' | 'rejected' | 'sent' | 'error' | 'skipped';
 
 export interface ChangeRequest {
   id: string;
@@ -298,6 +298,10 @@ export interface ChangeRequest {
   resultMessage: string | null;
   createdAt: string;
   resolvedAt: string | null;
+  /** Salió sin pasar por aprobación (modo revisión apagado) */
+  sinRevision?: boolean;
+  /** Quién hizo el cambio (solo viene en el historial) */
+  requestedBy?: { id: string; name?: string | null; lastName?: string | null } | null;
   /** `group`: si el producto es una variante, su grupo (para mostrar «20 variantes» en vez de 20 filas) */
   product: { id: string; name: string; sku: string; group?: { id: string; name: string } | null };
 }
