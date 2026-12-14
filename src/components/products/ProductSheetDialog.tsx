@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 import { GroupPriceForm } from "@/components/marketplaces/GroupPriceForm";
 import { GroupStockForm } from "@/components/marketplaces/GroupStockForm";
+import { StockDelProducto } from "@/components/products/StockDelProducto";
 import { CanalDeDescuento, DescuentoDelProducto } from "@/components/marketplaces/DescuentoDelProducto";
 
 const NOMBRE_CANAL: Record<string, string> = { falabella: "Falabella", mercadolibre: "Mercado Libre", woocommerce: "WooCommerce", shopify: "Shopify", ripley: "Ripley", intercorp: "Intercorp" };
@@ -735,6 +736,7 @@ function FichaDeProducto({
             {/* ── Precios por canal ── */}
             {(hoja.prices.length > 0 || (hoja.sync ?? []).length > 0) && !modoGrupo && (
               <TabsContent value="precios" className="pt-4 space-y-4">
+                {product && <StockDelProducto productId={product.id} stock={hoja.product.stock ?? 0} reviewMode={modoRevision} bloqueado={!!cambios} onDone={refrescar} />}
                 <DescuentoDeLaFicha hoja={hoja} onDone={refrescar} />
                 <SincronizarCanales filas={hoja.sync ?? []} onHecho={refrescar} />
                 {hoja.prices.length > 0 && <p className="text-xs text-muted-foreground">
