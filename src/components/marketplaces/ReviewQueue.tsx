@@ -350,6 +350,9 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
       const TANDA = 100;
       let aprobadas = 0;
       const omitidas: { id: string; motivo: string }[] = [];
+      // Los precios van primero y los descuentos al final, también entre tandas: un descuento no se aprueba antes que su precio.
+      const turno = new Map(requests.map((r) => [r.id, r.field === "price" ? 0 : r.field === "promo" ? 2 : 1]));
+      ids = [...ids].sort((a, b) => (turno.get(a) ?? 1) - (turno.get(b) ?? 1));
       for (let i = 0; i < ids.length; i += TANDA) {
         if (ids.length > TANDA) toast.loading(`Aprobando ${Math.min(i + TANDA, ids.length)} de ${ids.length}…`, { id: "aprobando-todas" });
         const res = await syncApi.approveManyChanges(ids.slice(i, i + TANDA));
