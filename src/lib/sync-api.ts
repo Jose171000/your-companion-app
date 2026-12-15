@@ -946,6 +946,17 @@ export const syncApi = {
     }),
 
   /** Envía ya el contenido actual a cada canal publicado. */
+  /** Las fotos del producto en el orden dado (la primera es la principal); con `send` salen a los canales donde está publicado. */
+  saveProductPhotos: (productId: string, fotos: { url: string; archivo?: File }[], enviar: boolean) => {
+    const form = new FormData();
+    let nuevas = 0;
+    const orden = fotos.map((f) => (f.archivo ? `nueva:${nuevas++}` : f.url));
+    fotos.forEach((f) => f.archivo && form.append('images', f.archivo));
+    form.append('order', JSON.stringify(orden));
+    form.append('send', String(enviar));
+    return apiRequestMultipart<{ images: string[]; enviadoA: string[]; avisos: string[] }>(`/sync/products/${productId}/photos`, form, 'PUT');
+  },
+
   syncProductSheetNow: (productId: string) =>
     apiRequest<{ results: { marketplace: string; ok: boolean; message: string }[] }>(`/sync/products/${productId}/sheet/sync`, { method: 'POST' }),
 

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { GroupPriceForm } from "@/components/marketplaces/GroupPriceForm";
 import { GroupStockForm } from "@/components/marketplaces/GroupStockForm";
 import { StockDelProducto } from "@/components/products/StockDelProducto";
+import { FotosDelProducto } from "@/components/products/FotosDelProducto";
 import { CanalDeDescuento, DescuentoDelProducto } from "@/components/marketplaces/DescuentoDelProducto";
 
 const NOMBRE_CANAL: Record<string, string> = { falabella: "Falabella", mercadolibre: "Mercado Libre", woocommerce: "WooCommerce", shopify: "Shopify", ripley: "Ripley", intercorp: "Intercorp" };
@@ -699,13 +700,22 @@ function FichaDeProducto({
                 </div>
               </div>
 
-              {hoja.product.images.length > 0 && (
+              {!modoGrupo && product && (
+                <FotosDelProducto
+                  productId={product.id}
+                  fotos={hoja.product.images}
+                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(c.marketplace)).map((c) => c.marketplace))]}
+                  bloqueado={!!cambios}
+                  onDone={refrescar}
+                />
+              )}
+              {modoGrupo && hoja.product.images.length > 0 && (
                 <div className="space-y-1">
-                  <Label className="text-xs">{modoGrupo ? "Fotos de la primera variante" : "Fotos"}</Label>
+                  <Label className="text-xs">Fotos de la primera variante</Label>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {hoja.product.images.map((u) => <img key={u} src={u} alt="" className="h-20 w-20 object-cover rounded-lg border border-border shrink-0" />)}
                   </div>
-                  {modoGrupo && <p className="text-[11px] text-muted-foreground">Aquí solo se muestran las fotos de la primera variante. Las de cada una se revisan y cambian eligiendo esa variante en el selector de arriba.</p>}
+                  <p className="text-[11px] text-muted-foreground">Cada variante tiene sus fotos: elígela en el selector de arriba para añadir, quitar o cambiar la principal.</p>
                 </div>
               )}
             </TabsContent>

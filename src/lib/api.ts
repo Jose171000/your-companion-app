@@ -142,7 +142,7 @@ async function apiRequest<T>(
 async function apiRequestMultipart<T>(
   endpoint: string,
   body: FormData,
-  method: 'POST' | 'PATCH' = 'POST',
+  method: 'POST' | 'PATCH' | 'PUT' = 'POST',
   /** Cabeceras propias, por ejemplo la tienda de una pantalla que no es la activa. */
   extraHeaders: Record<string, string> = {}
 ): Promise<ApiResponse<T>> {
@@ -154,7 +154,7 @@ async function apiRequestMultipart<T>(
       (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
     }
     // La carga masiva publica en los canales de la tienda activa, y los productos nuevos nacen en ella.
-    if (endpoint.startsWith('/bulk-upload/') || endpoint.startsWith('/products')) {
+    if (endpoint.startsWith('/bulk-upload/') || endpoint.startsWith('/products') || endpoint.startsWith('/sync/')) {
       try {
         const storeId = localStorage.getItem('active_store_id');
         if (storeId) (headers as Record<string, string>)['X-Store-Id'] = storeId;
