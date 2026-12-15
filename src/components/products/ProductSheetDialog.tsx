@@ -26,6 +26,7 @@ import { GroupPriceForm } from "@/components/marketplaces/GroupPriceForm";
 import { GroupStockForm } from "@/components/marketplaces/GroupStockForm";
 import { StockDelProducto } from "@/components/products/StockDelProducto";
 import { FotosDelProducto } from "@/components/products/FotosDelProducto";
+import { GuiaDeTallasDelGrupo } from "@/components/products/GuiaDeTallasDelGrupo";
 import { CanalDeDescuento, DescuentoDelProducto } from "@/components/marketplaces/DescuentoDelProducto";
 
 const NOMBRE_CANAL: Record<string, string> = { falabella: "Falabella", mercadolibre: "Mercado Libre", woocommerce: "WooCommerce", shopify: "Shopify", ripley: "Ripley", intercorp: "Intercorp" };
@@ -572,6 +573,19 @@ function FichaDeProducto({
     onError: () => toast.error("Error al conectar con el servidor"),
   });
 
+  // La pestaña de la guía de tallas solo aparece en un grupo de calzado (el servidor dice si aplica).
+  const guiaConsulta = useQuery({
+    queryKey: ["size-chart", grupoId],
+    queryFn: async () => {
+      const res = await productsApi.getSizeChart(grupoId!);
+      if (res.error || !res.data) throw new Error(res.error ?? "No se pudo cargar la guía de tallas");
+      return res.data;
+    },
+    enabled: open && modoGrupo && !!grupoId,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const guiaDeTallas = modoGrupo && !!grupoId && !!guiaConsulta.data?.aplica;
   const fal = hoja?.channels.find((c) => c.marketplace === "falabella");
   const meli = hoja?.channels.find((c) => c.marketplace === "mercadolibre");
   const ripley = hoja?.channels.find((c) => c.marketplace === "ripley");
@@ -627,6 +641,7 @@ function FichaDeProducto({
               <TabsTrigger value="canales">Canales</TabsTrigger>
               <TabsTrigger value="general">Contenido</TabsTrigger>
               {((((hoja.prices.length > 0) || ((hoja.sync ?? []).length > 0)) && !modoGrupo) || (modoGrupo && grupoId)) && <TabsTrigger value="precios">Precios y stock</TabsTrigger>}
+              {guiaDeTallas && <TabsTrigger value="tallas">Guía de tallas</TabsTrigger>}
               {fal && <TabsTrigger value="falabella">Falabella</TabsTrigger>}
               {meli && <TabsTrigger value="mercadolibre">Mercado Libre</TabsTrigger>}
               {ripley && <TabsTrigger value="ripley">Ripley</TabsTrigger>}
@@ -644,6 +659,13 @@ function FichaDeProducto({
             <TabsContent value="canales" className="pt-4">
               <CanalesDelProducto hoja={hoja} acciones={acciones} onVer={setPestana} modoGrupo={modoGrupo} variantes={variantes.length || 1} nombreGrupo={nombreDelGrupo} />
             </TabsContent>
+
+            {/* ── Guía de tallas (calzado) ── */}
+            {guiaDeTallas && grupoId && (
+              <TabsContent value="tallas" className="pt-4">
+                <GuiaDeTallasDelGrupo groupId={grupoId} />
+              </TabsContent>
+            )}
 
             {/* ── General ── */}
             <TabsContent value="general" className="pt-4 space-y-4">

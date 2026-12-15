@@ -252,7 +252,37 @@ export interface LoteDeRegeneracion {
   items: ItemDeRegeneracion[];
 }
 
+/** Guía de tallas de un grupo de calzado. La primera columna es la talla; el resto, sus medidas. */
+export interface GuiaDeTallas {
+  origen: 'foto' | 'estandar' | 'usuario';
+  genero: 'mujer' | 'hombre' | 'ninas' | 'ninos' | 'unisex' | null;
+  columnas: string[];
+  filas: string[][];
+  fotoUrl: string | null;
+  supuestos: string[];
+  actualizadaEn: string;
+}
+
+export interface VistaDeGuiaDeTallas {
+  aplica: boolean;
+  motivo?: string;
+  guia: GuiaDeTallas | null;
+  problemas: { faltan: string[]; repetidas: string[]; sinTalla: number } | null;
+  tallas: string[];
+}
+
 export const productsApi = {
+  getSizeChart: (groupId: string) => apiRequest<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart`, { method: 'GET' }),
+  generateSizeChart: (groupId: string, releer = false) =>
+    apiRequest<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart/generate`, { method: 'POST', body: JSON.stringify({ releer }) }),
+  sizeChartFromImage: (groupId: string, imagen: File) => {
+    const form = new FormData();
+    form.append('images', imagen);
+    return apiRequestMultipart<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart/from-image`, form);
+  },
+  saveSizeChart: (groupId: string, guia: GuiaDeTallas) =>
+    apiRequest<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart`, { method: 'PUT', body: JSON.stringify(guia) }),
+
   /** Regenerar con IA varios productos seleccionados (solo lo vacío); corre en segundo plano y devuelve el lote con cada producto «en cola» */
   regenerateMany: (dto: { productIds: string[]; tone?: string; sobrescribir?: boolean }) =>
     apiRequest<LoteDeRegeneracion>('/products/ai-batch', { method: 'POST', body: JSON.stringify(dto) }),
