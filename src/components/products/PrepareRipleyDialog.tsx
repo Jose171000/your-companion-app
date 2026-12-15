@@ -15,6 +15,7 @@ import { VolverALaFicha } from "./VolverALaFicha";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { RipleyBrandField } from "./RipleyBrandField";
 import { VariantCompatNotice } from "./VariantCompatNotice";
+import { AccountChooser, CuentasPorCanal, useCuentasPorCanal } from "@/components/marketplaces/AccountChooser";
 
 interface Props {
   product: Product | null;
@@ -203,6 +204,9 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
   const poner = (nombreCampo: string, v: string) => setValores((a) => ({ ...a, [nombreCampo]: v }));
 
   // ── Envío a Ripley: guardar → revisar (vista previa, no envía) → enviar (con confirmación) → seguir la importación ──
+  // Hasta 3 cuentas de Ripley: el envío va a la que se elija (con una sola no se pregunta).
+  const [cuentasElegidas, setCuentasElegidas] = useState<CuentasPorCanal>({});
+  const cuentaRipley = (useCuentasPorCanal(open).ripley ?? []).length > 1 ? cuentasElegidas.ripley?.[0] : undefined;
   const [vista, setVista] = useState<RipleyPublishPreview | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [envio, setEnvio] = useState<{ importId: string | number; productImportId: string | number | null; enviados: string[] } | null>(null);
@@ -211,7 +215,7 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
     mutationFn: async () => {
       const g = await guardarTodo();
       if (g.error) return { error: g.error } as { error: string; data?: undefined };
-      return syncApi.ripleyPublishPreview(product!.id, esGrupo);
+      return syncApi.ripleyPublishPreview(product!.id, esGrupo, cuentaRipley);
     },
     onSuccess: (res) => {
       if (res.error || !res.data) return toast.error(res.error ?? "No se pudo revisar el envío");
@@ -226,7 +230,7 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
   useEffect(() => { setConfirmaActualizar(false); }, [vista]);
 
   const enviar = useMutation({
-    mutationFn: () => syncApi.ripleyPublish(product!.id, { alGrupo: esGrupo, confirmar: true, confirmarActualizacion: confirmaActualizar }),
+    mutationFn: () => syncApi.ripleyPublish(product!.id, { alGrupo: esGrupo, confirmar: true, confirmarActualizacion: confirmaActualizar, connectionId: cuentaRipley }),
     onSuccess: (res) => {
       setConfirmando(false);
       if (res.error || !res.data) return toast.error(res.error ?? "Ripley no recibió el envío");
@@ -478,6 +482,7 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
           </AlertDialogContent>
         </AlertDialog>
 
+        <AccountChooser canales={["ripley"]} value={cuentasElegidas} onChange={(v) => { setCuentasElegidas({ ...v, ripley: v.ripley?.slice(-1) }); setVista(null); }} />
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={guardar.isPending}>Cancelar</Button>
           <Button onClick={() => guardar.mutate()} disabled={!listo || guardar.isPending}>

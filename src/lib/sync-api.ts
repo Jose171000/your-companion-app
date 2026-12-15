@@ -871,11 +871,11 @@ export const syncApi = {
       body: JSON.stringify({ confirmar: true, ...(connectionId ? { connectionId } : {}) }),
     }),
 
-  ripleyPublishPreview: (productId: string, alGrupo = false) =>
-    apiRequest<RipleyPublishPreview>(`/sync/ripley/products/${productId}/publish-preview`, { method: 'POST', body: JSON.stringify({ alGrupo }) }),
+  ripleyPublishPreview: (productId: string, alGrupo = false, connectionId?: string) =>
+    apiRequest<RipleyPublishPreview>(`/sync/ripley/products/${productId}/publish-preview`, { method: 'POST', body: JSON.stringify({ alGrupo, ...(connectionId ? { connectionId } : {}) }) }),
 
   /** ENVÍA el producto a Ripley (crea su ficha y su oferta). Exige confirmación expresa; el servidor además pide su interruptor encendido. */
-  ripleyPublish: (productId: string, body: { alGrupo?: boolean; confirmar: boolean; confirmarActualizacion?: boolean }) =>
+  ripleyPublish: (productId: string, body: { alGrupo?: boolean; confirmar: boolean; confirmarActualizacion?: boolean; connectionId?: string }) =>
     apiRequest<{ importId: string | number; productImportId: string | number | null; enviados: string[]; publicaComo: string }>(
       `/sync/ripley/products/${productId}/publish`,
       { method: 'POST', body: JSON.stringify(body) },
@@ -905,8 +905,8 @@ export const syncApi = {
     }),
 
   /** Deja el producto listo para Falabella: categoría, marca, medidas y datos obligatorios. */
-  autoPrepareFalabella: (productId: string) =>
-    apiRequest<FalabellaPrepReport>(`/ai/products/${productId}/prepare-falabella`, { method: 'POST', body: JSON.stringify({}) }),
+  autoPrepareFalabella: (productId: string, connectionId?: string) =>
+    apiRequest<FalabellaPrepReport>(`/ai/products/${productId}/prepare-falabella`, { method: 'POST', body: JSON.stringify(connectionId ? { connectionId } : {}) }),
 
   /** Valores sugeridos para todos los atributos de una categoría de Falabella (no guarda nada). */
   suggestFalabellaAttributes: (productId: string, categoryId: string) =>
@@ -971,8 +971,8 @@ export const syncApi = {
     }),
 
   /** Datos obligatorios que hay que pedirle a la persona para esa categoría. */
-  getFalabellaCategoryFields: (categoryId: string) =>
-    apiRequest<FalabellaField[]>(`/sync/falabella/categories/${categoryId}/fields`, { method: 'GET' }),
+  getFalabellaCategoryFields: (categoryId: string, productId?: string) =>
+    apiRequest<FalabellaField[]>(`/sync/falabella/categories/${categoryId}/fields${productId ? `?productId=${encodeURIComponent(productId)}` : ''}`, { method: 'GET' }),
 
   /** Guarda categoría, medidas y atributos de un producto para Falabella. */
   prepareFalabella: (productId: string, payload: FalabellaPreparation) =>

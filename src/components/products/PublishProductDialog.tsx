@@ -69,7 +69,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
   const [editarFalabella, setEditarFalabella] = useState(false);
   const [version, setVersion] = useState(0);
   const preparar = useMutation({
-    mutationFn: () => syncApi.autoPrepareFalabella(product!.id),
+    mutationFn: (connectionId: string | undefined) => syncApi.autoPrepareFalabella(product!.id, connectionId),
     onSuccess: (res) => {
       if (res.error || !res.data) {
         setPrepError(res.error ?? "No se pudo preparar el producto");
@@ -127,10 +127,12 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
   const ripleyPreparado = !!String((product?.marketplaceIds as Record<string, unknown> | null | undefined)?.ripley_category_id ?? "").trim();
   // Intercorp: lo que se enviaría (categoría, UPC, marca, tiendas, atributos) y qué falta. Solo lee: no envía nada.
   const intercorpElegido = selected.includes("intercorp") && !publicados.has("intercorp");
+  const intercorpActivas = cuentasDelCanal.intercorp ?? [];
+  const cuentaIntercorp = intercorpActivas.length > 1 ? cuentas.intercorp?.[0] : intercorpActivas[0]?.id;
   const intercorpVista = useQuery({
-    queryKey: ["intercorp-publish-preview", product?.id],
+    queryKey: ["intercorp-publish-preview", product?.id, cuentaIntercorp],
     queryFn: async () => {
-      const res = await syncApi.intercorpPublishPreview(product!.id, cuentas.intercorp?.[0]);
+      const res = await syncApi.intercorpPublishPreview(product!.id, cuentaIntercorp);
       if (res.error || !res.data) throw new Error(res.error ?? "No se pudo revisar el envío a Intercorp");
       return res.data;
     },
@@ -148,12 +150,20 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
     onError: () => toast.error("Error al conectar con el servidor"),
   });
   // Ripley recibe un envío de catálogo y lo aprueba después: ya enviado, queda «pendiente de aprobación» y no se vuelve a enviar (crearía un duplicado).
-  const ripleyEnviadoLocal = !!(product?.aiAttributes as Record<string, unknown> | null | undefined)?.ripley_envio;
+  // Cada cuenta de Ripley (hasta 3) lleva su propio envío: haber enviado a una no impide enviar a otra.
+  const enviosRipley = (product?.aiAttributes ?? {}) as { ripley_envio?: { connectionId?: string }; ripley_envios?: Record<string, unknown> };
+  const enviadoARipley = (cuentaId?: string) => !!(cuentaId
+    ? enviosRipley.ripley_envios?.[cuentaId] || (enviosRipley.ripley_envio && (!enviosRipley.ripley_envio.connectionId || enviosRipley.ripley_envio.connectionId === cuentaId))
+    : enviosRipley.ripley_envio);
+  const ripleyActivas = cuentasDelCanal.ripley ?? [];
+  // La cuenta de Ripley que se está mirando: la única que hay o la primera marcada.
+  const cuentaRipley = ripleyActivas.length > 1 ? cuentas.ripley?.[0] : ripleyActivas[0]?.id;
+  const ripleyEnviadoLocal = enviadoARipley(cuentaRipley);
   // Lo que se enviaría (categoría, avisos y errores) o, si ya se envió, en qué quedó. Solo lee: no envía nada a Ripley.
   const ripleyVista = useQuery({
-    queryKey: ["ripley-publish-preview-dialogo", product?.id, !!product?.alGrupo],
+    queryKey: ["ripley-publish-preview-dialogo", product?.id, !!product?.alGrupo, cuentaRipley],
     queryFn: async () => {
-      const res = await syncApi.ripleyPublishPreview(product!.id, !!product?.alGrupo);
+      const res = await syncApi.ripleyPublishPreview(product!.id, !!product?.alGrupo, cuentaRipley);
       if (res.error || !res.data) throw new Error(res.error ?? "No se pudo revisar el envío a Ripley");
       return res.data;
     },
@@ -162,15 +172,18 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
     retry: false,
   });
   const ripleyYaEnviado = ripleyEnviadoLocal || !!ripleyVista.data?.bloqueo;
-  const ripleyElegido = selected.includes("ripley") && !publicados.has("ripley") && !ripleyYaEnviado;
+  // Con varias cuentas el bloqueo es por cuenta (más abajo); el canal entero solo se da por enviado cuando hay una sola.
+  const ripleyBloqueado = ripleyYaEnviado && ripleyActivas.length <= 1;
+  const ripleyElegido = selected.includes("ripley") && !publicados.has("ripley") && !ripleyBloqueado;
 
   // Qué se va a enviar: cada canal marcado, en las cuentas elegidas (o en la única que hay) que todavía no lo tienen.
   const objetivos = selected
-    .filter((mp) => !publicados.has(mp) && !(mp === "ripley" && ripleyYaEnviado))
+    .filter((mp) => !publicados.has(mp))
     .flatMap((mp) => {
       const activas = cuentasDelCanal[mp] ?? [];
       const ids = activas.length > 1 ? (cuentas[mp] ?? []) : activas.map((c) => c.id);
-      return ids.filter((id) => !estaEn(mp, id, "published")).map((id) => ({ mp, id }));
+      // Ripley: una cuenta a la que ya se envió (pendiente de aprobación) no recibe otro envío; las demás sí.
+      return ids.filter((id) => !estaEn(mp, id, "published") && !(mp === "ripley" && (enviadoARipley(id) || (id === cuentaRipley && !!ripleyVista.data?.bloqueo)))).map((id) => ({ mp, id }));
     });
   const porPublicar = [...new Set(objetivos.map((o) => o.mp))];
   // Una cuenta que todavía procesa el envío anterior no recibe otro: se espera a que termine.
@@ -178,16 +191,16 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
 
   // Al publicarse un canal sale de la selección.
   useEffect(() => {
-    const fuera = (id: string) => publicados.has(id) || (id === "ripley" && ripleyYaEnviado);
+    const fuera = (id: string) => publicados.has(id) || (id === "ripley" && ripleyBloqueado);
     setSelected((prev) => (prev.some(fuera) ? prev.filter((id) => !fuera(id)) : prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings, ripleyYaEnviado]);
+  }, [listings, ripleyBloqueado]);
 
   // Al abrir (o cargar las conexiones) se marca el primer canal conectado que aún no está publicado.
   useEffect(() => {
     setSelected((prev) => {
       const validos = prev.filter((id) => visibles.some((v) => v.id === id));
-      return validos.length ? validos : visibles.filter((v) => !publicados.has(v.id) && !(v.id === "ripley" && ripleyYaEnviado)).slice(0, 1).map((v) => v.id);
+      return validos.length ? validos : visibles.filter((v) => !publicados.has(v.id) && !(v.id === "ripley" && ripleyBloqueado)).slice(0, 1).map((v) => v.id);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id, connections.length]);
@@ -271,13 +284,15 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
 
 
   const falabellaElegido = selected.includes("falabella");
-  const falabellaPublicado = listings.find((l) => l.marketplace === "falabella")?.syncStatus === "published";
+  // Publicado en alguna cuenta: se puede actualizar su ficha. Y aparte, ¿queda alguna cuenta elegida donde todavía no está?
+  const falabellaPublicado = listings.some((l) => l.marketplace === "falabella" && l.syncStatus === "published");
+  const cuentaFalabellaPorPublicar = statusResult ? objetivos.find((o) => o.mp === "falabella")?.id : undefined;
 
   // Al elegir Falabella se prepara el producto (y se vuelve a revisar si se editó algo).
   useEffect(() => {
-    if (open && falabellaElegido && !falabellaPublicado && isConnected("falabella") && product) preparar.mutate();
+    if (open && falabellaElegido && cuentaFalabellaPorPublicar && product) preparar.mutate(cuentaFalabellaPorPublicar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, falabellaElegido, falabellaPublicado, product?.id, version, connections.length]);
+  }, [open, falabellaElegido, cuentaFalabellaPorPublicar, product?.id, version]);
 
   const canPublish =
     objetivos.length > 0 &&
@@ -309,7 +324,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
             const connected = isConnected(mp.id);
             const isSelected = selected.includes(mp.id);
             const isPublished = publicados.has(mp.id);
-            const isEnviado = mp.id === "ripley" && ripleyYaEnviado && !isPublished;
+            const isEnviado = mp.id === "ripley" && ripleyBloqueado && !isPublished;
 
             return (
               <div
@@ -373,7 +388,13 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                     ) : mp.id === "ripley" ? (
                       <p className="text-xs text-muted-foreground break-words">Listo para enviar. Ripley lo revisa y lo aprueba antes de mostrarlo.</p>
                     ) : (
-                      <p className="text-xs text-muted-foreground">Listo para publicar</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(() => {
+                          const cuentasDelMp = cuentasDelCanal[mp.id] ?? [];
+                          const hechas = cuentasDelMp.filter((c) => estaEn(mp.id, c.id, "published")).length;
+                          return hechas > 0 && cuentasDelMp.length > 1 ? `Publicado en ${hechas} de ${cuentasDelMp.length} cuentas: marca las que faltan.` : "Listo para publicar";
+                        })()}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -518,7 +539,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
             </div>
           )}
 
-          {product && falabellaElegido && !falabellaPublicado && isConnected("falabella") && (
+          {product && falabellaElegido && cuentaFalabellaPorPublicar && (
             <div className="rounded-xl border border-border p-3 space-y-3 min-w-0">
               <p className="text-sm font-medium flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-primary" /> Datos para Falabella

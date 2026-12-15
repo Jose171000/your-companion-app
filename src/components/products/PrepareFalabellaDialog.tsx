@@ -137,8 +137,8 @@ export function PrepareFalabellaDialog({ product, open, onClose, desdeFicha }: P
   });
 
   const { data: camposResult, isFetching: cargandoCampos } = useQuery({
-    queryKey: ["falabella-fields", categoria?.id],
-    queryFn: () => syncApi.getFalabellaCategoryFields(categoria!.id),
+    queryKey: ["falabella-fields", categoria?.id, product?.id],
+    queryFn: () => syncApi.getFalabellaCategoryFields(categoria!.id, product?.id),
     enabled: open && !!categoria?.id,
     staleTime: 10 * 60_000,
   });

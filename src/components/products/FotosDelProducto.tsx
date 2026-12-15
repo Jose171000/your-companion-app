@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { DragEvent, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, ImagePlus, Star, X } from "lucide-react";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useStores } from "@/contexts/StoreContext";
 import { syncApi } from "@/lib/sync-api";
+import { cn } from "@/lib/utils";
 import { ACEPTAR_FOTOS, TEXTO_FORMATO_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 
 const MAXIMO = 10;
@@ -44,6 +45,10 @@ export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone 
     setLista((l) => [...l, ...validas.map((archivo) => ({ url: URL.createObjectURL(archivo), archivo }))].slice(0, MAXIMO));
   };
 
+  // Arrastrar fotos desde el ordenador hasta esta sección.
+  const [encima, setEncima] = useState(false);
+  const traeArchivos = (e: DragEvent) => puede && Array.from(e.dataTransfer.types).includes("Files");
+
   const mover = (i: number, a: number) => setLista((l) => {
     const copia = [...l];
     const [foto] = copia.splice(i, 1);
@@ -68,7 +73,12 @@ export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone 
   });
 
   return (
-    <div className="space-y-2">
+    <div
+      className={cn("space-y-2 rounded-lg", encima && "outline-dashed outline-2 outline-offset-4 outline-primary bg-primary/5")}
+      onDragOver={(e) => { if (!traeArchivos(e)) return; e.preventDefault(); setEncima(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEncima(false); }}
+      onDrop={(e) => { if (!traeArchivos(e)) return; e.preventDefault(); setEncima(false); void anadir(Array.from(e.dataTransfer.files)); }}
+    >
       <Label className="text-xs">Fotos ({lista.length}/{MAXIMO})</Label>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {lista.map((f, i) => (
@@ -93,7 +103,7 @@ export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone 
         ))}
         {puede && lista.length < MAXIMO && (
           <button type="button" onClick={() => entrada.current?.click()} className="h-24 w-24 shrink-0 rounded-lg border border-dashed border-border flex flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground hover:bg-secondary">
-            <ImagePlus className="w-5 h-5" /> Añadir fotos
+            <ImagePlus className="w-5 h-5" /> {encima ? "Suelta aquí" : "Añadir o arrastrar"}
           </button>
         )}
         <input ref={entrada} type="file" accept={ACEPTAR_FOTOS} multiple className="hidden" onChange={(e) => { void anadir(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
