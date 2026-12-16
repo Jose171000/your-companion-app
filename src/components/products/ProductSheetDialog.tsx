@@ -574,6 +574,11 @@ function FichaDeProducto({
   });
 
   // La pestaña de la guía de tallas solo aparece en un grupo de calzado (el servidor dice si aplica).
+  const fotosGrupo = useQuery({
+    queryKey: ["group-photos", grupoId],
+    queryFn: () => syncApi.getGroupPhotos(grupoId!),
+    enabled: open && modoGrupo && !!grupoId,
+  });
   const guiaConsulta = useQuery({
     queryKey: ["size-chart", grupoId],
     queryFn: async () => {
@@ -731,14 +736,17 @@ function FichaDeProducto({
                   onDone={refrescar}
                 />
               )}
-              {modoGrupo && hoja.product.images.length > 0 && (
-                <div className="space-y-1">
-                  <Label className="text-xs">Fotos de la primera variante</Label>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {hoja.product.images.map((u) => <img key={u} src={u} alt="" className="h-20 w-20 object-cover rounded-lg border border-border shrink-0" />)}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">Cada variante tiene sus fotos: elígela en el selector de arriba para añadir, quitar o cambiar la principal.</p>
-                </div>
+              {modoGrupo && grupoId && fotosGrupo.data?.data && (
+                <FotosDelProducto
+                  productId={product?.id ?? grupoId}
+                  grupoId={grupoId}
+                  variantes={fotosGrupo.data.data.variantes}
+                  distintas={fotosGrupo.data.data.distintas}
+                  fotos={fotosGrupo.data.data.images}
+                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(c.marketplace)).map((c) => c.marketplace))]}
+                  bloqueado={!!cambios}
+                  onDone={() => { void fotosGrupo.refetch(); refrescar(); }}
+                />
               )}
             </TabsContent>
 

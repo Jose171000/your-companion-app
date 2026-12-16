@@ -957,6 +957,19 @@ export const syncApi = {
     return apiRequestMultipart<{ images: string[]; enviadoA: string[]; avisos: string[] }>(`/sync/products/${productId}/photos`, form, 'PUT');
   },
 
+  getGroupPhotos: (groupId: string) =>
+    apiRequest<{ images: string[]; distintas: boolean; variantes: number }>(`/sync/groups/${groupId}/photos`, { method: 'GET' }),
+
+  saveGroupPhotos: (groupId: string, fotos: { url: string; archivo?: File }[], enviar: boolean) => {
+    const form = new FormData();
+    let nuevas = 0;
+    const orden = fotos.map((f) => (f.archivo ? `nueva:${nuevas++}` : f.url));
+    fotos.forEach((f) => f.archivo && form.append('images', f.archivo));
+    form.append('order', JSON.stringify(orden));
+    form.append('send', String(enviar));
+    return apiRequestMultipart<{ images: string[]; enviadoA: string[]; avisos: string[]; variantes: number }>(`/sync/groups/${groupId}/photos`, form, 'PUT');
+  },
+
   syncProductSheetNow: (productId: string) =>
     apiRequest<{ results: { marketplace: string; ok: boolean; message: string }[] }>(`/sync/products/${productId}/sheet/sync`, { method: 'POST' }),
 

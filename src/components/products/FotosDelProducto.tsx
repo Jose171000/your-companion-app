@@ -18,8 +18,13 @@ type Foto = { url: string; archivo?: File };
  * Las fotos del producto en su ficha: añadir, quitar y ordenar (la primera es la principal). Se guardan en Synkro y solo salen a los
  * canales con «Guardar y enviar a los canales».
  */
-export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone }: {
+export function FotosDelProducto({ productId, grupoId, variantes = 1, distintas = false, fotos, canales, bloqueado, onDone }: {
   productId: string;
+  /** Con `grupoId` las fotos se aplican a todas las variantes del grupo */
+  grupoId?: string;
+  variantes?: number;
+  /** Las variantes del grupo no tienen todas las mismas fotos */
+  distintas?: boolean;
   fotos: string[];
   /** Canales donde está publicado y que reciben fotos */
   canales: string[];
@@ -57,14 +62,14 @@ export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone 
   });
 
   const guardar = useMutation({
-    mutationFn: (enviar: boolean) => syncApi.saveProductPhotos(productId, lista, enviar),
+    mutationFn: (enviar: boolean) => (grupoId ? syncApi.saveGroupPhotos(grupoId, lista, enviar) : syncApi.saveProductPhotos(productId, lista, enviar)),
     onSuccess: (res, enviar) => {
       if (res.error || !res.data) {
         toast.error(res.error ?? "No se pudieron guardar las fotos");
         return;
       }
       const { enviadoA, avisos } = res.data;
-      toast.success(!enviar ? "Fotos guardadas en Synkro." : enviadoA.length ? `Fotos guardadas. Se están enviando a ${enviadoA.join(", ")}; pueden tardar unos minutos en verse.` : "Fotos guardadas. No hay canales publicados que las reciban.");
+      toast.success(!enviar ? (grupoId ? `Fotos guardadas en las ${variantes} variantes.` : "Fotos guardadas en Synkro.") : enviadoA.length ? `Fotos guardadas. Se están enviando a ${enviadoA.join(", ")}; pueden tardar unos minutos en verse.` : "Fotos guardadas. No hay canales publicados que las reciban.");
       avisos.forEach((a) => toast.warning(a));
       setLista(res.data.images.map((url) => ({ url })));
       onDone();
@@ -79,7 +84,8 @@ export function FotosDelProducto({ productId, fotos, canales, bloqueado, onDone 
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEncima(false); }}
       onDrop={(e) => { if (!traeArchivos(e)) return; e.preventDefault(); setEncima(false); void anadir(Array.from(e.dataTransfer.files)); }}
     >
-      <Label className="text-xs">Fotos ({lista.length}/{MAXIMO})</Label>
+      <Label className="text-xs">{grupoId ? `Fotos de todas las variantes (${lista.length}/${MAXIMO})` : `Fotos (${lista.length}/${MAXIMO})`}</Label>
+      {grupoId && distintas && <p className="text-[11px] text-amber-600">Las variantes tienen fotos distintas: aquí ves las de la primera. Si guardas, las {variantes} variantes quedarán con esta misma lista y perderán las suyas.</p>}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {lista.map((f, i) => (
           <div key={f.url} className="shrink-0 space-y-1">
