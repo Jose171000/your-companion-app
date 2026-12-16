@@ -847,7 +847,7 @@ function FichaDeProducto({
                 <p className="text-xs text-muted-foreground">La descripción de texto se edita en la pestaña General. Aquí van los atributos que recibe Mercado Libre:</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(meli.sent.attributes as any[]).map((a) => (
-                    <CampoDeAtributo key={a.id} etiqueta={a.id} origen={a.origin} enviadoComo={a.sentAs} canal="Mercado Libre" propio={modoGrupo && esPropioDeVariante(a.id, ejes)} valor={borrador.atributosMeli[a.id] ?? ""} onChange={(v) => cambia("atributosMeli", { ...borrador.atributosMeli, [a.id]: v })} />
+                    <CampoDeAtributo key={a.id} etiqueta={a.id} origen={a.origin} enviadoComo={a.sentAs} canal="Mercado Libre" obligatorio={a.required ? true : undefined} descripcion={a.required ? a.description : undefined} opciones={a.required ? a.options : undefined} propio={modoGrupo && esPropioDeVariante(a.id, ejes)} valor={borrador.atributosMeli[a.id] ?? ""} onChange={(v) => cambia("atributosMeli", { ...borrador.atributosMeli, [a.id]: v })} />
                   ))}
                 </div>
               </TabsContent>
