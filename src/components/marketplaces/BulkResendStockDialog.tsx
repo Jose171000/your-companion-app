@@ -88,7 +88,7 @@ export function BulkResendStockDialog({ open, onOpenChange, candidatos, candidat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[720px] max-h-[88vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[720px] max-h-[88vh] overflow-y-auto overflow-x-hidden grid-cols-[minmax(0,1fr)]">
         <DialogHeader>
           <DialogTitle>Reenviar a los canales</DialogTitle>
           <DialogDescription>
@@ -114,8 +114,8 @@ export function BulkResendStockDialog({ open, onOpenChange, candidatos, candidat
             )}
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="flex gap-2">
+          <div className="space-y-3 min-w-0">
+            <div className="flex flex-wrap gap-2">
               {pestana("stock", "Stock", candidatos.length)}
               {pestana("price", "Precio (Ripley)", candidatosPrecio.length)}
             </div>
@@ -125,7 +125,7 @@ export function BulkResendStockDialog({ open, onOpenChange, candidatos, candidat
                 <Input className="pl-9" placeholder="Buscar por nombre o SKU…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
               </div>
               <select
-                className="h-10 rounded-md border border-border bg-background px-3 text-sm"
+                className="h-10 w-full sm:w-auto sm:max-w-[200px] rounded-md border border-border bg-background px-3 text-sm"
                 value={canal}
                 onChange={(e) => setCanal(e.target.value)}
                 aria-label="Canal"
