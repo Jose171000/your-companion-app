@@ -84,23 +84,23 @@ export function ProductRow({ product, overview, overviewLoading, variant, selecc
   const ov = overview?.[product.id];
   return (
     <tr className={cn("hover:bg-secondary/20 transition-colors group", variant && "bg-secondary/10")}>
-      <td className={cn("px-4 py-3", variant && "pl-12")}>
+      <td className={cn("px-3 py-3", variant && "pl-12")}>
         <div className="flex items-center gap-3">
           {variant && <span className="w-px self-stretch bg-border -ml-4 mr-1" aria-hidden />}
           {!variant && <Casilla product={product} seleccion={seleccion} />}
           <Thumb product={product} />
-          <span className="font-medium text-sm truncate max-w-[200px]">{variant ? etiquetaDeVariante(product) : product.name}</span>
+          <span className="font-medium text-sm truncate max-w-[160px]">{variant ? etiquetaDeVariante(product) : product.name}</span>
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <code className="text-xs font-mono bg-secondary/70 text-muted-foreground px-2 py-1 rounded">{product.sku}</code>
       </td>
-      <td className="px-4 py-3">{variant ? <span className="text-xs text-muted-foreground">Misma del grupo</span> : <CategoryCell overview={ov} loading={overviewLoading} />}</td>
-      <td className="px-4 py-3"><span className="text-sm font-semibold">{precio(product.price)}</span></td>
-      <td className="px-4 py-3"><StockBadge stock={product.stock} /></td>
-      <td className="px-4 py-3"><ChannelsCell overview={ov} intended={product.targetMarketplaces ?? []} loading={overviewLoading} /></td>
-      <td className="px-4 py-3"><CompletenessCell overview={ov} loading={overviewLoading} /></td>
-      <td className="px-4 py-3"><RowActions product={product} {...handlers} /></td>
+      <td className="px-3 py-3">{variant ? <span className="text-xs text-muted-foreground">Misma del grupo</span> : <CategoryCell overview={ov} loading={overviewLoading} />}</td>
+      <td className="px-3 py-3"><span className="text-sm font-semibold">{precio(product.price)}</span></td>
+      <td className="px-3 py-3"><StockBadge stock={product.stock} /></td>
+      <td className="px-3 py-3"><ChannelsCell overview={ov} intended={product.targetMarketplaces ?? []} loading={overviewLoading} /></td>
+      <td className="px-3 py-3"><CompletenessCell overview={ov} loading={overviewLoading} /></td>
+      <td className="px-3 py-3"><RowActions product={product} {...handlers} /></td>
     </tr>
   );
 }
@@ -129,7 +129,7 @@ export function GroupRows({ product, overview, overviewLoading, seleccion, ...ha
   return (
     <>
       <tr className="hover:bg-secondary/20 transition-colors group cursor-pointer" onClick={() => setAbierto((a) => !a)}>
-        <td className="px-4 py-3">
+        <td className="px-3 py-3">
           <div className="flex items-center gap-3">
             <Casilla product={{ ...product, alGrupo: true }} seleccion={seleccion} />
             <button type="button" className="text-muted-foreground hover:text-foreground" aria-label={abierto ? "Ocultar variantes" : "Ver variantes"} aria-expanded={abierto}>
@@ -137,18 +137,18 @@ export function GroupRows({ product, overview, overviewLoading, seleccion, ...ha
             </button>
             <Thumb product={product} />
             <div className="min-w-0">
-              <span className="font-medium text-sm truncate max-w-[200px] block">{grupo.name}</span>
+              <span className="font-medium text-sm truncate max-w-[160px] block">{grupo.name}</span>
               <Badge variant="secondary" className="text-[10px] py-0 px-1.5 mt-0.5">{resumen.variantCount} variantes{ejes ? ` · ${ejes}` : ""}</Badge>
             </div>
           </div>
         </td>
-        <td className="px-4 py-3"><code className="text-xs font-mono bg-secondary/70 text-muted-foreground px-2 py-1 rounded">{grupo.parentSku}</code></td>
-        <td className="px-4 py-3"><CategoryCell overview={overview?.[product.id]} loading={overviewLoading} /></td>
-        <td className="px-4 py-3"><span className="text-sm font-semibold whitespace-nowrap">{rango}</span></td>
-        <td className="px-4 py-3"><StockBadge stock={resumen.stockTotal} /></td>
-        <td className="px-4 py-3"><GroupChannelsCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
-        <td className="px-4 py-3"><GroupCompletenessCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
-        <td className="px-4 py-3">
+        <td className="px-3 py-3"><code className="text-xs font-mono bg-secondary/70 text-muted-foreground px-2 py-1 rounded">{grupo.parentSku}</code></td>
+        <td className="px-3 py-3"><CategoryCell overview={overview?.[product.id]} loading={overviewLoading} /></td>
+        <td className="px-3 py-3"><span className="text-sm font-semibold whitespace-nowrap">{rango}</span></td>
+        <td className="px-3 py-3"><StockBadge stock={resumen.stockTotal} /></td>
+        <td className="px-3 py-3"><GroupChannelsCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
+        <td className="px-3 py-3"><GroupCompletenessCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
+        <td className="px-3 py-3">
           <GroupActions product={product} {...handlers} />
           <p className="text-right text-[10px] text-muted-foreground mt-0.5">{abierto ? "Ocultar variantes" : "Ver variantes"}</p>
         </td>

@@ -16,8 +16,8 @@ export function AccionesDeFila({ producto, etiqueta, onSheet, onRegenerate, onEd
   const hayMenu = can("productos.editar") || can("productos.eliminar");
   return (
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-      <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={() => onSheet(producto)} title="Canales, precios y stock, y lo que se envía a cada canal">
-        <SlidersHorizontal className="w-4 h-4" /> Gestionar
+      <Button variant="outline" size="sm" className="h-8 gap-1.5" aria-label="Gestionar" onClick={() => onSheet(producto)} title="Canales, precios y stock, y lo que se envía a cada canal">
+        <SlidersHorizontal className="w-4 h-4" /> <span className="md:max-[1800px]:sr-only">Gestionar</span>
       </Button>
       {hayMenu && (
         <DropdownMenu>

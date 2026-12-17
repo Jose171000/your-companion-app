@@ -22,7 +22,7 @@ export function CategoryCell({ overview, loading }: { overview?: ProductOverview
     return <span className="text-xs font-medium text-red-400">Sin categoría</span>;
   }
   return (
-    <div className="space-y-0.5 text-xs leading-tight max-w-[240px]">
+    <div className="space-y-0.5 text-xs leading-tight max-w-[200px]">
       {falabella && (
         <p className="truncate" title={falabella.path ?? `Categoría ${falabella.id}`}>
           <span className="text-muted-foreground">Falabella: </span>
