@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Copy, KeyRound, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { AlertTriangle, Copy, KeyRound, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { adminApi, ClaveMcpAdmin } from "@/lib/admin-api";
+import { EditarClaveMcp } from "./EditarClaveMcp";
 import { storesApi } from "@/lib/stores-api";
 import { API_BASE_URL } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +54,7 @@ export function ClavesMcpAdmin() {
   const [dias, setDias] = useState("30");
   const [nueva, setNueva] = useState<{ nombre: string; clave: string } | null>(null);
   const [revocando, setRevocando] = useState<string | null>(null);
+  const [editando, setEditando] = useState<string | null>(null);
 
   const clavesQuery = useQuery({
     queryKey: ["admin-mcp-keys", tipo, estado],
@@ -219,6 +221,7 @@ export function ClavesMcpAdmin() {
             <SelectContent>
               <SelectItem value="todas">Todos los tipos</SelectItem>
               <SelectItem value="store">De tienda</SelectItem>
+              <SelectItem value="user">Asistentes conectados</SelectItem>
               <SelectItem value="platform">De plataforma</SelectItem>
             </SelectContent>
           </Select>
@@ -249,19 +252,22 @@ export function ClavesMcpAdmin() {
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     <span className="truncate">{c.name}</span>
-                    <Badge variant={c.kind === "platform" ? "default" : "secondary"} className="text-[10px] font-normal">{c.kind === "platform" ? "Plataforma" : "Tienda"}</Badge>
+                    <Badge variant={c.kind === "platform" ? "default" : "secondary"} className="text-[10px] font-normal">{c.kind === "platform" ? "Plataforma" : c.kind === "user" ? "Asistente conectado" : "Tienda"}</Badge>
                     <Badge variant={e.variante} className="text-[10px] font-normal">{e.texto}</Badge>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {c.kind === "store" ? <>Tienda <span className="font-medium">{c.store?.name ?? "—"}</span> · </> : "Toda la agencia · "}
+                    {c.kind === "store" ? <>Tienda <span className="font-medium">{c.store?.name ?? "—"}</span> · </> : c.kind === "user" ? <>Tiendas <span className="font-medium">{(c.stores ?? []).map((t) => t.name ?? "—").join(", ") || "—"}</span> · </> : "Toda la agencia · "}
                     creada por {c.createdBy?.name || c.createdBy?.email || "—"}
                     {c.createdBy?.name && c.createdBy.email ? ` (${c.createdBy.email})` : ""}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-mono">{c.prefix}…</span> · creada {fecha(c.createdAt)} · {c.lastUsedAt ? `último uso ${fecha(c.lastUsedAt)}` : "sin usar"}
+                    {c.kind !== "user" && <><span className="font-mono">{c.prefix}…</span> · </>}creada {fecha(c.createdAt)} · {c.lastUsedAt ? `último uso ${fecha(c.lastUsedAt)}` : "sin usar"}
                     {c.expiresAt && ` · ${activa ? "vence" : "venció"} ${fecha(c.expiresAt)}`}
                   </p>
                 </div>
+                {activa && editando !== c.id && (
+                  <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label={`Editar ${c.name}`} onClick={() => setEditando(c.id)}><Pencil className="h-3.5 w-3.5" /></Button>
+                )}
                 {activa &&
                   (revocando === c.id ? (
                     <div className="flex shrink-0 items-center gap-2">
@@ -275,6 +281,9 @@ export function ClavesMcpAdmin() {
                     </Button>
                   ))}
               </div>
+              {editando === c.id && (
+                <EditarClaveMcp clave={c} plataforma={config} titulo={titulo} alCancelar={() => setEditando(null)} alTerminar={() => { setEditando(null); refrescar(); }} />
+              )}
               <div className="mt-2 flex flex-wrap gap-1">
                 {c.permissions.map((p) => <Badge key={p} variant="secondary" className="text-[10px] font-normal">{titulo(p)}</Badge>)}
               </div>

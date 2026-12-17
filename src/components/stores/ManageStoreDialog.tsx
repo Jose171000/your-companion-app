@@ -191,7 +191,7 @@ export function ManageStoreDialog({ store, onClose }: Props) {
               <TabsTrigger value="miembros">Equipo</TabsTrigger>
               {isOwner && <TabsTrigger value="invitar">Invitar</TabsTrigger>}
               {isOwner && <TabsTrigger value="roles">Roles</TabsTrigger>}
-              {isOwner && <TabsTrigger value="mcp">Conexión MCP</TabsTrigger>}
+              <TabsTrigger value="mcp">Conexión MCP</TabsTrigger>
               {isOwner && <TabsTrigger value="enlace">Enlace público</TabsTrigger>}
             </TabsList>
 
@@ -303,11 +303,9 @@ export function ManageStoreDialog({ store, onClose }: Props) {
               </TabsContent>
             )}
 
-            {isOwner && (
-              <TabsContent value="mcp" className="pt-4">
-                <ClavesMcpTab storeId={id} />
-              </TabsContent>
-            )}
+            <TabsContent value="mcp" className="pt-4">
+              <ClavesMcpTab storeId={id} isOwner={isOwner} />
+            </TabsContent>
 
             {isOwner && (
               <TabsContent value="enlace" className="pt-4 space-y-4">

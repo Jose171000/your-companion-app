@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ export default function Login() {
   
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +25,9 @@ export default function Login() {
     const result = await login({ email, password });
     
     if (result.success) {
-      navigate('/');
+      // Solo se vuelve a una ruta interna de la app (nunca a una dirección externa).
+      const destino = (location.state as { from?: string } | null)?.from;
+      navigate(typeof destino === 'string' && destino.startsWith('/') && !destino.startsWith('//') ? destino : '/');
     } else {
       setError(result.error || 'Error al iniciar sesión');
     }

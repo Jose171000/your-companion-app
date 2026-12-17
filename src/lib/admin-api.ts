@@ -322,6 +322,10 @@ export const adminApi = {
   createPlatformKey: (cuerpo: { name: string; permissions: string[]; expiresInDays: number }) =>
     apiRequest<ClaveMcpAdmin & { key: string }>('/admin/api-keys', { method: 'POST', body: JSON.stringify(cuerpo) }),
 
+  /** Edita cualquier clave o conexión activa: nombre, permisos, caducidad o tiendas (conexiones de asistente). */
+  updateMcpKey: (id: string, cuerpo: { name?: string; permissions?: string[]; expiresInDays?: number; storeIds?: string[] }) =>
+    apiRequest<ClaveMcpAdmin>(`/admin/api-keys/${id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) }),
+
   /** Revoca cualquier clave del MCP. */
   revokeMcpKey: (id: string) => apiRequest<{ id: string; revoked: boolean }>(`/admin/api-keys/${id}`, { method: 'DELETE' }),
 };
@@ -329,10 +333,13 @@ export const adminApi = {
 /** Una clave del MCP vista por un superadmin. */
 export interface ClaveMcpAdmin {
   id: string;
-  kind: 'store' | 'platform';
+  kind: 'store' | 'user' | 'platform';
   name: string;
   prefix: string;
   permissions: string[];
+  /** Conexión de un asistente por OAuth: sus tiendas. */
+  viaOauth?: boolean;
+  stores?: { id: string; name: string | null }[];
   estado: 'activa' | 'revocada' | 'caducada';
   expiresAt: string | null;
   revokedAt: string | null;

@@ -1,34 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Copy, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Bot, Copy, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
 import { ClaveMcp, storesApi } from "@/lib/stores-api";
 import type { Permiso } from "@/lib/store-permissions";
 import { API_BASE_URL } from "@/lib/api";
+import { alternarPermiso, AYUDA_DE_ESCRITURA, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
+import { MisConexionesMcp } from "./MisConexionesMcp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** Dónde escucha el MCP de este servidor. */
 const MCP_URL = `${API_BASE_URL}/api/v1/mcp`;
-
-/** Lo que lleva una clave si no se cambia nada: sin datos de contacto de clientes ni costos. */
-const POR_DEFECTO: Permiso[] = ["productos.ver", "canales.ver", "ventas.ver", "analiticas.ver"];
-/** Lo que cada permiso necesita para tener sentido (el servidor también lo completa). */
-const REQUIERE: Partial<Record<Permiso, Permiso[]>> = { "ventas.contacto": ["ventas.ver"], "productos.editar": ["productos.ver"], "inventario.editar": ["productos.ver", "canales.ver"], "canales.publicar": ["productos.ver", "canales.ver"] };
-/** Permisos que no conviene dar sin pensarlo: salen en un aviso. */
-const SENSIBLES: Permiso[] = ["ventas.contacto", "costos.ver"];
-/** Los permisos que cambian datos. Desde el MCP hacen menos que el mismo permiso en la app, y se dice así. */
-const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.publicar": "Pausar y reanudar en canales" };
-const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
-  "canales.publicar": "Pausa y reanuda publicaciones al momento (se dejan de vender o vuelven a la venta) y revisa qué falta para publicar. NO publica ni quita nada de los canales: eso se hace en la app.",
-  "productos.editar": "Crea productos y variantes, y edita o completa con IA los que no están en ningún canal. No publica ni cambia precio o stock de lo que ya existe.",
-  "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
-};
 
 const ACCIONES: Record<string, string> = {
   cambiar_precio_y_stock: "Pidió cambios de precio o stock",
@@ -64,15 +53,55 @@ const copiar = (texto: string, aviso: string) =>
     () => toast.error("No se pudo copiar; selecciónalo y cópialo a mano"),
   );
 
+/** Cómo conectar un asistente desde su propio chat, sin copiar claves. */
+function GuiaDeConexion() {
+  return (
+    <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" /> Conectar tu asistente (recomendado)</p>
+      <p className="text-xs text-muted-foreground">
+        No necesitas copiar ninguna clave. Pega esta dirección en tu asistente y él te traerá aquí para que elijas qué tiendas y qué puede hacer:
+      </p>
+      <div className="flex gap-2">
+        <Input readOnly value={MCP_URL} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+        <Button variant="outline" size="icon" aria-label="Copiar la dirección" onClick={() => copiar(MCP_URL, "Dirección copiada")}><Copy className="h-4 w-4" /></Button>
+      </div>
+      <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+        <li><strong>Claude (web o escritorio):</strong> Ajustes › Conectores › Añadir conector personalizado, pega la dirección y pulsa Conectar.</li>
+        <li><strong>Claude Code:</strong> <span className="font-mono">claude mcp add --transport http synkro {MCP_URL}</span> y luego <span className="font-mono">/mcp</span> para iniciar sesión.</li>
+        <li><strong>Otros asistentes:</strong> busca «servidor MCP remoto» o «conector», tipo HTTP, con esa dirección.</li>
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Una sola conexión sirve para todas tus tiendas. Si luego creas una tienda nueva o te invitan a otra, no se añade sola: tu asistente te pregunta, o la añades aquí con un clic.
+      </p>
+    </section>
+  );
+}
+
 /**
- * La pestaña «Conexión MCP» de la gestión de la tienda: claves para que un asistente (Claude, Cursor…) consulte la tienda.
- * Solo el dueño. Por defecto son de solo lectura; la clave completa se ve una sola vez, al crearla.
+ * La pestaña «Conexión MCP» de la gestión de la tienda. El dueño ve todo: cómo conectar un asistente, el interruptor del equipo,
+ * todas las conexiones que tocan su tienda y las claves manuales. Un miembro solo gestiona SUS asistentes conectados.
  */
-export function ClavesMcpTab({ storeId }: { storeId: string }) {
+export function ClavesMcpTab({ storeId, isOwner = true }: { storeId: string; isOwner?: boolean }) {
+  if (!isOwner) {
+    return (
+      <div className="space-y-5">
+        <GuiaDeConexion />
+        <MisConexionesMcp />
+        <p className="text-xs text-muted-foreground">
+          Solo puedes conectar un asistente a esta tienda si el dueño lo permitió. Tu asistente nunca puede más de lo que tu rol permite aquí.
+        </p>
+      </div>
+    );
+  }
+  return <ClavesMcpDelDueno storeId={storeId} />;
+}
+
+function ClavesMcpDelDueno({ storeId }: { storeId: string }) {
   const queryClient = useQueryClient();
   const [creando, setCreando] = useState(false);
   const [nombre, setNombre] = useState("");
-  const [permisos, setPermisos] = useState<Set<Permiso>>(new Set(POR_DEFECTO));
+  // Todo marcado de entrada: se desmarca lo que no se quiera dar.
+  const [permisos, setPermisos] = useState<Set<Permiso>>(new Set());
   const [caducidad, setCaducidad] = useState("ninguna");
   const [nueva, setNueva] = useState<{ nombre: string; clave: string } | null>(null);
   const [revocando, setRevocando] = useState<string | null>(null);
@@ -80,6 +109,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
   const clavesQuery = useQuery({ queryKey: ["store-api-keys", storeId], queryFn: () => storesApi.apiKeys(storeId), enabled: !!storeId });
   const permisosQuery = useQuery({ queryKey: ["mcp-permissions"], queryFn: () => storesApi.mcpPermissions(), staleTime: Infinity });
   const cambiosQuery = useQuery({ queryKey: ["store-mcp-changes", storeId], queryFn: () => storesApi.mcpChanges(storeId), enabled: !!storeId });
+  const equipoQuery = useQuery({ queryKey: ["store-mcp-team", storeId], queryFn: () => storesApi.mcpTeam(storeId), enabled: !!storeId });
   // Los títulos y ayudas son los mismos del catálogo de roles.
   const catalogoQuery = useQuery({ queryKey: ["permissions-catalog"], queryFn: () => storesApi.catalog(), staleTime: Infinity });
 
@@ -90,8 +120,14 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
   const reiniciar = () => {
     setCreando(false);
     setNombre("");
-    setPermisos(new Set(POR_DEFECTO));
+    setPermisos(new Set());
     setCaducidad("ninguna");
+  };
+
+  const abrirFormulario = () => {
+    setNueva(null);
+    setPermisos(new Set(permisosQuery.data?.data?.permissions ?? []));
+    setCreando(true);
   };
 
   const crear = useMutation({
@@ -115,27 +151,22 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
     onSuccess: (res) => {
       setRevocando(null);
       if (res.error) { toast.error(res.error); return; }
-      toast.success("Clave revocada: ya no funciona");
+      toast.success(res.data?.removedFromStore ? "Listo: esa conexión ya no ve esta tienda" : "Clave revocada: ya no funciona");
       refrescar();
     },
   });
 
-  const alternar = (clave: Permiso, marcado: boolean) => {
-    setPermisos((previos) => {
-      const siguientes = new Set(previos);
-      if (marcado) {
-        siguientes.add(clave);
-        (REQUIERE[clave] ?? []).forEach((r) => siguientes.add(r));
-      } else {
-        siguientes.delete(clave);
-        // Quitar lo que otro necesita quita también a ese otro.
-        for (const [dependiente, requisitos] of Object.entries(REQUIERE) as [Permiso, Permiso[]][]) {
-          if (requisitos.includes(clave)) siguientes.delete(dependiente);
-        }
-      }
-      return siguientes;
-    });
-  };
+  const equipo = useMutation({
+    mutationFn: (activo: boolean) => storesApi.setMcpTeam(storeId, activo),
+    onSuccess: (res) => {
+      if (res.error) { toast.error(res.error); return; }
+      toast.success(res.data?.mcpEquipo ? "El equipo ya puede conectar asistentes a esta tienda" : "Los asistentes del equipo ya no tienen acceso a esta tienda");
+      queryClient.invalidateQueries({ queryKey: ["store-mcp-team", storeId] });
+      refrescar();
+    },
+  });
+
+  const alternar = (clave: Permiso, marcado: boolean) => setPermisos((previos) => alternarPermiso(previos, clave, marcado));
 
   const disponibles = permisosQuery.data?.data?.permissions ?? [];
   const claves = clavesQuery.data?.data;
@@ -149,8 +180,28 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
 
   return (
     <div className="space-y-5">
+      <GuiaDeConexion />
+
+      <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Dejar que mi equipo conecte asistentes de IA</p>
+          <p className="text-xs text-muted-foreground">
+            Apagado: solo tú puedes conectar asistentes a esta tienda. Encendido: los miembros del equipo también pueden, y su asistente nunca puede más de lo que su rol permite aquí.
+            Abajo ves y puedes cortar todas las conexiones que la incluyen.
+          </p>
+        </div>
+        <Switch
+          checked={!!equipoQuery.data?.data?.mcpEquipo}
+          disabled={equipoQuery.isLoading || equipo.isPending}
+          onCheckedChange={(v) => equipo.mutate(v)}
+          aria-label="Permitir asistentes de IA al equipo"
+        />
+      </div>
+
+      <MisConexionesMcp />
+
       <p className="text-xs text-muted-foreground">
-        Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
+        <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
         Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos, y pausar o reanudar publicaciones. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
@@ -159,7 +210,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
           <p className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4" /> Clave «{nueva.nombre}» creada</p>
           <p className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Cópiala ahora: no se vuelve a mostrar. Si la pierdes, revócala y crea otra.
+            Cópiala ahora: no se vuelve a mostrar. Si la pierdes, revócala y crea otra. No la pegues en un chat.
           </p>
           <div className="flex gap-2">
             <Input readOnly value={nueva.clave} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
@@ -201,13 +252,13 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
             {[...permisos].some((p) => AYUDA_DE_ESCRITURA[p]) && (
               <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Esta clave podrá cambiar datos de tu tienda. Dala solo a quien confíes ese trabajo.
+                Esta clave podrá cambiar datos de tu tienda. Desmarca lo que no quieras dar, y dala solo a quien confíes ese trabajo.
               </p>
             )}
             {sensiblesMarcados.length > 0 && (
               <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                {sensiblesMarcados.map(titulo).join(" y ")}: lo que lea el asistente pasa al modelo de quien tenga la clave. Dala solo si hace falta.
+                {sensiblesMarcados.map(titulo).join(" y ")}: lo que lea el asistente pasa al modelo de quien tenga la clave. Desmárcalo si no hace falta.
               </p>
             )}
           </div>
@@ -228,30 +279,37 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
           </div>
         </div>
       ) : (
-        <Button size="sm" className="gap-1.5" onClick={() => { setNueva(null); setCreando(true); }} data-track="nueva-clave-mcp">
+        <Button size="sm" className="gap-1.5" disabled={!permisosQuery.data?.data} onClick={abrirFormulario} data-track="nueva-clave-mcp">
           <Plus className="h-3.5 w-3.5" /> Nueva clave
         </Button>
       )}
 
       <section className="space-y-2">
-        <p className="text-sm font-semibold">Claves de esta tienda</p>
+        <p className="text-sm font-semibold">Claves y conexiones que incluyen esta tienda</p>
         {claves.length === 0 && (
           <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-            Todavía no hay claves. Crea una para conectar un asistente a esta tienda.
+            Todavía no hay ninguna. Conecta tu asistente con la dirección de arriba, o crea una clave manual.
           </p>
         )}
         {claves.map((c) => {
           const estado = estadoDe(c);
+          const otras = (c.storeIds?.length ?? 1) - 1;
           return (
             <div key={c.id} className={`rounded-xl border border-border p-3 ${estado.activa ? "" : "opacity-60"}`}>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 truncate text-sm font-medium">
+                  <p className="flex flex-wrap items-center gap-2 truncate text-sm font-medium">
                     {c.name}
                     <Badge variant={estado.activa ? "secondary" : "outline"} className="text-[10px] font-normal">{estado.texto}</Badge>
+                    {c.viaOauth && <Badge variant="outline" className="text-[10px] font-normal">Asistente conectado</Badge>}
                   </p>
+                  {c.viaOauth && (
+                    <p className="text-xs text-muted-foreground">
+                      De {c.createdBy?.name || c.createdBy?.email || "un miembro del equipo"} · {otras > 0 ? `también ve ${otras} tienda(s) más` : "solo ve esta tienda"}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-mono">{c.prefix}…</span> · creada {fecha(c.createdAt)} ·{" "}
+                    {!c.viaOauth && <><span className="font-mono">{c.prefix}…</span> · </>}creada {fecha(c.createdAt)} ·{" "}
                     {c.lastUsedAt ? `último uso ${fecha(c.lastUsedAt)}` : "sin usar"}
                     {c.expiresAt && estado.activa && ` · vence ${fecha(c.expiresAt)}`}
                   </p>
@@ -259,12 +317,12 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
                 {estado.activa &&
                   (revocando === c.id ? (
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-xs">¿Revocar?</span>
-                      <Button size="sm" variant="destructive" disabled={revocar.isPending} onClick={() => revocar.mutate(c.id)}>Sí, revocar</Button>
+                      <span className="text-xs">{c.viaOauth ? "¿Quitar esta tienda?" : "¿Revocar?"}</span>
+                      <Button size="sm" variant="destructive" disabled={revocar.isPending} onClick={() => revocar.mutate(c.id)}>{c.viaOauth ? "Sí, quitar" : "Sí, revocar"}</Button>
                       <Button size="sm" variant="outline" onClick={() => setRevocando(null)}>No</Button>
                     </div>
                   ) : (
-                    <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label={`Revocar ${c.name}`} onClick={() => setRevocando(c.id)}>
+                    <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label={`${c.viaOauth ? "Quitar esta tienda de" : "Revocar"} ${c.name}`} onClick={() => setRevocando(c.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   ))}
@@ -276,7 +334,7 @@ export function ClavesMcpTab({ storeId }: { storeId: string }) {
           );
         })}
         <p className="text-xs text-muted-foreground">
-          Hasta 10 claves activas por tienda. Una clave revocada deja de funcionar al instante. Si alguien sale del equipo, sus claves pierden los permisos que tenía.
+          Hasta 10 claves manuales activas por tienda. Una clave revocada deja de funcionar al instante. Si alguien sale del equipo, sus claves y asistentes pierden los permisos que tenía.
         </p>
       </section>
 

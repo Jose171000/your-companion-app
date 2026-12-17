@@ -87,6 +87,11 @@ export interface CambioMcp {
 /** Una clave de acceso al MCP de la tienda. Nunca trae la clave completa (solo al crearla). */
 export interface ClaveMcp {
   id: string;
+  /** 'user': conexión de un asistente (OAuth), de una persona y varias tiendas. */
+  kind?: 'store' | 'user';
+  viaOauth?: boolean;
+  storeIds?: string[];
+  createdBy?: { id: string; email: string; name: string } | null;
   name: string;
   prefix: string;
   permissions: Permiso[];
@@ -94,6 +99,26 @@ export interface ClaveMcp {
   revokedAt: string | null;
   lastUsedAt: string | null;
   createdAt: string;
+}
+
+export interface TiendaDeConexion {
+  id: string;
+  name: string;
+  role: string;
+  permissions: Permiso[];
+  /** El dueño siempre; un miembro, solo si el dueño dejó encendido el interruptor de asistentes del equipo. */
+  puedeConectar: boolean;
+}
+
+export interface ConexionesMcp {
+  connections: (ClaveMcp & { stores: { id: string; name: string | null }[] })[];
+  stores: TiendaDeConexion[];
+}
+
+export interface InfoDeAutorizacion {
+  client: { name: string; redirectHost: string };
+  stores: { id: string; name: string; role: string; canConnect: boolean; permissions: Permiso[] }[];
+  permissions: { all: Permiso[]; defaults: Permiso[] };
 }
 
 /** Lo que el servidor manda en `GET /stores/permissions/catalog`. */
@@ -205,8 +230,30 @@ export const storesApi = {
   createApiKey: (storeId: string, cuerpo: { name: string; permissions: Permiso[]; expiresInDays?: number }) =>
     apiRequest<ClaveMcp & { key: string }>(`/stores/${storeId}/api-keys`, { method: 'POST', body: JSON.stringify(cuerpo) }),
 
+  updateApiKey: (storeId: string, id: string, cuerpo: { name?: string; permissions?: Permiso[] }) =>
+    apiRequest<ClaveMcp>(`/stores/${storeId}/api-keys/${id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) }),
+
+  /** ¿El equipo puede conectar asistentes de IA a esta tienda? (solo el dueño) */
+  mcpTeam: (storeId: string) => apiRequest<{ mcpEquipo: boolean }>(`/stores/${storeId}/mcp-team`, { method: 'GET' }),
+  setMcpTeam: (storeId: string, enabled: boolean) =>
+    apiRequest<{ id: string; mcpEquipo: boolean }>(`/stores/${storeId}/mcp-team`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+
+  /** Mis conexiones de asistentes (una por asistente, con varias tiendas) y las tiendas que podría añadirles. */
+  myMcpConnections: () => apiRequest<ConexionesMcp>('/mcp-connections', { method: 'GET' }),
+  updateMcpConnection: (id: string, cuerpo: { name?: string; permissions?: Permiso[]; storeIds?: string[] }) =>
+    apiRequest<ClaveMcp>(`/mcp-connections/${id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) }),
+  revokeMcpConnection: (id: string) => apiRequest<{ id: string; revoked: boolean }>(`/mcp-connections/${id}`, { method: 'DELETE' }),
+
+  /** Pantalla de permiso de un asistente (OAuth): lo que pide y las tiendas disponibles. */
+  oauthInfo: (solicitud: Record<string, string>) =>
+    apiRequest<InfoDeAutorizacion>(`/oauth/authorize/info?${new URLSearchParams(solicitud)}`, { method: 'GET' }),
+  oauthApprove: (solicitud: Record<string, string>, eleccion: { storeIds: string[]; permissions: Permiso[] }) =>
+    apiRequest<{ redirectUrl: string }>('/oauth/authorize/approve', { method: 'POST', body: JSON.stringify({ ...solicitud, ...eleccion }) }),
+  oauthDeny: (solicitud: Record<string, string>) =>
+    apiRequest<{ redirectUrl: string }>('/oauth/authorize/deny', { method: 'POST', body: JSON.stringify(solicitud) }),
+
   revokeApiKey: (storeId: string, id: string) =>
-    apiRequest<{ id: string; revoked: boolean }>(`/stores/${storeId}/api-keys/${id}`, { method: 'DELETE' }),
+    apiRequest<{ id: string; revoked: boolean; removedFromStore?: boolean }>(`/stores/${storeId}/api-keys/${id}`, { method: 'DELETE' }),
 
   /** Activa, apaga o regenera el enlace público de la tienda */
   setPublicLink: (storeId: string, enabled: boolean, regenerate = false) =>

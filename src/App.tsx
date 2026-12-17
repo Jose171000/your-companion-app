@@ -16,6 +16,7 @@ import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import PublicStore from "./pages/PublicStore";
 import AcceptInvitation from "./pages/AcceptInvitation";
+import OauthAuthorize from "./pages/OauthAuthorize";
 import RegisterInvited from "./pages/RegisterInvited";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,8 @@ const App = () => (
               {/* Destino del enlace del correo de invitación */}
               <Route path="/invitacion" element={<AcceptInvitation />} />
               <Route path="/invitacion/registro" element={<RegisterInvited />} />
+              {/* Pantalla de permiso de un asistente de IA (OAuth del MCP) */}
+              <Route path="/oauth/authorize" element={<ProtectedRoute><OauthAuthorize /></ProtectedRoute>} />
               <Route
                 path="/"
                 element={
