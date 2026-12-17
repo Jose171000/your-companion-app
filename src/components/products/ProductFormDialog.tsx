@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  AlertCircle, Edit, FileWarning, ImagePlus, Info, Loader2, Save, Sparkles, X } from "lucide-react";
+  AlertCircle, Check, Edit, FileWarning, ImagePlus, Info, Loader2, Save, Sparkles, X } from "lucide-react";
 import { Product, productsApi } from "@/lib/products-api";
 import { syncApi } from "@/lib/sync-api";
 import { FotosDelProducto } from "./FotosDelProducto";
@@ -522,12 +522,12 @@ export function ProductFormDialog({
                       className={cn(
                         "flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs transition-all duration-150",
                         sel
-                          ? "border-primary bg-primary/10 text-primary font-semibold"
-                          : "border-border bg-secondary/30 text-muted-foreground hover:border-primary/40"
+                          ? "border-primary bg-primary text-primary-foreground font-semibold shadow-sm"
+                          : "border-border bg-background text-foreground hover:border-primary"
                       )}
                     >
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden"><img src={mp.logo} alt="" className={cn("h-full w-full object-contain", mp.imgClass)} /></span>
-                      <span className="truncate">{mp.name}{!canalesConectados.has(mp.id) && <span className="font-normal opacity-70"> (sin cuenta)</span>}</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded bg-white p-0.5"><img src={mp.logo} alt="" className={cn("h-full w-full object-contain", mp.imgClass)} /></span>
+                      <span className="truncate">{mp.name}{!canalesConectados.has(mp.id) && <span className="font-normal opacity-70"> (sin cuenta)</span>}</span>{sel && <Check className="ml-auto h-4 w-4 shrink-0" />}
                     </button>
                   );
                 })}
