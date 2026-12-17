@@ -34,15 +34,16 @@ import { useFormDraft } from "@/contexts/FormDraftContext";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const MARKETPLACE_OPTIONS = [
-  { id: "mercadolibre", name: "MercadoLibre", emoji: "🛒" },
-  { id: "amazon",       name: "Amazon",       emoji: "📦" },
-  { id: "shopify",      name: "Shopify",      emoji: "🛍️" },
-  { id: "woocommerce",  name: "WooCommerce",  emoji: "🔮" },
-  { id: "falabella",    name: "Falabella",    emoji: "🏬" },
-  { id: "ripley",       name: "Ripley",       emoji: "🏪" },
-  { id: "juntoz",       name: "Juntoz",       emoji: "🎯" },
-  { id: "yape",         name: "Yape",         emoji: "💜" },
+const MARKETPLACE_OPTIONS: { id: string; name: string; logo: string; imgClass?: string }[] = [
+  { id: "mercadolibre", name: "MercadoLibre", logo: "/mercadolibre.png" },
+  { id: "amazon",       name: "Amazon",       logo: "/amazon.png", imgClass: "scale-[1.7]" },
+  { id: "shopify",      name: "Shopify",      logo: "/shopify.png" },
+  { id: "woocommerce",  name: "WooCommerce",  logo: "/woocomerce.png" },
+  { id: "falabella",    name: "Falabella",    logo: "/Falabella.png" },
+  { id: "ripley",       name: "Ripley",       logo: "/Logo_Ripley_com.png" },
+  { id: "intercorp",    name: "Intercorp",    logo: "/intercorp.png" },
+  { id: "juntoz",       name: "Juntoz",       logo: "/juntoz.png", imgClass: "scale-[1.8]" },
+  { id: "yape",         name: "Yape",         logo: "/yape-logo-fondo-transparente.png" },
 ];
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -525,7 +526,7 @@ export function ProductFormDialog({
                           : "border-border bg-secondary/30 text-muted-foreground hover:border-primary/40"
                       )}
                     >
-                      <span className="text-base">{mp.emoji}</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden"><img src={mp.logo} alt="" className={cn("h-full w-full object-contain", mp.imgClass)} /></span>
                       <span className="truncate">{mp.name}{!canalesConectados.has(mp.id) && <span className="font-normal opacity-70"> (sin cuenta)</span>}</span>
                     </button>
                   );
