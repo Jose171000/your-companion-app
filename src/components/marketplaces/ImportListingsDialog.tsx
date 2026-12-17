@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Loader2, Sparkles } from "lucide-react";
@@ -70,6 +70,9 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
         : syncApi.importChannelListings(marketplace, dryRun, id, dryRun ? [] : Object.values(manuales));
   const queryClient = useQueryClient();
   const [accountId, setAccountId] = useState<string>("");
+  // La cuenta elegida ahora: una respuesta de otra cuenta (la de antes de cambiar de canal) se ignora.
+  const cuentaActual = useRef("");
+  cuentaActual.current = accountId;
   // Mercado Libre: lo que no tiene SKU no se importa; solo si la persona lo pide, Synkro le da uno propio.
   const [generarSku, setGenerarSku] = useState(false);
   // Pausar o cerrar publicaciones repetidas de Mercado Libre: lo pedido, lo ya hecho y la confirmación pendiente.
@@ -126,11 +129,12 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
 
   const previewMutation = useMutation({
     mutationFn: ({ id, generar }: { id: string; generar: boolean }) => llamar(true, id, generar),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      if (vars.id !== cuentaActual.current) return;
       if (res.error || !res.data) setError(res.error ?? "No se pudo leer " + canal);
       else setPreview(res.data);
     },
-    onError: () => setError("Error al conectar con el servidor"),
+    onError: (_e, vars) => { if (vars.id === cuentaActual.current) setError("Error al conectar con el servidor"); },
   });
 
   // Rellena lo vacío de los productos que ya están (descripción, marca, atributos, peso…): no crea productos ni cambia enlaces.
@@ -179,7 +183,8 @@ export function ImportListingsDialog({ open, onOpenChange, marketplace, accounts
 
   // Cada vez que cambia la cuenta (o se abre), se pide una vista previa nueva.
   useEffect(() => {
-    if (!open || !accountId) return;
+    // Al abrir otro canal, la cuenta recordada es la del canal anterior: no se pide nada hasta que sea una cuenta de este canal.
+    if (!open || !accountId || !accounts.some((c) => c.id === accountId)) return;
     setPreview(null);
     setError(null);
     setManuales({});
