@@ -325,7 +325,7 @@ export function MarketplacesModule() {
 
       {/* Publicaciones */}
       <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col gap-3">
           <div>
             <h3 className="font-semibold text-base md:text-lg">Publicaciones sincronizadas</h3>
             <p className="text-xs md:text-sm text-muted-foreground">
@@ -333,7 +333,7 @@ export function MarketplacesModule() {
             </p>
           </div>
           {puedeConectar && (falabellaAccounts.length > 0 || meliAccounts.length > 0 || wooAccounts.length > 0 || shopifyAccounts.length > 0 || ripleyAccounts.length > 0 || intercorpAccounts.length > 0 || yavendioAccounts.length > 0) && (
-            <div className="flex flex-wrap gap-2 shrink-0">
+            <div className="flex min-w-0 flex-wrap gap-2">
               <Button variant="outline" size="sm" className="gap-1.5" disabled={refreshMutation.isPending} onClick={() => refreshMutation.mutate()}>
                 {refreshMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Actualizar ahora
               </Button>
