@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -22,8 +23,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  AlertCircle, Edit, FileWarning, ImagePlus, Loader2, Save, Sparkles, X } from "lucide-react";
+  AlertCircle, Edit, FileWarning, ImagePlus, Info, Loader2, Save, Sparkles, X } from "lucide-react";
 import { Product, productsApi } from "@/lib/products-api";
+import { syncApi } from "@/lib/sync-api";
+import { FotosDelProducto } from "./FotosDelProducto";
 import { toast } from "sonner";
 import { ACEPTAR_FOTOS, TEXTO_FORMATO_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 import { cn } from "@/lib/utils";
@@ -82,6 +85,27 @@ export function ProductFormDialog({
   const [isDragOver, setIsDragOver]       = useState(false);
   const [isSubmitting, setIsSubmitting]   = useState(false);
   const [closeWarning, setCloseWarning]   = useState(false);
+
+  // Canales: solo los que la tienda tiene conectados. La categoría real de cada uno y las fotos se leen del producto.
+  const conexiones = useQuery({ queryKey: ["sync-connections"], queryFn: () => syncApi.getConnections(), enabled: open, staleTime: 60_000 });
+  const resumen = useQuery({
+    queryKey: ["product-overview-form", product?.id],
+    queryFn: () => productsApi.overview([product!.id]),
+    enabled: open && isEdit && !modoGrupo,
+  });
+  const fresco = useQuery({
+    queryKey: ["product-form-fresh", product?.id],
+    queryFn: () => productsApi.findOne(product!.id),
+    enabled: open && isEdit && !modoGrupo,
+  });
+  const canalesConectados = useMemo(() => {
+    const activas = (conexiones.data?.data ?? []).filter((c) => c.status === "active");
+    const porCanal = new Map<string, number>();
+    for (const c of activas) porCanal.set(c.marketplace, (porCanal.get(c.marketplace) ?? 0) + 1);
+    return porCanal;
+  }, [conexiones.data]);
+  const infoDelProducto = resumen.data?.data?.[product?.id ?? ""];
+  const fotosActuales = (fresco.data?.data ?? product)?.images ?? [];
 
   // ── Reset form whenever the dialog opens or the target product changes ──────
   useEffect(() => {
@@ -217,6 +241,9 @@ export function ProductFormDialog({
 
   const canSubmit = !isSubmitting && faltantes.length === 0;
 
+  // Solo los canales conectados (más los que el producto ya tenía marcados, para poder quitarlos).
+  const canalesVisibles = MARKETPLACE_OPTIONS.filter((mp) => canalesConectados.has(mp.id) || selectedMps.includes(mp.id));
+
   // ── Dirty detection ───────────────────────────────────────────────────────
   const formIsDirty = isEdit
     ? name !== (product?.name ?? "") ||
@@ -317,6 +344,13 @@ export function ProductFormDialog({
         */}
         <div className="flex-1 min-h-0 max-h-[calc(92vh-11rem)] overflow-y-auto px-6">
           <div className="space-y-5 py-5">
+            <p className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-2.5 text-xs text-muted-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+              <span>
+                <span className="font-medium text-foreground">Información base del producto.</span> La IA parte de estos datos y de las fotos para redactar el título,
+                la descripción y la ficha de cada canal. Cuanto más claros y completos, mejor le salen.
+              </span>
+            </p>
             {/* Name (de cada variante: en el modo grupo no se edita aquí) */}
             {!modoGrupo && (
             <div className="space-y-2">
@@ -359,29 +393,61 @@ export function ProductFormDialog({
               />
             </div>
 
-            {/* Category + SubCategory */}
+            {/* Tipo de producto: clasificación propia de Synkro; ayuda a la IA. NO es la categoría de los canales. */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="pf-category">Categoría</Label>
+                <Label htmlFor="pf-category">Tipo de producto <span className="font-normal text-muted-foreground">(ayuda a la IA)</span></Label>
                 <Input
                   id="pf-category"
-                  placeholder="Ej: Electrónica"
+                  placeholder="Ej: Figuras de colección"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="bg-secondary/50 border-border h-11"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pf-subcategory">Subcategoría</Label>
+                <Label htmlFor="pf-subcategory">Subtipo <span className="font-normal text-muted-foreground">(opcional)</span></Label>
                 <Input
                   id="pf-subcategory"
-                  placeholder="Ej: Smartphones"
+                  placeholder="Ej: Spy x Family"
                   value={subCategory}
                   onChange={(e) => setSubCategory(e.target.value)}
                   className="bg-secondary/50 border-border h-11"
                 />
               </div>
             </div>
+
+            <p className="-mt-2 text-xs text-muted-foreground">
+              Es una clasificación propia de Synkro (para filtros, reportes y como pista para la IA). No es la categoría de los canales: esa se elige al preparar cada canal.
+            </p>
+
+            {isEdit && !modoGrupo && (
+              <div className="space-y-1.5 rounded-lg border border-border p-3">
+                <Label className="text-sm">Categoría en cada canal</Label>
+                {resumen.isLoading && <p className="text-xs text-muted-foreground">Cargando…</p>}
+                {infoDelProducto && (() => {
+                  const c = infoDelProducto.categories;
+                  const filas = [
+                    ["Falabella", c.falabella ? (c.falabella.path ?? `ID ${c.falabella.id}`) : null, canalesConectados.has("falabella")],
+                    ["Mercado Libre", c.mercadolibre ? `ID ${c.mercadolibre.id}` : null, canalesConectados.has("mercadolibre")],
+                    ["Ripley", c.ripley ? (c.ripley.path ?? `ID ${c.ripley.id}`) : null, canalesConectados.has("ripley")],
+                    ["WooCommerce", c.woocommerce ? (c.woocommerce.path ?? `ID ${c.woocommerce.id}`) : null, canalesConectados.has("woocommerce")],
+                  ].filter(([, valor, conectado]) => valor || conectado) as [string, string | null, boolean][];
+                  if (!filas.length) return <p className="text-xs text-muted-foreground">Todavía no tiene categoría en ningún canal. Se asigna al preparar o publicar en cada canal.</p>;
+                  return (
+                    <ul className="space-y-0.5 text-xs">
+                      {filas.map(([canal, valor]) => (
+                        <li key={canal} className="flex gap-1.5">
+                          <span className="w-24 shrink-0 text-muted-foreground">{canal}</span>
+                          <span className={cn("min-w-0 break-words", !valor && "text-muted-foreground")}>{valor ?? "Aún sin categoría (se asigna al preparar o publicar)"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+                <p className="text-[11px] text-muted-foreground">Solo lectura: se cambia desde Publicar › Preparar para cada canal.</p>
+              </div>
+            )}
 
             {!modoGrupo && <Separator />}
 
@@ -435,8 +501,17 @@ export function ProductFormDialog({
             {/* Marketplaces */}
             <div className="space-y-3">
               <Label className="text-sm font-medium">Marketplaces destino</Label>
+              {conexiones.isLoading ? (
+                <p className="text-xs text-muted-foreground">Buscando los canales conectados…</p>
+              ) : canalesVisibles.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+                  Esta tienda todavía no tiene canales conectados. Conéctalos en Marketplaces › Canales.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Solo aparecen los canales que tienes conectados. Es dónde quieres publicar este producto.</p>
+              )}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {MARKETPLACE_OPTIONS.map((mp) => {
+                {canalesVisibles.map((mp) => {
                   const sel = selectedMps.includes(mp.id);
                   return (
                     <button
@@ -451,7 +526,7 @@ export function ProductFormDialog({
                       )}
                     >
                       <span className="text-base">{mp.emoji}</span>
-                      <span className="truncate">{mp.name}</span>
+                      <span className="truncate">{mp.name}{!canalesConectados.has(mp.id) && <span className="font-normal opacity-70"> (sin cuenta)</span>}</span>
                     </button>
                   );
                 })}
@@ -533,27 +608,17 @@ export function ProductFormDialog({
               </>
             )}
 
-            {/* ── Images: edit mode (read-only preview) ─────────────────── */}
-            {isEdit && !modoGrupo && (product?.images?.length ?? 0) > 0 && (
+            {/* ── Images: edit mode: se pueden añadir, quitar y ordenar; la primera es la principal ───── */}
+            {isEdit && !modoGrupo && product && (
               <>
                 <Separator />
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground">Imágenes actuales</Label>
-                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                    {product!.images.map((img) => (
-                      <div
-                        key={img.id}
-                        className="aspect-square rounded-lg overflow-hidden border border-border bg-secondary/50"
-                      >
-                        <img
-                          src={img.url}
-                          alt="Imagen del producto"
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <FotosDelProducto
+                  productId={product.id}
+                  fotos={fotosActuales.map((i) => i.url)}
+                  canales={[...new Set((infoDelProducto?.channels ?? []).map((c) => c.marketplace).filter((m) => ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(m)))]}
+                  bloqueado={formIsDirty}
+                  onDone={() => { void fresco.refetch(); void resumen.refetch(); onSuccess(); }}
+                />
               </>
             )}
           </div>
