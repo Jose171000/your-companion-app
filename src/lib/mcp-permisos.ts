@@ -12,10 +12,10 @@ export const REQUIERE: Partial<Record<Permiso, Permiso[]>> = {
 export const SENSIBLES: Permiso[] = ["ventas.contacto", "costos.ver"];
 
 /** Los permisos que cambian datos. Desde el MCP hacen menos que el mismo permiso en la app, y se dice así. */
-export const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.publicar": "Pausar y reanudar en canales" };
+export const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.publicar": "Publicar, pausar y reanudar en canales" };
 
 export const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
-  "canales.publicar": "Pausa y reanuda publicaciones al momento (se dejan de vender o vuelven a la venta) y revisa qué falta para publicar. NO publica ni quita nada de los canales: eso se hace en la app.",
+  "canales.publicar": "Prepara y PUBLICA productos en los canales (como el botón Publicar de la app, tras tu confirmación en el chat; hasta 50 al día), pausa y reanuda publicaciones al momento y revisa qué falta. No aprueba cambios ni borra nada de un canal.",
   "productos.editar": "Crea productos y variantes, y edita o completa con IA los que no están en ningún canal. No publica ni cambia precio o stock de lo que ya existe.",
   "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
 };

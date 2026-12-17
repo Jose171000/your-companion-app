@@ -124,7 +124,7 @@ export default function OauthAuthorize() {
               ))}
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Nunca publica, aprueba ni borra nada. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
+                Publica en los canales solo tras tu confirmación en el chat, y nunca aprueba cambios ni borra nada. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
               </p>
               {(escribe || sensibles.length > 0) && (
                 <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">

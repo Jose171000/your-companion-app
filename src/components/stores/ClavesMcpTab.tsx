@@ -202,7 +202,7 @@ function ClavesMcpDelDueno({ storeId }: { storeId: string }) {
 
       <p className="text-xs text-muted-foreground">
         <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos, y pausar o reanudar publicaciones. Nunca publica ni aprueba nada. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (
