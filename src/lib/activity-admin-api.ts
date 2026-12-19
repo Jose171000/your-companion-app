@@ -78,6 +78,8 @@ export interface PersonaDeActividad {
   acciones: number;
   clics: number;
   ultimoIngreso: string | null;
+  /** La última vez fue usando un asistente de IA (no entrando a la app). */
+  ultimoPorAsistente?: boolean;
 }
 
 export interface PantallaConMapa {

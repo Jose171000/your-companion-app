@@ -335,7 +335,7 @@ function TablaDePersonas({ personas, cargando, elegir }: { personas?: PersonaDeA
                   <td className="text-right tabular-nums">{duracion(p.segundosActivos)}</td>
                   <td className="text-right tabular-nums">{p.clics}</td>
                   <td className="text-right tabular-nums">{p.acciones}</td>
-                  <td className="text-right text-xs text-muted-foreground">{fechaHora(p.ultimoIngreso)}</td>
+                  <td className="text-right text-xs text-muted-foreground">{fechaHora(p.ultimoIngreso)}{p.ultimoPorAsistente ? " · asistente" : ""}</td>
                 </tr>
               ))}
             </tbody>
