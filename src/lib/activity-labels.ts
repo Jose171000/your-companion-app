@@ -9,6 +9,7 @@ const SECCIONES: Record<string, string> = {
   crm: 'CRM',
   admin: 'Superadmin',
   settings: 'Configuración',
+  'asistente-ia': 'Asistente de IA',
 };
 
 export const ROLES_DE_PLATAFORMA: Record<string, string> = {
