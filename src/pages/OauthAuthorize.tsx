@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Bot, Loader2, ShieldCheck } from "lucide-react";
 import { storesApi } from "@/lib/stores-api";
+import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import type { Permiso } from "@/lib/store-permissions";
 import { alternarPermiso, AYUDA_DE_ESCRITURA, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,8 @@ export default function OauthAuthorize() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      {/* El mismo aviso de privacidad obligatorio de la app: sin aceptarlo no se puede conectar un asistente (el servidor también lo comprueba). */}
+      <ActivityTracker section="asistente-ia" />
       <div className="w-full max-w-lg space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
         {info.isLoading && <Skeleton className="h-64 w-full" />}
 
