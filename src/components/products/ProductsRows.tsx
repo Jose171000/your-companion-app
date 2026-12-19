@@ -1,3 +1,4 @@
+import { upcDe } from "@/lib/upc";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ImageOff } from "lucide-react";
@@ -94,6 +95,7 @@ export function ProductRow({ product, overview, overviewLoading, variant, selecc
       </td>
       <td className="px-3 py-3">
         <code className="text-xs font-mono bg-secondary/70 text-muted-foreground px-2 py-1 rounded">{product.sku}</code>
+        {upcDe(product) && <p className="text-[10px] font-mono text-muted-foreground mt-1">UPC {upcDe(product)}</p>}
       </td>
       <td className="px-3 py-3">{variant ? <span className="text-xs text-muted-foreground">Misma del grupo</span> : <CategoryCell overview={ov} loading={overviewLoading} />}</td>
       <td className="px-3 py-3"><span className="text-sm font-semibold">{precio(product.price)}</span></td>

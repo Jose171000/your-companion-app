@@ -1,3 +1,4 @@
+import { CodigosUpc } from "./CodigosUpc";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -920,7 +921,6 @@ function FichaDeProducto({
                   <p><span className="text-muted-foreground">{intercorp.sent.productId ? "Nombre en Intercorp:" : "Nombre preparado:"}</span> {intercorp.sent.name ?? "—"}</p>
                   <p><span className="text-muted-foreground">Categoría:</span> {intercorp.sent.categoryPath ?? intercorp.sent.categoryId ?? "sin asignar"}</p>
                   <p><span className="text-muted-foreground">Marca:</span> {intercorp.sent.brand ?? "—"}</p>
-                  <p><span className="text-muted-foreground">Código de barras (UPC):</span> {intercorp.sent.upc ?? "Synkro lo creará al publicar"}{intercorp.sent.upc && intercorp.sent.upcOrigen ? ` · ${({ usuario: "escrito por ti", foto: "leído de la foto", texto: "encontrado en la descripción", importado: "viene de Intercorp", generado: "creado por Synkro", guardado: "ya guardado" } as Record<string, string>)[intercorp.sent.upcOrigen] ?? ""}` : ""}</p>
                   <p><span className="text-muted-foreground">Descripción:</span> {intercorp.sent.description ? (intercorp.sent.isHtml ? "HTML" : "texto plano") : "—"}</p>
                   {intercorp.sent.productId && <p><span className="text-muted-foreground">Producto en Intercorp:</span> {intercorp.sent.productId}{intercorp.sent.channelPrice != null ? ` · S/ ${intercorp.sent.channelPrice}` : ""}{intercorp.sent.channelStock != null ? ` · stock ${intercorp.sent.channelStock}` : ""}</p>}
                   {(intercorp.publicLinks?.length ?? 0) > 0 && (
@@ -930,6 +930,7 @@ function FichaDeProducto({
                     </p>
                   )}
                 </div>
+                <CodigosUpc productId={hoja.product.id} />
                 {(intercorp.sent.attributes as any[]).length > 0 && (
                   <div className="space-y-2">
                     <Label className="text-xs">Atributos de Intercorp ({(intercorp.sent.attributes as any[]).length})</Label>

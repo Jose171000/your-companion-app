@@ -214,6 +214,16 @@ export interface IntercorpRelacion {
 /** De dónde salió el código de barras de un producto. */
 export type OrigenUpc = "usuario" | "foto" | "texto" | "importado" | "generado" | "guardado";
 
+export interface CodigoDeVariante {
+  productId: string;
+  sku: string;
+  nombre: string;
+  variante: Record<string, string> | null;
+  upc: string | null;
+  origen: OrigenUpc | null;
+  enIntercorp: boolean;
+}
+
 export interface IntercorpPublishPreview {
   puedeEnviar: boolean;
   envioEncendido: boolean;
@@ -859,6 +869,14 @@ export const syncApi = {
   /** Vista previa de lo que se enviaría a Ripley (valida y arma el archivo). NO envía nada. */
   intercorpPublishPreview: (productId: string, connectionId?: string) =>
     apiRequest<IntercorpPublishPreview>(`/sync/intercorp/products/${productId}/publish-preview${connectionId ? `?connectionId=${connectionId}` : ''}`, { method: 'GET' }),
+
+  /** El código de barras de cada SKU del producto (con sus variantes). */
+  intercorpCodigos: (productId: string) =>
+    apiRequest<CodigoDeVariante[]>(`/sync/intercorp/products/${productId}/upcs`, { method: 'GET' }),
+
+  /** Crea un código para cada SKU del producto que no tiene. No escribe en Intercorp. */
+  intercorpGenerarCodigos: (productId: string) =>
+    apiRequest<CodigoDeVariante[]>(`/sync/intercorp/products/${productId}/upcs/generar`, { method: 'POST' }),
 
   /** Escribe (o borra, con null) el código de barras del producto. No escribe en Intercorp. */
   intercorpGuardarUpc: (productId: string, upc: string | null) =>

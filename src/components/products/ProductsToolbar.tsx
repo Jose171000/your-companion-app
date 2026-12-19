@@ -106,7 +106,7 @@ export function ProductsToolbar({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             id="products-search-input"
-            placeholder="Buscar por nombre, SKU..."
+            placeholder="Buscar por nombre, SKU o UPC..."
             className="pl-10 bg-secondary/50 border-border focus:border-primary h-10"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}

@@ -1,3 +1,4 @@
+import { upcDe } from "@/lib/upc";
 import { Product, ProductOverview } from "@/lib/products-api";
 import { CategoryCell, ChannelsCell, CompletenessCell } from "./ProductStatusCells";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ export function ProductCard({ product, overview, overviewLoading, onEdit, onDele
             <p className="font-medium text-sm truncate leading-tight">{product.name}</p>
             <code className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded mt-1 inline-block">
               {product.sku}
+              {upcDe(product) ? ` · UPC ${upcDe(product)}` : ""}
             </code>
           </div>
 

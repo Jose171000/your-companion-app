@@ -1,5 +1,6 @@
+import { syncApi } from "@/lib/sync-api";
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock, Loader2 } from "lucide-react";
 import { bulkUploadApi, CargaMasiva, ProductoDeCarga } from "@/lib/bulk-upload-api";
@@ -182,6 +183,17 @@ function enRipley(p: ProductoDeCarga) {
 
 function Productos({ carga }: { carga: CargaMasiva }) {
   const [soloProblemas, setSoloProblemas] = useState(false);
+  // Un código para cada SKU de la carga que no tiene (lo exige Intercorp).
+  const generar = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        const res = await syncApi.intercorpGenerarCodigos(id);
+        if (res.error) throw new Error(res.error);
+      }
+    },
+    onSuccess: () => toast.success("UPC creados para los SKU de la carga que no tenían."),
+    onError: (e: Error) => toast.error(e.message),
+  });
   const { data, isLoading } = useQuery({
     queryKey: ["bulk-batches", "productos", carga.id, carga.creados, carga.fallidos, carga.falabella.enviados, carga.falabella.rechazados, carga.ripley?.enviados, carga.ripley?.rechazados],
     queryFn: () => bulkUploadApi.getBatchProducts(carga.id),
@@ -192,8 +204,14 @@ function Productos({ carga }: { carga: CargaMasiva }) {
   const conProblema = todos.filter((p) => p.estado === "fallido" || p.falabella === "rechazado" || p.ripley === "rechazado");
   const visibles = soloProblemas ? conProblema : todos;
 
+  const creados = todos.flatMap((p) => (p.productId ? [p.productId] : []));
   return (
     <div className="space-y-2">
+      {creados.length > 0 && (
+        <button type="button" disabled={generar.isPending} onClick={() => generar.mutate(creados)} className="h-auto min-h-7 px-3 mr-2 rounded-full border border-border text-xs text-muted-foreground disabled:opacity-60">
+          {generar.isPending ? "Generando UPC…" : "Generar los UPC que falten (Intercorp)"}
+        </button>
+      )}
       {conProblema.length > 0 && (
         <button type="button" aria-pressed={soloProblemas} onClick={() => setSoloProblemas((v) => !v)} className={cn("h-7 px-3 rounded-full border text-xs", soloProblemas ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground")}>
           Solo con problemas · {conProblema.length}

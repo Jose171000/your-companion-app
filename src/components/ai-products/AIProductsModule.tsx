@@ -8,6 +8,7 @@ import { ProductInputForm } from "./ProductInputForm";
 import { GeneratedFieldsPreview } from "./GeneratedFieldsPreview";
 import { PackageReview } from "./PackageReview";
 import { LaunchStatus } from "./LaunchStatus";
+import { CodigosUpc } from "@/components/products/CodigosUpc";
 import { Button } from "@/components/ui/button";
 import { syncApi, LaunchReport } from "@/lib/sync-api";
 import { Loader2, Sparkles } from "lucide-react";
@@ -433,6 +434,13 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
             onChange={setSelectedMarketplaces}
           />
           <AccountChooser canales={selectedMarketplaces} value={cuentas} onChange={setCuentas} className="mt-4" />
+          {selectedMarketplaces.includes("intercorp") && (
+            <div className="mt-4 rounded-xl border border-amber-500/40 p-3 space-y-2">
+              {(grupoCreado?.variants?.[0]?.id ?? generatedProduct?.id)
+                ? <CodigosUpc productId={(grupoCreado?.variants?.[0]?.id ?? generatedProduct?.id)!} />
+                : <p className="text-xs break-words">Intercorp exige un UPC (UPC, EAN o GTIN) por cada SKU, también por cada variante. Si lo tienes, inclúyelo en la foto o en el texto; al crear el producto verás una casilla por SKU para completarlo o generarlo.</p>}
+            </div>
+          )}
         </Card>
       )}
 

@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AlertCircle, Check, ExternalLink, Loader2, Rocket, Sparkles } from "lucide-react";
 import { VolverALaFicha } from "./VolverALaFicha";
-import { CodigoDeBarrasIntercorp } from "./CodigoDeBarrasIntercorp";
+import { CodigosUpc } from "./CodigosUpc";
 import { toast } from "sonner";
 
 // Canales donde Synkro publica por sí mismo. WooCommerce lo crea oculto y lo publica al terminar de cargar variaciones y fotos.
@@ -506,13 +506,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                     <p className="text-xs break-words">
                       <span className="text-muted-foreground">Marca:</span> {r.marca ?? "—"} · <span className="text-muted-foreground">Fotos:</span> {r.fotos}
                     </p>
-                    <CodigoDeBarrasIntercorp
-                      productId={product.id}
-                      upc={r.upc}
-                      origen={r.upcOrigen ?? null}
-                      usadoPor={r.upcUsadoPor ?? null}
-                      onGuardado={() => intercorpVista.refetch()}
-                    />
+                    <CodigosUpc productId={product!.id} onGuardado={() => intercorpVista.refetch()} />
                     {r.tiendas.length > 0 && <p className="text-xs break-words"><span className="text-muted-foreground">Se vende en:</span> {r.tiendas.join(", ")}</p>}
                     {r.atributos.length > 0 && (
                       <details className="text-xs">
