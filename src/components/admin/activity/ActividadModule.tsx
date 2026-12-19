@@ -359,8 +359,8 @@ function LineaDeTiempo({ eventos, nombre }: { eventos: NonNullable<ResumenDeActi
             <li key={`${e.at}-${i}`} className="flex gap-3 text-sm">
               <span className="text-xs text-muted-foreground tabular-nums w-28 shrink-0 pt-0.5">{fechaHora(e.at)}</span>
               <span>
-                {TEXTO_DE_TIPO[e.tipo] ?? e.tipo}{" "}
-                <strong className="font-medium">{e.tipo === "action" ? nombreDeElemento(e.accion ?? e.elemento ?? "") : e.tipo === "login" ? "la plataforma" : nombreDePantalla(e.pantalla)}</strong>
+                {e.pantalla === "asistente-ia" && e.tipo === "view" && e.accion ? "Consultó" : TEXTO_DE_TIPO[e.tipo] ?? e.tipo}{" "}
+                <strong className="font-medium">{e.tipo === "action" || (e.pantalla === "asistente-ia" && e.accion) ? nombreDeElemento(e.accion ?? e.elemento ?? "") : e.tipo === "login" ? "la plataforma" : nombreDePantalla(e.pantalla)}</strong>
               </span>
             </li>
           ))}
