@@ -90,6 +90,20 @@ export function CodigosUpc({ productId, onGuardado }: { productId: string; onGua
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const leer = useMutation({
+    mutationFn: async () => {
+      const res = await syncApi.intercorpLeerCodigosDeFotos(productId);
+      if (res.error || !res.data) throw new Error(res.error ?? "No se pudo leer");
+      return res.data;
+    },
+    onSuccess: (d) => {
+      if (d.leidos) toast.success(`Se leyó el código de ${d.leidos} variante(s) desde sus fotos.`);
+      else toast.info("No se pudo leer ningún código en las fotos.");
+      if (d.repetidos) toast.warning(`${d.repetidos} variante(s) mostraron el mismo número en sus fotos: no se asignó, escríbelo tú.`);
+      refrescar();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   if (consulta.isLoading) return <p className="text-xs text-muted-foreground">Cargando los UPC…</p>;
   if (consulta.isError) return <p className="text-xs text-amber-500 break-words">{(consulta.error as Error).message}</p>;
   const filas = consulta.data ?? [];
@@ -101,6 +115,12 @@ export function CodigosUpc({ productId, onGuardado }: { productId: string; onGua
       <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
         {filas.map((f) => <Fila key={f.productId} fila={f} onGuardado={refrescar} />)}
       </div>
+      {faltan > 0 && (
+        <Button type="button" size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal text-xs mr-2" disabled={leer.isPending} onClick={() => leer.mutate()}>
+          {leer.isPending && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
+          Leer de las fotos
+        </Button>
+      )}
       {faltan > 0 && (
         <Button type="button" size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal text-xs" disabled={generar.isPending} onClick={() => generar.mutate()}>
           {generar.isPending && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}

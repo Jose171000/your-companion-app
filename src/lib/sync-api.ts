@@ -874,6 +874,10 @@ export const syncApi = {
   intercorpCodigos: (productId: string) =>
     apiRequest<CodigoDeVariante[]>(`/sync/intercorp/products/${productId}/upcs`, { method: 'GET' }),
 
+  /** Cada variante lee el código de barras de SUS fotos (solo las que no tienen). */
+  intercorpLeerCodigosDeFotos: (productId: string) =>
+    apiRequest<{ leidos: number; sinCodigo: number; repetidos: number }>(`/products/${productId}/upcs/read-photos`, { method: 'POST' }),
+
   /** Crea un código para cada SKU del producto que no tiene. No escribe en Intercorp. */
   intercorpGenerarCodigos: (productId: string) =>
     apiRequest<CodigoDeVariante[]>(`/sync/intercorp/products/${productId}/upcs/generar`, { method: 'POST' }),
