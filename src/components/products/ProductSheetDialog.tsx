@@ -231,7 +231,11 @@ function CampoDeAtributo({
           </span>
         )}
       </Label>
-      {descripcion && <p className="text-[11px] text-muted-foreground break-words line-clamp-2" title={descripcion}>{descripcion}</p>}
+      {descripcion && (
+        /^Falabella lo exige/.test(descripcion)
+          ? <p className="text-[11px] text-amber-600 dark:text-amber-400 break-words">{descripcion} Escríbelo a mano: aquí no hay una lista para elegir.</p>
+          : <p className="text-[11px] text-muted-foreground break-words line-clamp-2" title={descripcion}>{descripcion}</p>
+      )}
       {opciones && opciones.length > 0 ? (
         <Select value={valor || undefined} onValueChange={onChange}>
           <SelectTrigger><SelectValue placeholder="Sin completar" /></SelectTrigger>
