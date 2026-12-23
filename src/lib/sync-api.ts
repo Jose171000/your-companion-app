@@ -212,7 +212,7 @@ export interface IntercorpRelacion {
 
 /** Intercorp: lo que se enviaría al crear el producto (solo lectura) y qué falta. */
 /** De dónde salió el código de barras de un producto. */
-export type OrigenUpc = "usuario" | "foto" | "texto" | "importado" | "generado" | "guardado";
+export type OrigenUpc = "usuario" | "foto" | "texto" | "importado" | "generado" | "guardado" | 'sku';
 
 export interface CodigoDeVariante {
   productId: string;
@@ -884,7 +884,13 @@ export const syncApi = {
 
   /** Escribe (o borra, con null) el código de barras del producto. No escribe en Intercorp. */
   intercorpGuardarUpc: (productId: string, upc: string | null) =>
-    apiRequest<{ upc: string | null }>(`/sync/intercorp/products/${productId}/upc`, { method: 'PUT', body: JSON.stringify({ upc }) }),
+    apiRequest<{ upc: string | null; aviso?: string }>(`/sync/intercorp/products/${productId}/upc`, { method: 'PUT', body: JSON.stringify({ upc }) }),
+
+  /** Usa el SKU como código (solo si son números, de 6 a 20): de ESTA variante, o de cada variante que aún no tiene. */
+  intercorpUsarSku: (productId: string) =>
+    apiRequest<{ aplicadas: string[]; omitidas: { sku: string; motivo: string }[]; variantes: CodigoDeVariante[] }>(`/sync/intercorp/products/${productId}/upc/usar-sku`, { method: 'POST' }),
+  intercorpUsarSkuEnFaltantes: (productId: string) =>
+    apiRequest<{ aplicadas: string[]; omitidas: { sku: string; motivo: string }[]; variantes: CodigoDeVariante[] }>(`/sync/intercorp/products/${productId}/upcs/usar-sku`, { method: 'POST' }),
 
   /** CREA el producto en Intercorp (queda en revisión de Intercorp). El servidor además pide su interruptor encendido. */
   intercorpPublish: (productId: string, connectionId?: string) =>
