@@ -496,6 +496,18 @@ function FichaDeProducto({
     queryClient.invalidateQueries({ queryKey: ["product-sheet", product?.id] });
   };
 
+  // Falabella exigió un dato que su lista no incluye y luego cambió la regla: se borra lo aprendido (producto y variantes). No envía nada.
+  const [olvidando, setOlvidando] = useState(false);
+  const olvidarExigidos = async () => {
+    if (!product) return;
+    setOlvidando(true);
+    const res = await syncApi.olvidarExigidosDeFalabella(product.id);
+    setOlvidando(false);
+    if (res.error || !res.data) return void toast.error(res.error ?? "No se pudo olvidar");
+    toast.success(res.data.olvidados.length ? `Listo: Synkro olvidó ${res.data.olvidados.join(", ")}. Vuelve a publicar en Falabella.` : "No había nada que olvidar.");
+    queryClient.invalidateQueries({ queryKey: modoGrupo ? ["product-sheet"] : ["product-sheet", product.id] });
+  };
+
   // Solo se envía lo que cambió: así un guardado no pisa lo que no se tocó.
   const cambios = useMemo(() => {
     if (!borrador || !original) return null;
@@ -824,6 +836,17 @@ function FichaDeProducto({
                   <p><span className="text-muted-foreground">Marca:</span> {fal.sent.brand}</p>
                   <p><span className="text-muted-foreground">Descripción:</span> {fal.sent.isHtml ? "HTML estándar de la agencia" : "texto plano"}</p>
                 </div>
+                {((fal.sent as any).exigidosFuera ?? []).length > 0 && (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      Falabella le exigió a este producto un dato que ya no está en la lista de su categoría: <span className="font-medium">{((fal.sent as any).exigidosFuera as string[]).join(", ")}</span>.
+                      Si Falabella cambió esa regla, puedes olvidarlo para que no se vuelva a enviar. No se envía nada a Falabella; después vuelve a publicar.
+                    </p>
+                    <Button type="button" size="sm" variant="outline" disabled={olvidando} onClick={() => void olvidarExigidos()}>
+                      {olvidando ? "Olvidando…" : "Olvidar datos aprendidos de Falabella"}
+                    </Button>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label className="text-xs">Atributos de la categoría ({(fal.sent.attributes as any[]).filter((a) => borrador.atributos[a.name]).length} de {(fal.sent.attributes as any[]).length} con valor)</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

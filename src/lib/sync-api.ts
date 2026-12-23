@@ -950,6 +950,10 @@ export const syncApi = {
     }),
 
   /** La ficha del producto: lo que se envía a cada canal donde está publicado. */
+  /** Olvida los datos que Falabella exigió y que su lista de la categoría no incluye (el producto y sus variantes). No envía nada. */
+  olvidarExigidosDeFalabella: (productId: string) =>
+    apiRequest<{ olvidados: string[] }>(`/sync/products/${productId}/falabella/forget-required`, { method: 'POST' }),
+
   getProductSheet: (productId: string) =>
     apiRequest<SheetData>(`/sync/products/${productId}/sheet`, { method: 'GET' }),
 
