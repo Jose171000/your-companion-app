@@ -9,6 +9,7 @@ import { ChannelActionDialog, PendingChannelAction } from "@/components/marketpl
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStores } from "@/contexts/StoreContext";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
@@ -498,11 +499,14 @@ function FichaDeProducto({
 
   // Intercorp: manda el nombre y la descripción que Synkro tiene a un producto que ya está allá.
   const [enviandoContenidoIntercorp, setEnviandoContenidoIntercorp] = useState(false);
+  const [conAtributosIntercorp, setConAtributosIntercorp] = useState(false);
+  const [conFotosIntercorp, setConFotosIntercorp] = useState(false);
   const enviarContenidoAIntercorp = async (connectionId?: string) => {
     if (!product) return;
-    if (!window.confirm("¿Enviar a Intercorp el nombre y la descripción actuales de este producto? No cambia fotos, precio ni stock.")) return;
+    const que = ["el nombre y la descripción", ...(conAtributosIntercorp ? ["los atributos"] : []), ...(conFotosIntercorp ? ["las fotos (REEMPLAZAN a las que tiene Intercorp)"] : [])].join(", ");
+    if (!window.confirm(`¿Enviar a Intercorp ${que} de este producto? No cambia precio ni stock.`)) return;
     setEnviandoContenidoIntercorp(true);
-    const res = await syncApi.intercorpActualizarContenido(product.id, connectionId);
+    const res = await syncApi.intercorpActualizarContenido(product.id, connectionId, { atributos: conAtributosIntercorp, fotos: conFotosIntercorp });
     setEnviandoContenidoIntercorp(false);
     if (res.error || !res.data) return void toast.error(res.error ?? "No se pudo enviar a Intercorp");
     toast.success(res.data.mensaje, { duration: 8000 });
@@ -963,9 +967,15 @@ function FichaDeProducto({
                   <p><span className="text-muted-foreground">Marca:</span> {intercorp.sent.brand ?? "—"}</p>
                   <p><span className="text-muted-foreground">Descripción:</span> {intercorp.sent.description ? (intercorp.sent.isHtml ? "HTML" : "texto plano") : "—"}</p>
                   {intercorp.sent.productId && can("canales.publicar") && (
-                    <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={enviandoContenidoIntercorp} onClick={() => void enviarContenidoAIntercorp(intercorp.connectionId)}>
-                      {enviandoContenidoIntercorp ? "Enviando…" : "Enviar nombre y descripción a Intercorp"}
-                    </Button>
+                    <div className="rounded-lg border border-border p-2.5 space-y-2">
+                      <p className="text-xs font-medium">Enviar cambios a Intercorp</p>
+                      <p className="text-[11px] text-muted-foreground">Siempre van el nombre y la descripción. Puedes sumar los atributos (no borra los que Synkro no conoce) y las fotos (reemplazan a las de Intercorp). No cambia precio ni stock.</p>
+                      <label className="flex items-center gap-2 text-xs cursor-pointer"><Checkbox checked={conAtributosIntercorp} onCheckedChange={(v) => setConAtributosIntercorp(v === true)} />También los atributos</label>
+                      <label className="flex items-center gap-2 text-xs cursor-pointer"><Checkbox checked={conFotosIntercorp} onCheckedChange={(v) => setConFotosIntercorp(v === true)} />También las fotos (reemplazan las de Intercorp)</label>
+                      <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={enviandoContenidoIntercorp} onClick={() => void enviarContenidoAIntercorp(intercorp.connectionId)}>
+                        {enviandoContenidoIntercorp ? "Enviando…" : "Enviar a Intercorp"}
+                      </Button>
+                    </div>
                   )}
                   {intercorp.sent.productId && <p><span className="text-muted-foreground">Producto en Intercorp:</span> {intercorp.sent.productId}{intercorp.sent.channelPrice != null ? ` · S/ ${intercorp.sent.channelPrice}` : ""}{intercorp.sent.channelStock != null ? ` · stock ${intercorp.sent.channelStock}` : ""}</p>}
                   {(intercorp.publicLinks?.length ?? 0) > 0 && (
