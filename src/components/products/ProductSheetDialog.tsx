@@ -155,7 +155,7 @@ function descuentoGeneralDe(hoja: SheetData): { price: number | null; start: str
 function DescuentoDeLaFicha({ hoja, onDone }: { hoja: SheetData; onDone: () => void }) {
   // Todas las cuentas donde el producto está publicado (y no pausadas por la persona): en cada una se puede poner un precio con descuento propio.
   const canales: CanalDeDescuento[] = (hoja.sync ?? [])
-    .filter((x) => ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(x.marketplace) && (x.status === "published" || x.status === "paused"))
+    .filter((x) => ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(x.marketplace) && (x.status === "published" || x.status === "paused"))
     .map((x) => ({
       listingId: x.listingId,
       marketplace: x.marketplace,
@@ -310,7 +310,7 @@ function CanalesDelProducto({ hoja, acciones, onVer, modoGrupo, variantes = 1, n
               {puede && c.marketplace === "falabella" && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={acciones.onPrepararFalabella}>Preparar</Button>}
               {puede && c.marketplace === "ripley" && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={acciones.onPrepararRipley}>{publicado ? "Revisar" : "Preparar"}</Button>}
               {puede && !publicado && ficha?.status !== "enviado" && <Button size="sm" className="h-8 text-xs" onClick={acciones.onPublicar}><Rocket className="w-3.5 h-3.5 mr-1" />{borradorWoo ? "Reenviar" : "Publicar"}</Button>}
-              {puede && ficha?.linkId && c.marketplace !== "intercorp" && (() => {
+              {puede && ficha?.linkId && (() => {
                 const puedePausar = ficha.status === "published" && !ficha.pausedByUser;
                 const puedeReanudar = ficha.status === "paused" && !!ficha.pausedByUser;
                 const puedeQuitar = ["published", "paused", "error"].includes(ficha.status);
@@ -748,7 +748,7 @@ function FichaDeProducto({
                 <FotosDelProducto
                   productId={product.id}
                   fotos={hoja.product.images}
-                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(c.marketplace)).map((c) => c.marketplace))]}
+                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(c.marketplace)).map((c) => c.marketplace))]}
                   bloqueado={!!cambios}
                   onDone={refrescar}
                 />
@@ -760,7 +760,7 @@ function FichaDeProducto({
                   variantes={fotosGrupo.data.data.variantes}
                   distintas={fotosGrupo.data.data.distintas}
                   fotos={fotosGrupo.data.data.images}
-                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(c.marketplace)).map((c) => c.marketplace))]}
+                  canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(c.marketplace)).map((c) => c.marketplace))]}
                   bloqueado={!!cambios}
                   onDone={() => { void fotosGrupo.refetch(); refrescar(); }}
                 />
