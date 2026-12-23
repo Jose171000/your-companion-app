@@ -318,7 +318,7 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
               {sinPublicarAuto.map((m) => (
                 <div key={m} className="rounded-lg border border-border p-2.5 text-sm">
                   <p className="font-medium">{NOMBRE_DE_CANAL[m] ?? m}</p>
-                  <p className="text-xs text-amber-500">Todavía no se publica automáticamente desde aquí; el contenido queda generado en Synkro.</p>
+                  <p className="text-xs text-amber-500">Todavía no se publica automáticamente desde aquí; el contenido queda generado en Synkro.{m === "intercorp" ? " Su código de barras por SKU está justo debajo." : ""}</p>
                 </div>
               ))}
             </div>
@@ -365,6 +365,12 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
             )}
 
             {!preparado && estados.map((e) => <LaunchStatus key={e.id} productId={e.id} etiqueta={e.etiqueta} />)}
+          </div>
+        )}
+
+        {selectedMarketplaces.includes("intercorp") && relanzarId && !launching && (
+          <div className="mt-4 rounded-xl border border-amber-500/40 p-3 md:p-4">
+            <CodigosUpc productId={relanzarId} />
           </div>
         )}
 
@@ -436,9 +442,10 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
           <AccountChooser canales={selectedMarketplaces} value={cuentas} onChange={setCuentas} className="mt-4" />
           {selectedMarketplaces.includes("intercorp") && (
             <div className="mt-4 rounded-xl border border-amber-500/40 p-3 space-y-2">
-              {(grupoCreado?.variants?.[0]?.id ?? generatedProduct?.id)
-                ? <CodigosUpc productId={(grupoCreado?.variants?.[0]?.id ?? generatedProduct?.id)!} />
-                : <p className="text-xs break-words">Intercorp exige un UPC (UPC, EAN o GTIN) por cada SKU, también por cada variante. Si lo tienes, inclúyelo en la foto o en el texto; al crear el producto verás una casilla por SKU para completarlo o generarlo.</p>}
+              <p className="text-xs break-words">
+                Intercorp exige un código de barras (UPC, EAN o GTIN) por cada SKU, también por cada variante. Si lo tienes, inclúyelo en la foto o en el texto.
+                Cuando se cree el producto, abajo, en el resultado, podrás escribirlo, leerlo de las fotos, usar el SKU (solo si son números, de 6 a 20) o generarlo.
+              </p>
             </div>
           )}
         </Card>
