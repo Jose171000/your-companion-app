@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useStores } from "@/contexts/StoreContext";
 import { syncApi, CodigoDeVariante, OrigenUpc } from "@/lib/sync-api";
 
 const ORIGEN: Record<OrigenUpc, string> = {
@@ -131,6 +133,27 @@ export function CodigosUpc({ productId, onGuardado }: { productId: string; onGua
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  // Ajuste de la tienda: en Intercorp, un producto sin código usa su SKU. Lo cambia quien puede conectar canales.
+  const { activeStore, can } = useStores();
+  const ajustes = useQuery({
+    queryKey: ["sync-settings", activeStore?.id],
+    queryFn: () => syncApi.getSyncSettings(),
+    enabled: !!activeStore?.id,
+    staleTime: 30_000,
+  });
+  const siempreSku = !!ajustes.data?.data?.intercorpSkuComoCodigo;
+  const cambiarAjuste = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const res = await syncApi.setIntercorpSkuComoCodigo(enabled);
+      if (res.error) throw new Error(res.error);
+      return enabled;
+    },
+    onSuccess: (enabled) => {
+      toast.success(enabled ? "Listo: en Intercorp, esta tienda usará el SKU como código cuando no haya otro." : "Listo: ya no se usa el SKU automáticamente.");
+      queryClient.invalidateQueries({ queryKey: ["sync-settings", activeStore?.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const usarSkuEnFaltantes = useMutation({
     mutationFn: async () => {
       const res = await syncApi.intercorpUsarSkuEnFaltantes(productId);
@@ -176,6 +199,15 @@ export function CodigosUpc({ productId, onGuardado }: { productId: string; onGua
           {generar.isPending && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
           {filas.length === 1 ? "Generar uno" : `Generar los que faltan (${faltan})`}
         </Button>
+      )}
+      {can("canales.conectar") && (
+        <label className="flex items-start gap-2 pt-1 cursor-pointer">
+          <Switch checked={siempreSku} disabled={cambiarAjuste.isPending || ajustes.isLoading} onCheckedChange={(v) => cambiarAjuste.mutate(v)} />
+          <span className="text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">En esta tienda, usar siempre el SKU como código en Intercorp.</span>{" "}
+            Un producto sin código usa su SKU (solo si son números, de 6 a 20). Nunca pisa un código que ya existe.
+          </span>
+        </label>
       )}
     </div>
   );

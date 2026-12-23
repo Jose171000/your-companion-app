@@ -1204,7 +1204,14 @@ export const syncApi = {
     }),
 
   getSyncSettings: () =>
-    apiRequest<{ reviewMode: boolean }>('/sync/settings', { method: 'GET' }),
+    apiRequest<{ reviewMode: boolean; intercorpSkuComoCodigo?: boolean }>('/sync/settings', { method: 'GET' }),
+
+  /** Ajuste de la tienda: en Intercorp, un producto sin código usa su SKU (solo si son números, de 6 a 20). */
+  setIntercorpSkuComoCodigo: (enabled: boolean) =>
+    apiRequest<{ intercorpSkuComoCodigo: boolean }>('/sync/settings/intercorp-sku-como-codigo', {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    }),
 
   setReviewMode: (enabled: boolean) =>
     apiRequest<{ reviewMode: boolean }>('/sync/settings/review-mode', {
