@@ -156,7 +156,7 @@ function descuentoGeneralDe(hoja: SheetData): { price: number | null; start: str
 function DescuentoDeLaFicha({ hoja, onDone }: { hoja: SheetData; onDone: () => void }) {
   // Todas las cuentas donde el producto está publicado (y no pausadas por la persona): en cada una se puede poner un precio con descuento propio.
   const canales: CanalDeDescuento[] = (hoja.sync ?? [])
-    .filter((x) => ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(x.marketplace) && (x.status === "published" || x.status === "paused"))
+    .filter((x) => ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(x.marketplace) && (x.status === "published" || x.status === "paused" || (x.marketplace === "intercorp" && x.status === "pending")))
     .map((x) => ({
       listingId: x.listingId,
       marketplace: x.marketplace,
@@ -563,9 +563,9 @@ function FichaDeProducto({
     mutationFn: () => (modoGrupo && grupoId ? syncApi.saveGroupSheet(grupoId, cambios!) : syncApi.saveProductSheet(product!.id, cambios!)),
     onSuccess: (res) => {
       if (res.error || !res.data) return toast.error(res.error ?? "No se pudo guardar");
-      const data = res.data as { willUpdate: string[]; pricesSent?: string[]; variantes?: number; ripley?: ProgramacionDeRipley };
+      const data = res.data as { willUpdate: string[]; pricesSent?: string[]; variantes?: number; ripley?: ProgramacionDeRipley; intercorpError?: string };
       // Ripley va aparte: acepta un envío de productos cada 15 minutos, así que el cambio sale en el próximo turno junto con los demás.
-      const destinos = data.willUpdate.filter((m) => m !== "ripley").map((m) => NOMBRE_CANAL[m] ?? m);
+      const destinos = data.willUpdate.filter((m) => m !== "ripley" && m !== "intercorp").map((m) => NOMBRE_CANAL[m] ?? m);
       const ripley = data.ripley;
       if (ripley?.estado === "programado") {
         const hora = new Date(ripley.saldraA).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
@@ -573,6 +573,9 @@ function FichaDeProducto({
       } else if (ripley?.estado === "omitido") {
         toast.warning(`Ripley no se actualizó: ${ripley.motivo}`, { duration: 9000 });
       }
+      // Intercorp no tiene cola: lo que cambió ya se envió al guardar.
+      if (data.willUpdate.includes("intercorp")) toast.success("Intercorp ya recibió los cambios.", { duration: 6000 });
+      if (data.intercorpError) toast.warning(`Guardado, pero Intercorp no recibió los cambios: ${data.intercorpError}`, { duration: 10000 });
       const precios = (data.pricesSent ?? []).map((m) => NOMBRE_CANAL[m] ?? m);
       if (modoGrupo) {
         toast.success(
