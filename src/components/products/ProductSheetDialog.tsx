@@ -457,7 +457,7 @@ function FichaDeProducto({
   modoGrupo?: boolean; grupoId?: string; nombreDelGrupo?: string; ejes?: string[];
 }) {
   const queryClient = useQueryClient();
-  const { activeStore } = useStores();
+  const { activeStore, can } = useStores();
   const { data: ajustesSync } = useQuery({
     queryKey: ["sync-settings", activeStore?.id],
     queryFn: () => syncApi.getSyncSettings(),
@@ -494,6 +494,19 @@ function FichaDeProducto({
     if (res.error) toast.error(res.error);
     else toast.success("Reenviado. En unos minutos se ve el resultado en el canal.");
     queryClient.invalidateQueries({ queryKey: ["product-sheet", product?.id] });
+  };
+
+  // Intercorp: manda el nombre y la descripción que Synkro tiene a un producto que ya está allá.
+  const [enviandoContenidoIntercorp, setEnviandoContenidoIntercorp] = useState(false);
+  const enviarContenidoAIntercorp = async (connectionId?: string) => {
+    if (!product) return;
+    if (!window.confirm("¿Enviar a Intercorp el nombre y la descripción actuales de este producto? No cambia fotos, precio ni stock.")) return;
+    setEnviandoContenidoIntercorp(true);
+    const res = await syncApi.intercorpActualizarContenido(product.id, connectionId);
+    setEnviandoContenidoIntercorp(false);
+    if (res.error || !res.data) return void toast.error(res.error ?? "No se pudo enviar a Intercorp");
+    toast.success(res.data.mensaje, { duration: 8000 });
+    queryClient.invalidateQueries({ queryKey: ["product-sheet", product.id] });
   };
 
   // Falabella exigió un dato que su lista no incluye y luego cambió la regla: se borra lo aprendido (producto y variantes). No envía nada.
@@ -949,6 +962,11 @@ function FichaDeProducto({
                   <p><span className="text-muted-foreground">Categoría:</span> {intercorp.sent.categoryPath ?? intercorp.sent.categoryId ?? "sin asignar"}</p>
                   <p><span className="text-muted-foreground">Marca:</span> {intercorp.sent.brand ?? "—"}</p>
                   <p><span className="text-muted-foreground">Descripción:</span> {intercorp.sent.description ? (intercorp.sent.isHtml ? "HTML" : "texto plano") : "—"}</p>
+                  {intercorp.sent.productId && can("canales.publicar") && (
+                    <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={enviandoContenidoIntercorp} onClick={() => void enviarContenidoAIntercorp(intercorp.connectionId)}>
+                      {enviandoContenidoIntercorp ? "Enviando…" : "Enviar nombre y descripción a Intercorp"}
+                    </Button>
+                  )}
                   {intercorp.sent.productId && <p><span className="text-muted-foreground">Producto en Intercorp:</span> {intercorp.sent.productId}{intercorp.sent.channelPrice != null ? ` · S/ ${intercorp.sent.channelPrice}` : ""}{intercorp.sent.channelStock != null ? ` · stock ${intercorp.sent.channelStock}` : ""}</p>}
                   {(intercorp.publicLinks?.length ?? 0) > 0 && (
                     <p className="flex flex-wrap gap-x-3 gap-y-1">

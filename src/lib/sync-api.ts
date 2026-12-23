@@ -882,6 +882,10 @@ export const syncApi = {
   intercorpGenerarCodigos: (productId: string) =>
     apiRequest<CodigoDeVariante[]>(`/sync/intercorp/products/${productId}/upcs/generar`, { method: 'POST' }),
 
+  /** Manda a Intercorp el nombre y la descripción actuales de un producto que ya está allá. No cambia fotos, precio ni stock. */
+  intercorpActualizarContenido: (productId: string, connectionId?: string) =>
+    apiRequest<{ actualizado: boolean; avisos: string[]; mensaje: string }>(`/sync/intercorp/products/${productId}/content${connectionId ? `?connectionId=${connectionId}` : ''}`, { method: 'POST' }),
+
   /** Escribe (o borra, con null) el código de barras del producto. No escribe en Intercorp. */
   intercorpGuardarUpc: (productId: string, upc: string | null) =>
     apiRequest<{ upc: string | null; aviso?: string }>(`/sync/intercorp/products/${productId}/upc`, { method: 'PUT', body: JSON.stringify({ upc }) }),
