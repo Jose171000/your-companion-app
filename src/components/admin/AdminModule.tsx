@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { adminApi, AdminClient } from "@/lib/admin-api";
 import { FinanceOverview } from "./FinanceOverview";
+import { ControlDeDinero } from "./ControlDeDinero";
 import { ClientsTable } from "./ClientsTable";
 import { ClientDetailDialog } from "./ClientDetailDialog";
 import { CreateClientDialog } from "./CreateClientDialog";
@@ -94,7 +95,9 @@ export function AdminModule() {
           <BillingModule />
         </TabsContent>
 
-        <TabsContent value="finanzas" className="pt-6">
+        <TabsContent value="finanzas" className="pt-6 space-y-8">
+          <ControlDeDinero />
+          <h2 className="text-xl font-bold">Ingresos de clientes</h2>
           <FinanceOverview summary={financeResult?.data} isLoading={loadingFinance} />
         </TabsContent>
 

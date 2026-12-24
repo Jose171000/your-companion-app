@@ -40,7 +40,7 @@ const paraQuien = (a: AvisoGuardado) =>
 
 function Panel({ titulo, children, className }: { titulo?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border bg-card p-5", className)}>
+    <section className={cn("rounded-2xl border dark:border-white/10 bg-card p-5", className)}>
       {titulo && <h3 className="font-semibold text-lg mb-4">{titulo}</h3>}
       {children}
     </section>
@@ -58,7 +58,7 @@ function ElegirTiendas({ tiendas, elegidas, onChange }: { tiendas: TiendaParaAvi
   const busca = texto.trim().toLowerCase();
   const opciones = tiendas.filter((t) => !elegidas.includes(t.id) && t.nombre.toLowerCase().includes(busca));
   return (
-    <div className="rounded-xl border p-2.5 space-y-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setAbierto(false); }}>
+    <div className="rounded-xl border dark:border-white/10 p-2.5 space-y-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setAbierto(false); }}>
       <div className="flex flex-wrap gap-1.5">
         {elegidas.map((id) => {
           const nombre = tiendas.find((t) => t.id === id)?.nombre ?? "Tienda eliminada";
@@ -81,7 +81,7 @@ function ElegirTiendas({ tiendas, elegidas, onChange }: { tiendas: TiendaParaAvi
         />
       </div>
       {abierto && (
-        <div className="max-h-44 overflow-y-auto border-t pt-1">
+        <div className="max-h-44 overflow-y-auto border-t dark:border-white/10 pt-1">
           {opciones.length === 0 ? (
             <p className="text-sm text-muted-foreground p-2">No hay más tiendas con ese nombre.</p>
           ) : (
@@ -113,7 +113,7 @@ function Automaticas() {
   ];
   return (
     <Panel titulo="Automáticas">
-      <div className="divide-y -mt-2">
+      <div className="divide-y dark:divide-white/10 -mt-2">
         {filas.map((f) => (
           <label key={f.clave} className="flex items-center justify-between gap-3 py-3 cursor-pointer">
             <span>
@@ -242,7 +242,7 @@ export function AvisosModule() {
               <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo">
                 {TIPOS.map((t) => (
                   <button key={t.id} type="button" role="radio" aria-checked={c.kind === t.id} onClick={() => cambia({ kind: t.id })}
-                    className={cn("h-9 rounded-lg border px-3.5 text-sm font-semibold transition-colors", c.kind === t.id ? "bg-foreground text-background border-foreground" : "hover:bg-secondary")}>
+                    className={cn("h-9 rounded-lg border dark:border-white/10 px-3.5 text-sm font-semibold transition-colors", c.kind === t.id ? "bg-foreground text-background border-foreground" : "hover:bg-secondary")}>
                     {t.nombre}
                   </button>
                 ))}
@@ -257,7 +257,7 @@ export function AvisosModule() {
               <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Para quién">
                 {DESTINOS.map((d) => (
                   <button key={d.id} type="button" role="radio" aria-checked={c.audience === d.id} onClick={() => cambia({ audience: d.id })}
-                    className={cn("rounded-xl border p-3 text-left transition-colors", c.audience === d.id ? "border-foreground ring-1 ring-foreground bg-primary/10" : "hover:bg-secondary")}>
+                    className={cn("rounded-xl border dark:border-white/10 p-3 text-left transition-colors", c.audience === d.id ? "border-foreground ring-1 ring-foreground bg-primary/10" : "hover:bg-secondary")}>
                     <span className="block text-sm font-semibold">{d.nombre}</span>
                     <span className="block text-xs text-muted-foreground">{d.id === "todas" ? (opciones ? plural(tiendas.length, "tienda", "tiendas") : "…") : d.detalle}</span>
                   </button>
@@ -265,7 +265,7 @@ export function AvisosModule() {
               </div>
               {c.audience === "tiendas" && <ElegirTiendas tiendas={tiendas} elegidas={c.storeIds ?? []} onChange={(storeIds) => cambia({ storeIds })} />}
               {c.audience === "plan" && (
-                <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border p-3">
+                <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border dark:border-white/10 p-3">
                   {PLANES.map((p) => (
                     <label key={p.id} className={casilla}>
                       <Checkbox checked={!!c.plans?.includes(p.id)} onCheckedChange={(v) => cambia({ plans: v ? [...(c.plans ?? []), p.id] : (c.plans ?? []).filter((x: PlanDeTienda) => x !== p.id) })} />
@@ -287,19 +287,19 @@ export function AvisosModule() {
               <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-1.5">
                 Se completan solas para cada tienda:
                 {VARIABLES.map((v) => (
-                  <button key={v} type="button" onClick={() => insertar(v)} className="rounded-md border px-1.5 py-0.5 font-mono text-foreground hover:bg-secondary">{v}</button>
+                  <button key={v} type="button" onClick={() => insertar(v)} className="rounded-md border dark:border-white/10 px-1.5 py-0.5 font-mono text-foreground hover:bg-secondary">{v}</button>
                 ))}
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <fieldset className="rounded-xl border p-3 space-y-2">
+              <fieldset className="rounded-xl border dark:border-white/10 p-3 space-y-2">
                 <legend className="px-1 text-sm font-semibold">Dónde llega</legend>
                 <p className={cn(casilla, "cursor-default")}><Checkbox checked disabled /> En la app (campana y Novedades)</p>
                 <label className={casilla}><Checkbox checked={c.byEmail} onCheckedChange={(v) => cambia({ byEmail: !!v })} /> Correo</label>
                 {c.byEmail && opciones?.correoDePrueba && <p className="text-xs text-muted-foreground">En este entorno los correos no salen: se ven en los logs del servidor.</p>}
               </fieldset>
-              <fieldset className="rounded-xl border p-3 space-y-2">
+              <fieldset className="rounded-xl border dark:border-white/10 p-3 space-y-2">
                 <legend className="px-1 text-sm font-semibold">Cuándo</legend>
                 <label className={casilla}><input type="radio" name="cuando" className="accent-foreground" checked={!programar} onChange={() => setProgramar(false)} /> Enviar ahora</label>
                 <label className={casilla}><input type="radio" name="cuando" className="accent-foreground" checked={programar} onChange={() => setProgramar(true)} /> Programar fecha y hora</label>
@@ -334,7 +334,7 @@ export function AvisosModule() {
 
       {!!lista?.pendientes.length && (
         <Panel titulo="Borradores y programadas">
-          <div className="divide-y -mt-2">
+          <div className="divide-y dark:divide-white/10 -mt-2">
             {lista.pendientes.map((a) => (
               <div key={a.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="flex-1 min-w-[200px]">
@@ -372,7 +372,7 @@ export function AvisosModule() {
               </thead>
               <tbody>
                 {lista.enviados.map((a) => (
-                  <tr key={a.id} className="border-t align-top">
+                  <tr key={a.id} className="border-t dark:border-white/10 align-top">
                     <td className="py-3 pr-4 font-medium max-w-[320px] break-words">{a.title}</td>
                     <td className="py-3 pr-4"><Chip kind={a.kind} /></td>
                     <td className="py-3 pr-4 whitespace-nowrap">{paraQuien(a)}</td>
