@@ -18,7 +18,9 @@ import { useStores } from "@/contexts/StoreContext";
 import { SinCuenta } from "@/components/stores/SinCuenta";
 import { Construction, Lock } from "lucide-react";
 import { toast } from "sonner";
-import { alPedirDestino, descartarDestino } from "@/lib/aviso-destino";
+import { alPedirDestino, descartarDestino, pedirDestino } from "@/lib/aviso-destino";
+import { Synkrito } from "@/components/synkrito/Synkrito";
+import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
 // ─── Page metadata ────────────────────────────────────────────────────────────
@@ -67,6 +69,7 @@ function DashboardContent() {
   const [activeItem, setActiveItem]         = useState(INITIAL_SECTION);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [synkritoAbierto, setSynkritoAbierto] = useState(false);
   const [guardOpen, setGuardOpen]           = useState(false);
   const [pendingSection, setPendingSection] = useState<string | null>(null);
   // Sections are lazy-mounted: added to this Set the first time they're visited
@@ -141,6 +144,13 @@ function DashboardContent() {
     [activeItem, checkDirty, navigateTo]
   );
 
+  // Un botón de Synkrito: abre la pantalla (y su pestaña). En el celular el chat la tapa, así que se cierra.
+  const irDesdeSynkrito = (b: BotonDeSynkrito) => {
+    if (isMobile) setSynkritoAbierto(false);
+    if (b.pestana) pedirDestino({ storeId: activeStore?.id, seccion: "marketplaces", partes: { marketplaces: { pestana: b.pestana } } });
+    else handleSectionChange(b.seccion);
+  };
+
   const handleGuardLeave = () => {
     setGuardOpen(false);
     if (pendingSection) navigateTo(pendingSection);
@@ -185,6 +195,7 @@ function DashboardContent() {
         storeAllows={storeAllows}
         collapsed={sidebarCollapsed}
         onCollapsedChange={setSidebarCollapsed}
+        onSynkrito={activeStore ? () => { setMobileMenuOpen(false); setSynkritoAbierto(true); } : undefined}
       />
 
       <main
@@ -201,7 +212,7 @@ function DashboardContent() {
         />
 
         {/* data-track-root: zona sobre la que se miden las posiciones del mapa de clics */}
-        <div className="p-4 md:p-8" data-track-root>
+        <div className={cn("p-4 md:p-8", activeStore && "pb-24 md:pb-24")} data-track-root>
           {/*
            * LAZY MOUNT STRATEGY
            * Sections are mounted on first visit, then toggled with
@@ -278,6 +289,8 @@ function DashboardContent() {
 
       {/* Registro de actividad (solo con el aviso de privacidad aceptado) */}
       <ActivityTracker section={activeItem} />
+
+      <Synkrito abierto={synkritoAbierto} onAbierto={setSynkritoAbierto} pantalla={activeItem} onIr={irDesdeSynkrito} />
 
       <NavigationGuardDialog
         open={guardOpen}

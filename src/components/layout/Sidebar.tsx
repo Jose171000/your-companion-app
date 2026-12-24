@@ -12,9 +12,10 @@ import {
   Wallet,
   ChevronLeft,
   ChevronRight,
-  X, Users, Target } from "lucide-react";
+  X, Users, Target, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
 
 interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
@@ -69,6 +70,31 @@ interface SidebarProps {
   /** Estado de plegado controlado por el layout, para que el contenido ajuste su margen */
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** Abre el chat de Synkrito; sin él (nadie eligió tienda) no se muestra su tarjeta */
+  onSynkrito?: () => void;
+}
+
+/** La tarjeta de Synkrito al pie del menú. Plegado, solo su cara. */
+function TarjetaDeSynkrito({ onAbrir, plegado }: { onAbrir: () => void; plegado?: boolean }) {
+  if (plegado) {
+    return (
+      <button type="button" onClick={onAbrir} aria-label="Hablar con Synkrito" title="Hablar con Synkrito" className="mx-auto mb-3 block rounded-full transition-transform hover:scale-105">
+        <CaraDeSynkrito className="h-11 w-11" />
+      </button>
+    );
+  }
+  return (
+    <button type="button" onClick={onAbrir} aria-label="Hablar con Synkrito" className="group mx-4 mb-4 flex items-center gap-3 rounded-[14px] bg-[#111111] p-3 text-left text-white transition-colors hover:bg-black dark:bg-[#1F1F1F] dark:hover:bg-[#262626]">
+      <CaraDeSynkrito className="h-[46px] w-[46px]" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold leading-tight">Synkrito</span>
+        <span className="mt-0.5 block text-xs leading-snug text-white/70">Te guío y busco tus datos. Pregúntame.</span>
+      </span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFD21E] text-[#111111] transition-transform group-hover:translate-x-0.5">
+        <ArrowRight className="h-4 w-4" />
+      </span>
+    </button>
+  );
 }
 
 export function Sidebar({
@@ -82,6 +108,7 @@ export function Sidebar({
   storeAllows,
   collapsed: collapsedProp,
   onCollapsedChange,
+  onSynkrito,
 }: SidebarProps) {
   const [collapsedLocal, setCollapsedLocal] = useState(false);
   const collapsed = collapsedProp ?? collapsedLocal;
@@ -166,6 +193,7 @@ export function Sidebar({
               );
             })}
           </nav>
+          {onSynkrito && <TarjetaDeSynkrito onAbrir={onSynkrito} />}
         </aside>
       </>
     );
@@ -230,6 +258,8 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      {onSynkrito && <TarjetaDeSynkrito onAbrir={onSynkrito} plegado={collapsed} />}
 
       {/* Collapse Button */}
       <div className="p-4 border-t border-border dark:border-white/20">
