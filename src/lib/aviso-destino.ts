@@ -39,6 +39,8 @@ const textoDe = (v: unknown): string | undefined =>
 
 /** Qué abrir para un aviso. Sin producto ni venta, el aviso lleva a la pantalla de su tema. */
 export function destinoDe(n: AppNotification): DestinoDeAviso {
+  // Un aviso de la agencia ya se lee entero en la campana: no lleva a ninguna pantalla.
+  if (n.type === 'announcement') return { partes: {} };
   const storeId = n.store?.id;
   const productId = textoDe(n.meta?.productId);
   const orderId = textoDe(n.meta?.orderId);

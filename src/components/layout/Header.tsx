@@ -4,6 +4,7 @@ import {
   Bell,
   CheckCheck,
   LogOut,
+  Megaphone,
   Menu,
   AlertTriangle,
   Link2Off,
@@ -52,6 +53,7 @@ const notifIcon: Record<AppNotification["type"], React.ReactNode> = {
   "low-stock":     <AlertTriangle className="w-4 h-4 text-amber-500" />,
   "import":        <Upload className="w-4 h-4 text-primary" />,
   "reconciliation": <AlertTriangle className="w-4 h-4 text-amber-500" />,
+  "announcement":  <Megaphone className="w-4 h-4 text-foreground" />,
   "system":        <Bell className="w-4 h-4 text-muted-foreground" />,
 };
 
@@ -246,7 +248,7 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton }: HeaderP
                               <X className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed whitespace-pre-line break-words">
                             {notif.body}
                           </p>
                           <p className="text-[10px] text-muted-foreground/60 mt-1.5">

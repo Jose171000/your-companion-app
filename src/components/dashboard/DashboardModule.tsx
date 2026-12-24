@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Card, Kpi, LoadingGrid, SectionTitle } from "./DashboardParts";
 import { ClientInsights } from "./ClientInsights";
+import { Novedades } from "./Novedades";
 import { NegocioView } from "./NegocioView";
 import { AgencyControl } from "./AgencyControl";
 import {
@@ -190,6 +191,7 @@ export function DashboardModule() {
 
       <section className="space-y-6">
         {esAdmin && <SectionTitle title="Tu cuenta" subtitle="El resumen de tu propio negocio" />}
+        <Novedades />
         <MiNegocio />
         <ClientInsights />
       </section>

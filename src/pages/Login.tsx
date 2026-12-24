@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,7 +54,7 @@ export default function Login() {
           <div className="mb-10 text-center">
             {/* Logo */}
             <div className="mb-6 flex justify-center">
-              <img src="/logo_synkro.png" alt="Synkro AI Logo" className="h-20 md:h-24 w-auto object-contain" />
+              <Logo className="h-14 md:h-16" />
             </div>
             <h1 className="text-3xl font-bold text-[#111111] dark:text-[#F8F8F5] mb-3 tracking-tight">
               Bienvenido a Synkro AI

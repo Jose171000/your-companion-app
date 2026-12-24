@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Store } from "lucide-react";
@@ -31,7 +32,7 @@ export default function PublicStore() {
     <div className="min-h-screen bg-background text-foreground flex items-start justify-center px-4 py-12">
       <div className="w-full max-w-xl space-y-6">
         <div className="flex items-center gap-3">
-          <img src="/logo_synkro.png" alt="Synkro" className="h-8 w-auto" />
+          <Logo className="h-8" />
         </div>
 
         {isLoading ? (

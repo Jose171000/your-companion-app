@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { ReactNode } from "react";
 
 interface AuthShellProps {
@@ -25,7 +26,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
         <div className="p-8 md:p-12">
           <div className="mb-8 text-center">
             <div className="mb-6 flex justify-center">
-              <img src="/logo_synkro.png" alt="Synkro AI" className="h-16 md:h-20 w-auto object-contain" />
+              <Logo className="h-12 md:h-14" />
             </div>
             <h1 className="text-2xl md:text-3xl font-bold text-[#111111] dark:text-[#F8F8F5] mb-3 tracking-tight">
               {title}

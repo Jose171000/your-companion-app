@@ -8,6 +8,7 @@ export type NotificationType =
   | 'low-stock'
   | 'import'
   | 'reconciliation'
+  | 'announcement'
   | 'system';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error';
@@ -34,6 +35,10 @@ export interface NotificationList {
 export const notificationsApi = {
   list: (limit = 30) =>
     apiRequest<NotificationList>(`/notifications?limit=${limit}`, { method: 'GET' }),
+
+  /** Lo que la agencia escribió a la tienda (y lo de toda la plataforma). */
+  announcements: (storeId: string, limit = 20) =>
+    apiRequest<NotificationList>(`/notifications?type=announcement&storeId=${storeId}&limit=${limit}`, { method: 'GET' }),
 
   markRead: (id: string) =>
     apiRequest<{ message: string }>(`/notifications/${id}/read`, { method: 'PATCH' }),

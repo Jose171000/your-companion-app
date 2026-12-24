@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -123,7 +124,7 @@ export function Sidebar({
         >
           {/* Logo with close button */}
           <div className="flex items-center justify-between p-6 border-b border-border dark:border-white/20 h-24">
-              <img src="/logo_synkro.png" alt="Synkro AI Logo" className="h-12 w-auto object-contain" />
+              <Logo className="h-9" />
             <Button variant="ghost" size="icon" onClick={onMobileClose}>
               <X className="w-5 h-5" />
             </Button>
@@ -181,10 +182,10 @@ export function Sidebar({
       {/* Logo */}
       <div className="flex items-center gap-3 p-6 border-b border-border dark:border-white/20 h-24">
         {!collapsed ? (
-            <img src="/logo_synkro.png" alt="Synkro AI Logo" className="h-12 md:h-14 w-auto object-contain" />
+            <Logo className="h-9" />
         ) : (
           <div className="flex items-center justify-center w-full">
-            <img src="/logo_synkro.png" alt="Synkro AI Icon" className="h-8 w-8 object-cover object-left" />
+            <img src="/synkro-icono.png" alt="Synkro AI" className="h-9 w-9" />
           </div>
         )}
       </div>
