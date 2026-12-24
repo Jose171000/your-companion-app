@@ -30,6 +30,18 @@ export interface MensajeDelChat {
   error?: boolean;
 }
 
+/** En el celular el chat va pegado abajo y la persona elige su alto (parte de la pantalla, de 0 a 1). */
+export const ALTO_INICIAL = 0.5;
+export const ALTO_MAXIMO = 0.85;
+export const ALTO_MINIMO_PX = 150;
+/** Por debajo de esto se esconde el cuadro de texto: el poco espacio es para leer. */
+export const ALTO_COMPACTO_PX = 270;
+
+export function altoValido(alto: number, pantalla: number): number {
+  if (!Number.isFinite(alto)) return ALTO_INICIAL;
+  return Math.min(ALTO_MAXIMO, Math.max(alto, Math.min(ALTO_MAXIMO, ALTO_MINIMO_PX / Math.max(pantalla, 1))));
+}
+
 /** Los topes del servidor (src/synkrito/dto/mensaje.dto.ts). */
 export const MAX_MENSAJES = 20;
 export const MAX_TEXTO = 4000;

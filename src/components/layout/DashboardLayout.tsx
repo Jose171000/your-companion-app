@@ -144,9 +144,8 @@ function DashboardContent() {
     [activeItem, checkDirty, navigateTo]
   );
 
-  // Un botón de Synkrito: abre la pantalla (y su pestaña). En el celular el chat la tapa, así que se cierra.
+  // Un botón de Synkrito: abre la pantalla (y su pestaña). En el celular el chat se achica solo para dejarla ver.
   const irDesdeSynkrito = (b: BotonDeSynkrito) => {
-    if (isMobile) setSynkritoAbierto(false);
     if (b.pestana) pedirDestino({ storeId: activeStore?.id, seccion: "marketplaces", partes: { marketplaces: { pestana: b.pestana } } });
     else handleSectionChange(b.seccion);
   };

@@ -172,3 +172,24 @@
     border-radius: 3px;
   }
 }
+
+/* Synkrito en el celular: el chat va pegado abajo y todo lo demás usa el espacio que deja libre. */
+@media (max-width: 639px) {
+  .con-synkrito [data-track-root] {
+    padding-bottom: calc(var(--synkrito-alto) + 1.5rem);
+  }
+  .con-synkrito [data-ventana-fondo] {
+    bottom: var(--synkrito-alto);
+  }
+  .con-synkrito [data-ventana] {
+    top: calc((100dvh - var(--synkrito-alto)) / 2);
+    max-height: calc(100dvh - var(--synkrito-alto));
+    overflow-y: auto;
+  }
+  .con-synkrito [data-panel] {
+    bottom: var(--synkrito-alto);
+    height: auto;
+    max-height: calc(100dvh - var(--synkrito-alto));
+    overflow-y: auto;
+  }
+}

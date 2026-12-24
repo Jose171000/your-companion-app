@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Loader2, Paperclip, RotateCcw, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, Loader2, Paperclip, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStores } from "@/contexts/StoreContext";
 import { ACEPTAR_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 import type { Permiso } from "@/lib/store-permissions";
 import { synkritoApi } from "@/lib/synkrito-api";
-import { BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
+import { ALTO_COMPACTO_PX, ALTO_INICIAL, altoValido, BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
 import { cn } from "@/lib/utils";
 import { SaludoDeSynkrito } from "./SaludoDeSynkrito";
 import { TarjetaDePropuesta } from "./TarjetaDePropuesta";
@@ -42,6 +42,13 @@ function TextoDeRespuesta({ texto }: { texto: string }) {
   );
 }
 
+const CLAVE_ALTO = "synkrito_alto";
+/** Pegado abajo, a todo lo ancho: solo en pantallas angostas (el corte «sm» de los estilos). */
+const pegadoAbajo = () => window.matchMedia("(max-width: 639px)").matches;
+const altoGuardado = () => {
+  try { return altoValido(Number(localStorage.getItem(CLAVE_ALTO)) || ALTO_INICIAL, window.innerHeight); } catch { return ALTO_INICIAL; }
+};
+
 interface Props {
   abierto: boolean;
   onAbierto: (abierto: boolean) => void;
@@ -69,6 +76,9 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const archivo = useRef<HTMLInputElement>(null);
   const estaAbierto = useRef(abierto);
   estaAbierto.current = abierto;
+  const [alto, setAlto] = useState(altoGuardado);
+  const arrastre = useRef<{ y: number; alto: number } | null>(null);
+  const compacto = alto * window.innerHeight < ALTO_COMPACTO_PX;
   const campo = useRef<HTMLTextAreaElement>(null);
   const lista = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -85,7 +95,9 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
 
   useEffect(() => {
     const el = lista.current;
-    if (abierto && el) el.scrollTop = el.scrollHeight;
+    const ultimo = el?.lastElementChild as HTMLElement | null | undefined;
+    // Se muestra desde el comienzo de lo último: una respuesta larga se lee de arriba hacia abajo.
+    if (abierto && el && ultimo) el.scrollTop += ultimo.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
   }, [abierto, mensajes.length, espera]);
 
   // El campo crece con lo que se escribe, hasta un tope (2 px son sus bordes, que scrollHeight no cuenta).
@@ -94,9 +106,55 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight + 2, 120)}px`;
-  }, [borrador, abierto]);
+  }, [borrador, abierto, compacto]);
+
+  // La pantalla y las ventanas se acomodan al espacio que deja el chat (ver «Synkrito» en index.css).
+  const visible = abierto && !!storeId;
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    raiz.style.setProperty("--synkrito-alto", `${(alto * 100).toFixed(2)}dvh`);
+    raiz.classList.toggle("con-synkrito", visible);
+    return () => raiz.classList.remove("con-synkrito");
+  }, [alto, visible]);
+
+  // Una ventana abierta se queda con el foco y no dejaría escribir en el chat. Ese control escucha en `document`: se le corta un
+  // paso antes, solo cuando el foco va al chat, y los campos de la ventana reciben su aviso normal.
+  useEffect(() => {
+    if (!visible) return;
+    const enElChat = (x: EventTarget | null) => x instanceof Element && !!x.closest("[data-synkrito]");
+    const alEntrar = (e: FocusEvent) => { if (enElChat(e.target)) e.stopPropagation(); };
+    const alSalir = (e: FocusEvent) => { if (enElChat(e.relatedTarget)) e.stopPropagation(); };
+    const raiz = document.documentElement;
+    raiz.addEventListener("focusin", alEntrar);
+    raiz.addEventListener("focusout", alSalir);
+    return () => {
+      raiz.removeEventListener("focusin", alEntrar);
+      raiz.removeEventListener("focusout", alSalir);
+    };
+  }, [visible]);
 
   if (!storeId) return null;
+
+  const ponerAlto = (nuevo: number) => {
+    const a = altoValido(nuevo, window.innerHeight);
+    setAlto(a);
+    try { localStorage.setItem(CLAVE_ALTO, String(a)); } catch { /* no es indispensable */ }
+  };
+  const agarrar = (e: React.PointerEvent) => {
+    if (!pegadoAbajo() || (e.target as Element).closest("button")) return;
+    arrastre.current = { y: e.clientY, alto };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const arrastrar = (e: React.PointerEvent) => {
+    if (arrastre.current) ponerAlto(arrastre.current.alto + (arrastre.current.y - e.clientY) / window.innerHeight);
+  };
+  const soltar = () => { arrastre.current = null; };
+
+  const ir = (b: BotonDeSynkrito) => {
+    // Que se vea la pantalla a la que lleva, sin perder las instrucciones.
+    if (pegadoAbajo()) ponerAlto(Math.min(alto, 0.4));
+    onIr(b);
+  };
 
   const marcar = (id: string, n: number) => {
     enCurso.current[id] = n;
@@ -206,15 +264,45 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
         role="dialog"
         aria-label="Chat con Synkrito"
         data-track-ignore
+        data-synkrito
+        // Con una ventana abierta la app bloquea el desplazamiento de lo demás: el chat se tiene que poder seguir leyendo.
+        onTouchMove={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }}
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
+        className="fixed inset-x-0 bottom-0 z-40 pointer-events-auto flex h-[var(--synkrito-alto)] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
       >
-        <header className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-white">
+        <header
+          onPointerDown={agarrar}
+          onPointerMove={arrastrar}
+          onPointerUp={soltar}
+          onPointerCancel={soltar}
+          className="relative flex shrink-0 cursor-ns-resize touch-none select-none items-center gap-3 bg-[#111111] px-4 pb-2 pt-4 text-white sm:cursor-auto sm:touch-auto sm:select-auto sm:py-3"
+        >
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Alto del chat"
+            aria-valuenow={Math.round(alto * 100)}
+            aria-valuemin={0}
+            aria-valuemax={85}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+              e.preventDefault();
+              ponerAlto(alto + (e.key === "ArrowUp" ? 0.08 : -0.08));
+            }}
+            className="absolute inset-x-0 top-0 flex h-4 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFD21E] sm:hidden"
+          >
+            <span className="h-1 w-10 rounded-full bg-white/50" />
+          </div>
           <CaraDeSynkrito className="h-10 w-10" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold leading-tight">Synkrito</p>
             <p className="truncate text-xs text-white/70">{activeStore.name}</p>
           </div>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white sm:hidden" onClick={() => ponerAlto(compacto ? ALTO_INICIAL : 0)} aria-label={compacto ? "Agrandar el chat" : "Achicar el chat"}>
+            {compacto ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+          </Button>
           {mensajes.length > 0 && (
             <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={reiniciar} disabled={haciendo} aria-label="Empezar de nuevo" title="Empezar de nuevo">
               <RotateCcw className="h-4 w-4" />
@@ -261,7 +349,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
               {!!m.botones?.length && (
                 <div className="flex flex-wrap gap-2">
                   {m.botones.map((b) => (
-                    <Button key={b.texto} size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => onIr(b)}>{b.texto}</Button>
+                    <Button key={b.texto} size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => ir(b)}>{b.texto}</Button>
                   ))}
                 </div>
               )}
@@ -275,7 +363,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
           )}
         </div>
 
-        <form className="border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+        <form className={cn("shrink-0 border-t border-border p-3", compacto && "max-sm:hidden")} onSubmit={(e) => { e.preventDefault(); enviar(); }}>
           {(fotos.length > 0 || subiendo) && (
             <div className="mb-2 flex flex-wrap items-center gap-2">
               {fotos.map((f, i) => (
