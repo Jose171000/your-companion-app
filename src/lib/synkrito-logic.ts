@@ -6,10 +6,26 @@ export interface BotonDeSynkrito {
   pestana?: 'canales' | 'tablero' | 'ventas' | 'revision';
 }
 
+export type EstadoDePropuesta = 'pendiente' | 'haciendo' | 'hecha' | 'fallida' | 'descartada';
+
+/** Un cambio que Synkrito preparó y espera el clic de la persona. */
+export interface PropuestaDeSynkrito {
+  id: string;
+  titulo: string;
+  filas: { titulo: string; detalles: string[] }[];
+  avisos: string[];
+  boton: string;
+  delicada: boolean;
+  estado: EstadoDePropuesta;
+}
+
 export interface MensajeDelChat {
   de: 'persona' | 'synkrito';
   texto: string;
   botones?: BotonDeSynkrito[];
+  propuestas?: PropuestaDeSynkrito[];
+  /** Direcciones de las fotos que adjuntó la persona. */
+  fotos?: string[];
   /** La respuesta falló: se muestra, pero no se manda como parte de la conversación. */
   error?: boolean;
 }
@@ -17,15 +33,32 @@ export interface MensajeDelChat {
 /** Los topes del servidor (src/synkrito/dto/mensaje.dto.ts). */
 export const MAX_MENSAJES = 20;
 export const MAX_TEXTO = 4000;
+export const MAX_FOTOS = 8;
+
+export interface MensajeParaEnviar {
+  de: 'persona' | 'synkrito';
+  texto: string;
+  fotos?: string[];
+  propuestas?: { titulo: string; estado: Exclude<EstadoDePropuesta, 'haciendo'> }[];
+}
 
 /** Lo que se manda: los últimos mensajes, sin los errores ni las preguntas que se quedaron sin respuesta. Termina en la pregunta. */
-export function paraEnviar(mensajes: readonly MensajeDelChat[]): { de: 'persona' | 'synkrito'; texto: string }[] {
-  const utiles = mensajes.filter((m, i) => !m.error && !mensajes[i + 1]?.error);
+export function paraEnviar(mensajes: readonly MensajeDelChat[]): MensajeParaEnviar[] {
+  const utiles = mensajes.filter((m, i) => !m.error && !(m.de === 'persona' && mensajes[i + 1]?.error));
   const ultimos = utiles.slice(-MAX_MENSAJES);
   // No empieza por una respuesta suelta, sin su pregunta.
   const desde = ultimos.findIndex((m) => m.de === 'persona');
-  return ultimos.slice(Math.max(desde, 0)).map((m) => ({ de: m.de, texto: m.texto.slice(0, MAX_TEXTO) }));
+  return ultimos.slice(Math.max(desde, 0)).map((m) => ({
+    de: m.de,
+    texto: m.texto.slice(0, MAX_TEXTO),
+    ...(m.fotos?.length ? { fotos: m.fotos } : {}),
+    ...(m.propuestas?.length ? { propuestas: m.propuestas.map((p) => ({ titulo: p.titulo.slice(0, 120), estado: p.estado === 'haciendo' ? 'pendiente' as const : p.estado })) } : {}),
+  }));
 }
+
+/** La misma conversación con una propuesta en otro estado. */
+export const conEstado = (mensajes: readonly MensajeDelChat[], id: string, estado: EstadoDePropuesta): MensajeDelChat[] =>
+  mensajes.map((m) => (m.propuestas?.some((p) => p.id === id) ? { ...m, propuestas: m.propuestas.map((p) => (p.id === id ? { ...p, estado } : p)) } : m));
 
 export interface Trozo { texto: string; negrita?: boolean }
 export type Bloque =
@@ -66,7 +99,7 @@ export function sugerenciasPara(puede: (permiso: string) => boolean): string[] {
   const todas: [string, string][] = [
     ['analiticas.ver', '¿Cuánto vendí esta semana?'],
     ['analiticas.ver', '¿Qué productos se están por agotar?'],
-    ['productos.editar', '¿Cómo creo un producto?'],
+    ['productos.editar', 'Ayúdame a crear un producto'],
     ['canales.publicar', '¿Cómo publico en Falabella?'],
     ['productos.ver', '¿Qué productos no están publicados?'],
     ['ventas.ver', '¿Qué ventas tengo por enviar?'],

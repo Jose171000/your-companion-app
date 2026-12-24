@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, RotateCcw, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowUp, Loader2, Paperclip, RotateCcw, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStores } from "@/contexts/StoreContext";
+import { ACEPTAR_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 import type { Permiso } from "@/lib/store-permissions";
 import { synkritoApi } from "@/lib/synkrito-api";
-import { BotonDeSynkrito, enBloques, MAX_TEXTO, MensajeDelChat, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
+import { BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
 import { cn } from "@/lib/utils";
+import { SaludoDeSynkrito } from "./SaludoDeSynkrito";
+import { TarjetaDePropuesta } from "./TarjetaDePropuesta";
+
+/** Lo que puede cambiar con una acción de Synkrito: se vuelve a pedir para que la pantalla no quede vieja. */
+const CONSULTAS_QUE_CAMBIAN = ["products", "sync-listings", "sync-change-requests", "sync-change-requests-history", "sync-status", "product-sheet", "variant-compat"];
 
 /** El dibujo de Synkrito sobre un fondo claro: es negro, y en modo oscuro se perdería. */
 export function CaraDeSynkrito({ className }: { className?: string }) {
@@ -55,12 +63,20 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const vez = useRef(0);
   const enCurso = useRef<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
+  const queryClient = useQueryClient();
+  const [adjuntas, setAdjuntas] = useState<Record<string, string[]>>({});
+  const [subiendo, setSubiendo] = useState(false);
+  const archivo = useRef<HTMLInputElement>(null);
+  const estaAbierto = useRef(abierto);
+  estaAbierto.current = abierto;
   const campo = useRef<HTMLTextAreaElement>(null);
   const lista = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
 
   const mensajes = (storeId && charlas[storeId]) || [];
   const espera = !!storeId && !!pensando[storeId];
+  const haciendo = mensajes.some((m) => m.propuestas?.some((p) => p.estado === "haciendo"));
+  const fotos = (storeId && adjuntas[storeId]) || [];
 
   useEffect(() => {
     // En una pantalla táctil no: el teclado taparía las sugerencias.
@@ -87,32 +103,71 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     setPensando((p) => ({ ...p, [id]: n }));
   };
 
-  const preguntar = async (texto: string) => {
-    const limpio = texto.trim().slice(0, MAX_TEXTO);
-    if (!limpio || enCurso.current[storeId]) return;
+  const agregar = (id: string, m: MensajeDelChat) => setCharlas((c) => ({ ...c, [id]: [...(c[id] ?? []), m] }));
+
+  const preguntar = async (texto: string, conFotos: string[] = []) => {
+    const limpio = texto.trim().slice(0, MAX_TEXTO) || (conFotos.length ? "Te adjunto fotos." : "");
+    if (!limpio || enCurso.current[storeId] || haciendo) return;
     const id = storeId;
     const n = ++vez.current;
-    const conPregunta: MensajeDelChat[] = [...mensajes, { de: "persona", texto: limpio }];
+    const conPregunta: MensajeDelChat[] = [...mensajes, { de: "persona", texto: limpio, ...(conFotos.length ? { fotos: conFotos } : {}) }];
     setCharlas((c) => ({ ...c, [id]: conPregunta }));
     marcar(id, n);
     const r = await synkritoApi.preguntar(id, conPregunta, pantalla);
     if (enCurso.current[id] !== n) return;
     marcar(id, 0);
     const respuesta: MensajeDelChat = r.data
-      ? { de: "synkrito", texto: r.data.texto, botones: r.data.botones }
+      ? { de: "synkrito", texto: r.data.texto, botones: r.data.botones, propuestas: (r.data.propuestas ?? []).map((p) => ({ ...p, estado: "pendiente" as const })) }
       : { de: "synkrito", texto: r.error ?? "No pude responder. Inténtalo de nuevo.", error: true };
-    setCharlas((c) => ({ ...c, [id]: [...conPregunta, respuesta] }));
+    agregar(id, respuesta);
+  };
+
+  const ponerEstado = (id: string, propuesta: string, estado: "haciendo" | "hecha" | "fallida" | "descartada") =>
+    setCharlas((c) => ({ ...c, [id]: conEstado(c[id] ?? [], propuesta, estado) }));
+
+  const confirmar = async (propuesta: string) => {
+    if (haciendo || espera) return;
+    const id = storeId;
+    ponerEstado(id, propuesta, "haciendo");
+    const r = await synkritoApi.confirmar(id, propuesta);
+    ponerEstado(id, propuesta, r.data?.bien ? "hecha" : "fallida");
+    // Sin respuesta no se sabe si llegó a hacerse: se dice, para que no lo repita a ciegas.
+    const sinConexion = !r.data && /conexión/i.test(r.error ?? "");
+    agregar(id, r.data
+      ? { de: "synkrito", texto: r.data.texto, botones: r.data.botones }
+      : { de: "synkrito", texto: sinConexion ? "Se cortó la conexión. Revisa en la app si el cambio llegó a hacerse antes de pedírmelo de nuevo." : r.error ?? "No se pudo hacer.", error: true });
+    CONSULTAS_QUE_CAMBIAN.forEach((k) => void queryClient.invalidateQueries({ queryKey: [k] }));
+    if (!estaAbierto.current) (r.data?.bien ? toast.success : toast.error)(r.data?.bien ? "Synkrito terminó lo que le pediste" : "Synkrito no pudo hacer el cambio", { action: { label: "Ver", onClick: () => onAbierto(true) } });
+  };
+
+  const adjuntar = async (lista: FileList | null) => {
+    const archivos = [...(lista ?? [])].slice(0, MAX_FOTOS - fotos.length);
+    if (archivo.current) archivo.current.value = "";
+    if (!archivos.length) return;
+    const id = storeId;
+    setSubiendo(true);
+    const { validas, errores } = await prepararFotos(archivos);
+    if (errores.length) toast.error(resumenDeErrores(errores));
+    if (validas.length) {
+      const r = await synkritoApi.subirFotos(id, validas);
+      if (r.data) setAdjuntas((a) => ({ ...a, [id]: [...(a[id] ?? []), ...r.data!.fotos].slice(0, MAX_FOTOS) }));
+      else toast.error(r.error ?? "No se pudieron subir las fotos.");
+    }
+    setSubiendo(false);
+    campo.current?.focus();
   };
 
   const enviar = () => {
-    if (!borrador.trim() || espera) return;
-    void preguntar(borrador);
+    if ((!borrador.trim() && !fotos.length) || espera || haciendo || subiendo) return;
+    void preguntar(borrador, fotos);
     setBorrador("");
+    setAdjuntas((a) => ({ ...a, [storeId]: [] }));
   };
 
   const reiniciar = () => {
     marcar(storeId, 0);
     setCharlas((c) => ({ ...c, [storeId]: [] }));
+    setAdjuntas((a) => ({ ...a, [storeId]: [] }));
     campo.current?.focus();
   };
 
@@ -122,106 +177,146 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     requestAnimationFrame(() => boton.current?.focus());
   };
 
+  // Siempre montado, con el chat abierto o cerrado: lleva la cuenta de cuándo saludar.
+  const saludo = <SaludoDeSynkrito abierto={abierto} pantalla={pantalla} onAbrir={() => onAbierto(true)} />;
+
   if (!abierto) {
     return (
-      <button
-        ref={boton}
-        type="button"
-        onClick={() => onAbierto(true)}
-        aria-label="Hablar con Synkrito"
-        title="Hablar con Synkrito"
-        data-track="synkrito-abrir"
-        className="fixed bottom-4 right-4 z-40 h-14 w-14 rounded-full border-2 border-[#111111] bg-[#FFF1B8] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6 md:right-6"
-      >
-        <CaraDeSynkrito className="h-full w-full" />
-      </button>
+      <>
+        {saludo}
+        <button
+          ref={boton}
+          type="button"
+          onClick={() => onAbierto(true)}
+          aria-label="Hablar con Synkrito"
+          title="Hablar con Synkrito"
+          data-track="synkrito-abrir"
+          className="fixed bottom-4 right-4 z-40 h-14 w-14 rounded-full border-2 border-[#111111] bg-[#FFF1B8] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6 md:right-6"
+        >
+          <CaraDeSynkrito className="h-full w-full" />
+        </button>
+      </>
     );
   }
 
   return (
-    <section
-      role="dialog"
-      aria-label="Chat con Synkrito"
-      data-track-ignore
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }}
-      className="fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
-    >
-      <header className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-white">
-        <CaraDeSynkrito className="h-10 w-10" />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold leading-tight">Synkrito</p>
-          <p className="truncate text-xs text-white/70">{activeStore.name}</p>
-        </div>
-        {mensajes.length > 0 && (
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={reiniciar} aria-label="Empezar de nuevo" title="Empezar de nuevo">
-            <RotateCcw className="h-4 w-4" />
-          </Button>
-        )}
-        <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={cerrar} aria-label="Cerrar">
-          <X className="h-5 w-5" />
-        </Button>
-      </header>
-
-      <div ref={lista} className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm scrollbar-thin" aria-live="polite">
-        {mensajes.length === 0 && (
-          <div className="space-y-4">
-            <p className="w-fit max-w-[88%] rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5">
-              Hola, soy Synkrito. Te explico cómo hacer las cosas en Synkro y busco los datos de tu tienda. ¿Qué necesitas?
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {sugerenciasPara((p) => can(p as Permiso)).map((s) => (
-                <button key={s} type="button" onClick={() => void preguntar(s)} className="rounded-full border border-border px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted">
-                  {s}
-                </button>
-              ))}
-            </div>
+    <>
+      {saludo}
+      <section
+        role="dialog"
+        aria-label="Chat con Synkrito"
+        data-track-ignore
+        onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }}
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
+      >
+        <header className="flex items-center gap-3 bg-[#111111] px-4 py-3 text-white">
+          <CaraDeSynkrito className="h-10 w-10" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold leading-tight">Synkrito</p>
+            <p className="truncate text-xs text-white/70">{activeStore.name}</p>
           </div>
-        )}
+          {mensajes.length > 0 && (
+            <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={reiniciar} disabled={haciendo} aria-label="Empezar de nuevo" title="Empezar de nuevo">
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={cerrar} aria-label="Cerrar">
+            <X className="h-5 w-5" />
+          </Button>
+        </header>
 
-        {mensajes.map((m, i) => m.de === "persona" ? (
-          <p key={i} className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-[#FFD21E] px-3.5 py-2.5 text-[#111111]">{m.texto}</p>
-        ) : (
-          <div key={i} className="max-w-[92%] space-y-2">
-            <div className={cn("w-fit max-w-full break-words rounded-2xl rounded-tl-md px-3.5 py-2.5", m.error ? "bg-destructive/10 text-destructive" : "bg-muted")}>
-              <TextoDeRespuesta texto={m.texto} />
-            </div>
-            {!!m.botones?.length && (
+        <div ref={lista} className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm scrollbar-thin" aria-live="polite">
+          {mensajes.length === 0 && (
+            <div className="space-y-4">
+              <p className="w-fit max-w-[88%] rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5">
+                Hola, soy Synkrito. Te explico cómo hacer las cosas, busco los datos de tu tienda y preparo cambios para que los confirmes. ¿Qué necesitas?
+              </p>
               <div className="flex flex-wrap gap-2">
-                {m.botones.map((b) => (
-                  <Button key={b.texto} size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => onIr(b)}>{b.texto}</Button>
+                {sugerenciasPara((p) => can(p as Permiso)).map((s) => (
+                  <button key={s} type="button" onClick={() => void preguntar(s)} className="rounded-full border border-border px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted">
+                    {s}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          )}
 
-        {espera && (
-          <div className="flex w-fit items-center gap-1 rounded-2xl rounded-tl-md bg-muted px-3.5 py-3" role="status" aria-label="Synkrito está escribiendo">
-            {[0, 150, 300].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${d}ms` }} />)}
-          </div>
-        )}
-      </div>
+          {mensajes.map((m, i) => m.de === "persona" ? (
+            <div key={i} className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-[#FFD21E] px-3.5 py-2.5 text-[#111111]">
+              {!!m.fotos?.length && (
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {m.fotos.map((f, j) => <img key={f} src={f} alt={`Foto adjunta ${j + 1}`} className="h-14 w-14 rounded-lg object-cover" />)}
+                </div>
+              )}
+              <p className="whitespace-pre-wrap break-words">{m.texto}</p>
+            </div>
+          ) : (
+            <div key={i} className="max-w-[92%] space-y-2">
+              <div className={cn("w-fit max-w-full break-words rounded-2xl rounded-tl-md px-3.5 py-2.5", m.error ? "bg-destructive/10 text-destructive" : "bg-muted")}>
+                <TextoDeRespuesta texto={m.texto} />
+              </div>
+              {m.propuestas?.map((p) => (
+                <TarjetaDePropuesta key={p.id} propuesta={p} bloqueada={haciendo || espera} onConfirmar={() => void confirmar(p.id)} onDescartar={() => ponerEstado(storeId, p.id, "descartada")} />
+              ))}
+              {!!m.botones?.length && (
+                <div className="flex flex-wrap gap-2">
+                  {m.botones.map((b) => (
+                    <Button key={b.texto} size="sm" variant="outline" className="h-8 rounded-full text-xs" onClick={() => onIr(b)}>{b.texto}</Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
 
-      <form className="border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-        <div className="flex items-end gap-2">
-          <textarea
-            ref={campo}
-            value={borrador}
-            onChange={(e) => setBorrador(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
-            rows={1}
-            maxLength={MAX_TEXTO}
-            placeholder="Escribe tu pregunta…"
-            aria-label="Tu pregunta"
-            // 16 px en el celular: con menos, el iPhone acerca la pantalla al escribir.
-            className="max-h-[120px] min-h-[42px] flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
-          />
-          <Button type="submit" size="icon" disabled={!borrador.trim() || espera} aria-label="Enviar" className="h-10 w-10 shrink-0 rounded-xl bg-[#FFD21E] text-[#111111] hover:bg-[#FFD21E]/85">
-            <ArrowUp className="h-5 w-5" />
-          </Button>
+          {espera && (
+            <div className="flex w-fit items-center gap-1 rounded-2xl rounded-tl-md bg-muted px-3.5 py-3" role="status" aria-label="Synkrito está escribiendo">
+              {[0, 150, 300].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${d}ms` }} />)}
+            </div>
+          )}
         </div>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">Usa IA y puede equivocarse. Solo consulta, no cambia nada.</p>
-      </form>
-    </section>
+
+        <form className="border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+          {(fotos.length > 0 || subiendo) && (
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              {fotos.map((f, i) => (
+                <span key={f} className="relative">
+                  <img src={f} alt={`Foto ${i + 1}`} className="h-12 w-12 rounded-lg border border-border object-cover" />
+                  <button type="button" aria-label={`Quitar la foto ${i + 1}`} onClick={() => setAdjuntas((a) => ({ ...a, [storeId]: fotos.filter((x) => x !== f) }))} className="absolute -right-1.5 -top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#111111] text-white">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              ))}
+              {subiendo && <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Subiendo…</span>}
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            {can("productos.editar") && (
+              <>
+                <input ref={archivo} type="file" accept={ACEPTAR_FOTOS} multiple hidden onChange={(e) => void adjuntar(e.target.files)} />
+                <Button type="button" variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-xl" disabled={subiendo || fotos.length >= MAX_FOTOS} onClick={() => archivo.current?.click()} aria-label="Adjuntar fotos JPG" title="Adjuntar fotos JPG">
+                  <Paperclip className="h-5 w-5" />
+                </Button>
+              </>
+            )}
+            <textarea
+              ref={campo}
+              value={borrador}
+              onChange={(e) => setBorrador(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }}
+              rows={1}
+              maxLength={MAX_TEXTO}
+              placeholder="Pregunta o pide algo…"
+              aria-label="Tu mensaje"
+              // 16 px en el celular: con menos, el iPhone acerca la pantalla al escribir.
+              className="max-h-[120px] min-h-[42px] flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            />
+            <Button type="submit" size="icon" disabled={(!borrador.trim() && !fotos.length) || espera || haciendo || subiendo} aria-label="Enviar" className="h-10 w-10 shrink-0 rounded-xl bg-[#FFD21E] text-[#111111] hover:bg-[#FFD21E]/85">
+              <ArrowUp className="h-5 w-5" />
+            </Button>
+          </div>
+          <p className="mt-2 text-center text-[11px] text-muted-foreground">Usa IA y puede equivocarse. Nada cambia hasta que lo confirmes.</p>
+        </form>
+      </section>
+    </>
   );
 }

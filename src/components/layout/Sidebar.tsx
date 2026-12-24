@@ -88,7 +88,7 @@ function TarjetaDeSynkrito({ onAbrir, plegado }: { onAbrir: () => void; plegado?
       <CaraDeSynkrito className="h-[46px] w-[46px]" />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold leading-tight">Synkrito</span>
-        <span className="mt-0.5 block text-xs leading-snug text-white/70">Te guío y busco tus datos. Pregúntame.</span>
+        <span className="mt-0.5 block text-xs leading-snug text-white/70">Hago la chamba por ti. Pídeme algo.</span>
       </span>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFD21E] text-[#111111] transition-transform group-hover:translate-x-0.5">
         <ArrowRight className="h-4 w-4" />
