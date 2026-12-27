@@ -18,10 +18,14 @@ import { PrepareFalabellaDialog } from "./PrepareFalabellaDialog";
 import { PrepareRipleyDialog } from "./PrepareRipleyDialog";
 import { DescuentoGeneralDialog } from "@/components/marketplaces/DescuentoGeneralDialog";
 import { MAX_REGENERACION, RegeneracionMasivaDialog } from "./RegeneracionMasivaDialog";
+import { MejorarFichasDialog } from "./mejoras/MejorarFichasDialog";
+import { OptimizacionBanner } from "./mejoras/OptimizacionBanner";
+import { OptimizacionContext } from "./mejoras/OptimizacionCell";
+import { useMejoras } from "./mejoras/useMejoras";
 import { PublicacionMasivaDialog } from "./PublicacionMasivaDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ImagePlus, Loader2, Rocket, Sparkles, Trash2, X } from "lucide-react";
+import { ImagePlus, Loader2, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
@@ -139,6 +143,8 @@ export function ProductsModule() {
     queryFn: () => productsApi.summary(),
     staleTime: 30_000,
   });
+
+  const mejoras = useMejoras(storeId, ids, can("productos.editar"));
 
   // Al cambiar de tienda se empieza desde la primera página, sin filtros de la anterior.
   useEffect(() => {
@@ -273,7 +279,9 @@ export function ProductsModule() {
         onDescuento={products.length > 0 ? () => setDescuentoOpen(true) : undefined}
       />
 
-      <ProductsSummaryBar summary={summaryResult?.data} value={estado} onChange={handleEstadoChange} />
+      <OptimizacionBanner resumen={mejoras.resumen} lote={mejoras.lote} onMejorar={mejoras.abrir} onVerPropuestas={() => mejoras.abrir?.([])} />
+
+      <ProductsSummaryBar summary={summaryResult?.data} porMejorar={mejoras.resumen?.porMejorar} value={estado} onChange={handleEstadoChange} />
 
       {/* Solo en el filtro «Falta imagen en Falabella»: ahí están únicamente los que Falabella rechazó por sus imágenes. */}
       {estado === "falta-imagen" && can("canales.publicar") && products.length > 0 && (
@@ -306,7 +314,12 @@ export function ProductsModule() {
           {(seleccionados.size > 0 || loteActivo) && (
             <>
               <span className="text-muted-foreground">{seleccionados.size} seleccionado(s) (máx. {MAX_REGENERACION})</span>
-              <Button size="sm" className="gradient-primary" onClick={() => setRegenOpen(true)}>
+              {seleccionados.size > 0 && (
+                <Button size="sm" className="gradient-primary" onClick={() => mejoras.abrir?.(idsSeleccionados)}>
+                  <Wand2 className="w-3.5 h-3.5 mr-1.5" /> Mejorar fichas ({seleccionados.size})
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={() => setRegenOpen(true)}>
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" /> {loteActivo ? "Ver avance de la IA" : `Generar con IA (${seleccionados.size})`}
               </Button>
               {seleccionados.size > 0 && can("canales.publicar") && (
@@ -334,6 +347,7 @@ export function ProductsModule() {
       )}
 
       {/* Table */}
+      <OptimizacionContext.Provider value={mejoras.contexto}>
       <ProductsTable
         products={products}
         overview={overviewResult?.data}
@@ -349,6 +363,7 @@ export function ProductsModule() {
         onPrepareRipley={(p) => setRipleyTarget(p)}
         onSheet={(p) => setSheetTarget(p)}
       />
+      </OptimizacionContext.Provider>
 
       {/* Pagination */}
       {!isLoading && !isError && total > 0 && (
@@ -385,6 +400,8 @@ export function ProductsModule() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <MejorarFichasDialog {...mejoras.dialogo} />
 
       <PublicacionMasivaDialog        open={publicarOpen}
         onOpenChange={setPublicarOpen}

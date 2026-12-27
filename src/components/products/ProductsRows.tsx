@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./ProductCard";
 import { AccionesDeFila } from "./AccionesDeFila";
+import { OptimizacionCell } from "./mejoras/OptimizacionCell";
 import { CategoryCell, ChannelsCell, CompletenessCell, GroupChannelsCell, GroupCompletenessCell } from "./ProductStatusCells";
 
 export interface RowHandlers {
@@ -101,7 +102,7 @@ export function ProductRow({ product, overview, overviewLoading, variant, selecc
       <td className="px-3 py-3"><span className="text-sm font-semibold">{precio(product.price)}</span></td>
       <td className="px-3 py-3"><StockBadge stock={product.stock} /></td>
       <td className="px-3 py-3"><ChannelsCell overview={ov} intended={product.targetMarketplaces ?? []} loading={overviewLoading} /></td>
-      <td className="px-3 py-3"><CompletenessCell overview={ov} loading={overviewLoading} /></td>
+      <td className="px-3 py-3"><CompletenessCell overview={ov} loading={overviewLoading} />{!variant && <OptimizacionCell productId={product.id} />}</td>
       <td className="px-3 py-3"><RowActions product={product} {...handlers} /></td>
     </tr>
   );
@@ -149,7 +150,7 @@ export function GroupRows({ product, overview, overviewLoading, seleccion, ...ha
         <td className="px-3 py-3"><span className="text-sm font-semibold whitespace-nowrap">{rango}</span></td>
         <td className="px-3 py-3"><StockBadge stock={resumen.stockTotal} /></td>
         <td className="px-3 py-3"><GroupChannelsCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
-        <td className="px-3 py-3"><GroupCompletenessCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /></td>
+        <td className="px-3 py-3"><GroupCompletenessCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} /><OptimizacionCell productId={product.id} /></td>
         <td className="px-3 py-3">
           <GroupActions product={product} {...handlers} />
           <p className="text-right text-[10px] text-muted-foreground mt-0.5">{abierto ? "Ocultar variantes" : "Ver variantes"}</p>
@@ -193,12 +194,12 @@ export function GroupCard({ product, overview, overviewLoading, seleccion, ...ha
           <GroupCompletenessCell overviews={overviews} total={resumen.variantCount} loading={overviewLoading} />
         </div>
       </button>
-      <div className="px-4 pb-3"><GroupActions product={product} {...handlers} /></div>
+      <div className="px-4 pb-3"><OptimizacionCell productId={product.id} /><GroupActions product={product} {...handlers} /></div>
       {abierto && (
         <div className="border-l-2 border-border ml-6 divide-y divide-border/50">
           {isLoading && <Skeleton className="h-16 w-full m-3" />}
           {variantes.map((v) => (
-            <ProductCard key={v.id} product={v} overview={overview?.[v.id]} overviewLoading={overviewLoading} onEdit={handlers.onEdit} onDelete={handlers.onDelete} onRegenerate={handlers.onRegenerate} onPublish={handlers.onPublish} onSheet={handlers.onSheet} />
+            <ProductCard key={v.id} variante product={v} overview={overview?.[v.id]} overviewLoading={overviewLoading} onEdit={handlers.onEdit} onDelete={handlers.onDelete} onRegenerate={handlers.onRegenerate} onPublish={handlers.onPublish} onSheet={handlers.onSheet} />
           ))}
         </div>
       )}

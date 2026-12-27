@@ -1,4 +1,6 @@
-import { Edit, MoreHorizontal, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { Edit, MoreHorizontal, SlidersHorizontal, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { useContext } from "react";
+import { OptimizacionContext } from "./mejoras/OptimizacionCell";
 import { Product } from "@/lib/products-api";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,6 +15,7 @@ export function AccionesDeFila({ producto, etiqueta, onSheet, onRegenerate, onEd
   onSheet: (p: Product) => void; onRegenerate: (p: Product) => void; onEdit: (p: Product) => void; onDelete: (p: Product) => void;
 }) {
   const { can } = useStores();
+  const { mejorar } = useContext(OptimizacionContext);
   const hayMenu = can("productos.editar") || can("productos.eliminar");
   return (
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
@@ -26,6 +29,7 @@ export function AccionesDeFila({ producto, etiqueta, onSheet, onRegenerate, onEd
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             {can("productos.editar") && <DropdownMenuItem onClick={() => onEdit(producto)}><Edit className="w-4 h-4 mr-2" />{etiqueta ? `Editar ${etiqueta}` : "Editar"}</DropdownMenuItem>}
+            {can("productos.editar") && mejorar && <DropdownMenuItem onClick={() => mejorar(producto.id)}><Wand2 className="w-4 h-4 mr-2" />Mejorar ficha</DropdownMenuItem>}
             {can("productos.editar") && <DropdownMenuItem onClick={() => onRegenerate(producto)}><Sparkles className="w-4 h-4 mr-2" />Regenerar con IA</DropdownMenuItem>}
             {can("productos.eliminar") && can("productos.editar") && <DropdownMenuSeparator />}
             {can("productos.eliminar") && <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(producto)}><Trash2 className="w-4 h-4 mr-2" />{etiqueta ? `Eliminar ${etiqueta}` : "Eliminar"}</DropdownMenuItem>}

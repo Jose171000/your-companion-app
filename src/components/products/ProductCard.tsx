@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccionesDeFila } from "./AccionesDeFila";
+import { OptimizacionCell } from "./mejoras/OptimizacionCell";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Seleccion } from "./ProductsRows";
 
@@ -18,9 +19,11 @@ interface ProductCardProps {
   onPublish?: (product: Product) => void;
   onSheet?: (product: Product) => void;
   seleccion?: Seleccion;
+  /** Es una variante dentro de su grupo: el puntaje se muestra una sola vez, en el grupo. */
+  variante?: boolean;
 }
 
-export function ProductCard({ product, overview, overviewLoading, onEdit, onDelete, onRegenerate, onSheet, seleccion }: ProductCardProps) {
+export function ProductCard({ product, overview, overviewLoading, onEdit, onDelete, onRegenerate, onSheet, seleccion, variante }: ProductCardProps) {
   const marketplaces = product.targetMarketplaces ?? [];
 
   return (
@@ -82,6 +85,7 @@ export function ProductCard({ product, overview, overviewLoading, onEdit, onDele
           <CategoryCell overview={overview} loading={overviewLoading} />
           <ChannelsCell overview={overview} intended={marketplaces} loading={overviewLoading} />
           <CompletenessCell overview={overview} loading={overviewLoading} />
+          {!variante && <OptimizacionCell productId={product.id} />}
         </div>
 
         {/* Una sola acción a la vista, igual que en el escritorio */}

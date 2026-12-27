@@ -1,3 +1,4 @@
+import type { LoteDeMejoras, MejoraAprobada, ResumenDeOptimizacion, RevisionDeFicha } from './mejoras-logic';
 import { apiRequest, apiRequestMultipart, apiDownload } from './api';
 
 // ─────────────────────────────────────────────
@@ -144,7 +145,7 @@ export interface ProductsQueryParams {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
-  estado?: 'sin-categoria' | 'sin-publicar' | 'con-error' | 'incompletos' | 'sin-fotos' | 'falta-imagen';
+  estado?: 'sin-categoria' | 'sin-publicar' | 'con-error' | 'incompletos' | 'sin-fotos' | 'falta-imagen' | 'por-mejorar';
   /** Pide las variantes de un grupo en vez de una sola fila por grupo */
   groupId?: string;
   sortBy?: 'createdAt' | 'name' | 'price' | 'stock' | 'sku';
@@ -271,6 +272,17 @@ export interface VistaDeGuiaDeTallas {
   tallas: string[];
 }
 
+/** Pide un dato por producto en tandas de 100 ids y junta las respuestas; solo falla si fallan todas. */
+async function porTandas<T>(ids: string[], pedir: (tanda: string[]) => Promise<{ data?: Record<string, T>; error?: string }>): Promise<{ data?: Record<string, T>; error?: string }> {
+  const TANDA = 100;
+  const tandas: string[][] = [];
+  for (let i = 0; i < ids.length; i += TANDA) tandas.push(ids.slice(i, i + TANDA));
+  const respuestas = await Promise.all(tandas.map(pedir));
+  const falla = respuestas.find((r) => r.error);
+  if (falla && respuestas.every((r) => r.error)) return { error: falla.error };
+  return { data: Object.assign({}, ...respuestas.map((r) => r.data ?? {})) };
+}
+
 export const productsApi = {
   getSizeChart: (groupId: string) => apiRequest<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart`, { method: 'GET' }),
   generateSizeChart: (groupId: string, releer = false) =>
@@ -282,6 +294,23 @@ export const productsApi = {
   },
   saveSizeChart: (groupId: string, guia: GuiaDeTallas) =>
     apiRequest<VistaDeGuiaDeTallas>(`/products/groups/${groupId}/size-chart`, { method: 'PUT', body: JSON.stringify(guia) }),
+
+  /** Qué tan completas están las fichas de la tienda y cuáles conviene mejorar primero (no usa IA) */
+  optimizationSummary: () => apiRequest<ResumenDeOptimizacion>('/products/optimization/summary', { method: 'GET' }),
+
+  /** Puntaje de la ficha de cada producto y qué le falta (no usa IA) */
+  optimization: (ids: string[]) => porTandas(ids, (t) => apiRequest<Record<string, RevisionDeFicha>>(`/products/optimization?ids=${t.join(',')}`, { method: 'GET' })),
+
+  /** La IA prepara mejoras para estas fichas, sin guardar nada; corre en segundo plano */
+  prepareImprovements: (productIds: string[]) =>
+    apiRequest<LoteDeMejoras>('/products/improvements', { method: 'POST', body: JSON.stringify({ productIds }) }),
+
+  /** Avance y propuestas de una tanda de mejoras */
+  improvements: (id: string) => apiRequest<LoteDeMejoras>(`/products/improvements/${id}`, { method: 'GET' }),
+
+  /** Guarda solo lo aprobado */
+  applyImprovements: (id: string, items: MejoraAprobada[]) =>
+    apiRequest<LoteDeMejoras & { aplicado: { fichas: number; datos: number; canales: string[] } }>(`/products/improvements/${id}/apply`, { method: 'POST', body: JSON.stringify({ items }) }),
 
   /** Regenerar con IA varios productos seleccionados (solo lo vacío); corre en segundo plano y devuelve el lote con cada producto «en cola» */
   regenerateMany: (dto: { productIds: string[]; tone?: string; sobrescribir?: boolean }) =>
@@ -303,17 +332,7 @@ export const productsApi = {
   /** Categoría real, estado en cada canal y qué falta, de los productos indicados */
   // Los ids van en la dirección y el servidor acepta un máximo por consulta: con muchas filas (o grupos con muchas
   // variantes) una sola consulta fallaba y las columnas «Canales» y «Datos» quedaban vacías. Se piden en tandas.
-  overview: async (ids: string[]): Promise<{ data?: Record<string, ProductOverview>; error?: string }> => {
-    const TANDA = 100;
-    const tandas: string[][] = [];
-    for (let i = 0; i < ids.length; i += TANDA) tandas.push(ids.slice(i, i + TANDA));
-    const respuestas = await Promise.all(
-      tandas.map((t) => apiRequest<Record<string, ProductOverview>>(`/products/overview?ids=${t.join(',')}`, { method: 'GET' })),
-    );
-    const falla = respuestas.find((r) => r.error);
-    if (falla && respuestas.every((r) => r.error)) return { error: falla.error };
-    return { data: Object.assign({}, ...respuestas.map((r) => r.data ?? {})) };
-  },
+  overview: (ids: string[]) => porTandas(ids, (t) => apiRequest<Record<string, ProductOverview>>(`/products/overview?ids=${t.join(',')}`, { method: 'GET' })),
 
   /** Obtener un producto por ID */
   findOne: (id: string) =>
