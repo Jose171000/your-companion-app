@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { alPedirDestino, descartarDestino, pedirDestino } from "@/lib/aviso-destino";
 import { Synkrito } from "@/components/synkrito/Synkrito";
 import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
+import { LineaGraficaModule } from "@/components/linea-grafica/LineaGraficaModule";
 import { ReferidosModule } from "@/components/referidos/ReferidosModule";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
@@ -31,6 +32,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   estrategia:    { title: "Estrategia",        subtitle: "En qué va la gestión y qué falta" },
   products:      { title: "Productos",         subtitle: "Gestiona tu catálogo de productos" },
   "ai-products": { title: "IA para Productos", subtitle: "Optimiza tus productos con inteligencia artificial" },
+  linea:         { title: "Línea gráfica",     subtitle: "Lo que Synkrito usa en las imágenes y textos de tu tienda" },
   marketplaces:  { title: "Marketplaces",      subtitle: "Conecta y sincroniza tus canales de venta" },
   crm:           { title: "CRM",                subtitle: "Tus prospectos y en qué etapa está cada uno" },
   analytics:     { title: "Analíticas",        subtitle: "Tus ventas y el rendimiento de tus canales" },
@@ -40,7 +42,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   settings:      { title: "Configuración",     subtitle: "Ajustes de tu cuenta y preferencias" },
 };
 
-const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "marketplaces", "analytics", "crm", "referidos", "admin"];
+const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "admin"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
 
@@ -95,6 +97,8 @@ function DashboardContent() {
     if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore && can("estrategia.ver"));
     // La agencia los lleva en Superadmin › Referidos; el resto recomienda desde aquí, tenga la tienda que tenga.
     if (id === "referidos") return !canSeeAdmin;
+    // Es de una tienda concreta: sin tienda no hay nada que mostrar.
+    if (id === "linea") return !!activeStore && can("productos.ver");
     if (!activeStore) return true;
     switch (id) {
       case "products":    return can("productos.ver");
@@ -241,6 +245,12 @@ function DashboardContent() {
           {canSee("products") && (
             <div style={{ display: activeItem === "products" ? "block" : "none" }}>
               {mounted.has("products") && <ProductsModule />}
+            </div>
+          )}
+
+          {canSee("linea") && activeStore && (
+            <div style={{ display: activeItem === "linea" ? "block" : "none" }}>
+              {mounted.has("linea") && <LineaGraficaModule key={activeStore.id} storeId={activeStore.id} puedeEditar={can("productos.editar")} />}
             </div>
           )}
 

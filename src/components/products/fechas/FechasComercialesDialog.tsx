@@ -13,12 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useCalmado } from "../combos/ProductosDelCombo";
+import { datosDe as datos, lineaApi } from "@/lib/linea-api";
+import { marcaInicial, sirveParaImagenes, type Marca } from "@/lib/linea-logic";
+import { useStores } from "@/contexts/StoreContext";
 import { ElegirProductos } from "./ElegirProductos";
-
-const datos = <T,>(r: { data?: T; error?: string }): T => {
-  if (r.error || r.data === undefined) throw new Error(r.error ?? "No se pudo completar");
-  return r.data as T;
-};
+import { UsarLineaGrafica } from "./UsarLineaGrafica";
 
 function Marco({ titulo, detalle, url, alt, cargando, vertical, children }: { titulo: string; detalle: string; url?: string | null; alt: string; cargando?: boolean; vertical?: boolean; children?: React.ReactNode }) {
   return (
@@ -71,6 +70,12 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
   const [hasta, setHasta] = useState("");
   const [conVariantes, setConVariantes] = useState(true);
   const [enviar, setEnviar] = useState(true);
+  // Sin tocar (undefined) se usa la línea gráfica si la tienda la tiene; nulo = la persona la quitó.
+  const [marcaElegida, setMarca] = useState<Marca | null>();
+  const { activeStore } = useStores();
+  const linea = useQuery({ queryKey: ["linea-grafica", activeStore?.id], queryFn: async () => datos(await lineaApi.ver()), enabled: open && !!activeStore, retry: false });
+  const conLinea = linea.data && sirveParaImagenes(linea.data) ? linea.data : null;
+  const marca = conLinea ? (marcaElegida === undefined ? marcaInicial(conLinea) : marcaElegida) : null;
 
   const estado = useQuery({
     queryKey: ["commercial-dates"],
@@ -84,7 +89,7 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
   useEffect(() => {
     if (!open) return;
     setProductos(iniciales.slice(0, MAX_ELEGIDOS)); setVisto(iniciales[0]?.id);
-    setFecha(null); setConVariantes(true); setEnviar(true);
+    setFecha(null); setConVariantes(true); setEnviar(true); setMarca(undefined);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (open && !fecha && estado.data) elegirFecha(estado.data.fechas[0]);
@@ -97,9 +102,10 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
   const enVista = productos.find((p) => p.id === visto) ?? productos[0];
   const elMensaje = useCalmado(mensaje.trim(), 500);
   const sinFoto = !!enVista && !enVista.images?.length;
-  const pedido: Omit<VerArte, "formato"> | null = fecha && enVista && !sinFoto && elMensaje.length >= 3 ? { fecha: fecha.id, mensaje: elMensaje, productId: enVista.id } : null;
+  const pedido: Omit<VerArte, "formato"> | null = !linea.isLoading && fecha && enVista && !sinFoto && elMensaje.length >= 3 ? { fecha: fecha.id, mensaje: elMensaje, productId: enVista.id, marca } : null;
   const useArte = (formato: VerArte["formato"]) => useQuery({
-    queryKey: ["fecha-arte", formato, pedido],
+    // Con la fecha en que se leyó la línea: si cambió un logo o un color, la imagen es otra.
+    queryKey: ["fecha-arte", formato, pedido, marca && linea.dataUpdatedAt],
     queryFn: async () => datos(await fechasApi.arte({ ...pedido!, formato })).imagen,
     enabled: open && !!pedido, placeholderData: keepPreviousData, retry: false, staleTime: 5 * 60_000,
   });
@@ -118,7 +124,7 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
     onError: (e: Error) => toast.error(e.message),
   });
   const crear = useMutation({
-    mutationFn: async () => datos(await fechasApi.crear({ fecha: fecha!.id, mensaje: mensaje.trim(), productIds: productos.map((p) => p.id), conVariantes: conVariantes && hayVariantes, desde, hasta, enviar })),
+    mutationFn: async () => datos(await fechasApi.crear({ fecha: fecha!.id, mensaje: mensaje.trim(), productIds: productos.map((p) => p.id), conVariantes: conVariantes && hayVariantes, desde, hasta, enviar, marca })),
     onSuccess: (r) => {
       toast.success(r.empieza ? `Poniendo las fotos en ${r.productos} ${r.productos === 1 ? "producto" : "productos"}. Te avisamos al terminar.` : "Programado. Las fotos se ponen y se quitan solas.");
       setProductos([]); setVisto(undefined);
@@ -179,6 +185,7 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
                     <div className="min-w-0 space-y-1.5"><Label htmlFor="fecha-desde">Desde</Label><Input id="fecha-desde" type="date" min={hoy} value={desde} onChange={(e) => setDesde(e.target.value)} /></div>
                     <div className="min-w-0 space-y-1.5"><Label htmlFor="fecha-hasta">Hasta (incluido)</Label><Input id="fecha-hasta" type="date" min={desde || hoy} value={hasta} onChange={(e) => setHasta(e.target.value)} /></div>
                   </div>
+                  {conLinea && <UsarLineaGrafica linea={conLinea} marca={marca} onChange={setMarca} />}
                   <div className="space-y-1">
                     <label className="flex items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={enviar} onCheckedChange={(x) => setEnviar(x === true)} /> Enviar también a los canales donde están publicados</label>
                     <p className="pl-6 text-xs text-muted-foreground">{enviar ? "Se envían al ponerlas y otra vez al quitarlas. Un canal puede rechazar fotos con texto." : "Solo se guardan en Synkro."}</p>

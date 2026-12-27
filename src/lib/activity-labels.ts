@@ -4,6 +4,7 @@ const SECCIONES: Record<string, string> = {
   dashboard: 'Dashboard',
   products: 'Productos',
   'ai-products': 'IA Productos',
+  linea: 'Línea gráfica',
   marketplaces: 'Marketplaces',
   analytics: 'Analíticas',
   crm: 'CRM',

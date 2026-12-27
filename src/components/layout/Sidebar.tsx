@@ -12,7 +12,7 @@ import {
   Wallet,
   ChevronLeft,
   ChevronRight,
-  X, Users, Target, ArrowRight, Gift } from "lucide-react";
+  X, Users, Target, ArrowRight, Gift, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
@@ -40,7 +40,8 @@ export function isSectionAllowed(
   if (isAdmin) return true;
   if (ALWAYS_ALLOWED.includes(sectionId)) return true;
   if (!allowedSections || allowedSections.length === 0) return true;
-  return allowedSections.includes(sectionId);
+  // La línea gráfica es parte de Productos: se ve con ese mismo permiso.
+  return allowedSections.includes(sectionId === "linea" ? "products" : sectionId);
 }
 
 const navItems: NavItem[] = [
@@ -48,6 +49,7 @@ const navItems: NavItem[] = [
   { icon: Target, label: "Estrategia", id: "estrategia", badge: "Nuevo" },
   { icon: Package, label: "Productos", id: "products" },
   { icon: Sparkles, label: "IA Productos", id: "ai-products" },
+  { icon: Palette, label: "Línea gráfica", id: "linea", badge: "Nuevo" },
   { icon: Store, label: "Marketplaces", id: "marketplaces" },
   { icon: BarChart3, label: "Analíticas", id: "analytics" },
   { icon: Users, label: "CRM", id: "crm" },

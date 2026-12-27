@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import type { Marca } from './linea-logic';
 import type { EstadoDeCampana, FechaComercial, ProximaFecha } from './fechas-logic';
 
 export interface Campana {
@@ -7,8 +8,8 @@ export interface Campana {
   /** Por qué no se pudo en alguno. */
   aviso: string | null;
 }
-export interface VerArte { fecha: FechaComercial; mensaje: string; productId: string; formato: 'foto' | 'redes'; completa?: boolean }
-export interface NuevaCampana { fecha: FechaComercial; mensaje: string; productIds: string[]; conVariantes: boolean; desde: string; hasta: string; enviar: boolean }
+export interface VerArte { fecha: FechaComercial; mensaje: string; productId: string; formato: 'foto' | 'redes'; completa?: boolean; marca?: Marca | null }
+export interface NuevaCampana { fecha: FechaComercial; mensaje: string; productIds: string[]; conVariantes: boolean; desde: string; hasta: string; enviar: boolean; marca?: Marca | null }
 
 const enviar = <T>(ruta: string, cuerpo: unknown = {}) => apiRequest<T>(ruta, { method: 'POST', body: JSON.stringify(cuerpo) });
 

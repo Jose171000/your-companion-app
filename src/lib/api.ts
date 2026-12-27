@@ -1,3 +1,4 @@
+import { esDeTienda } from './rutas-de-tienda';
 // API Configuration
 // In development, use localhost. In production, this will be your deployed backend URL.
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -99,7 +100,7 @@ async function apiRequest<T>(
 
     // Todo lo de canales ocurre dentro de la tienda activa. El servidor la
     // comprueba en cada petición: este encabezado solo dice cuál se está viendo.
-    if (endpoint.startsWith('/sync/') || endpoint.startsWith('/reports/') || endpoint.startsWith('/dashboard/summary') || endpoint.startsWith('/dashboard/insights') || endpoint.startsWith('/export/') || endpoint.startsWith('/bulk-upload/') || endpoint.startsWith('/ai/products/') || endpoint.startsWith('/products')) {
+    if (esDeTienda(endpoint)) {
       try {
         const storeId = localStorage.getItem('active_store_id');
         if (storeId) (headers as Record<string, string>)['X-Store-Id'] = storeId;
@@ -154,7 +155,7 @@ async function apiRequestMultipart<T>(
       (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
     }
     // La carga masiva publica en los canales de la tienda activa, y los productos nuevos nacen en ella.
-    if (endpoint.startsWith('/bulk-upload/') || endpoint.startsWith('/products') || endpoint.startsWith('/sync/')) {
+    if (esDeTienda(endpoint)) {
       try {
         const storeId = localStorage.getItem('active_store_id');
         if (storeId) (headers as Record<string, string>)['X-Store-Id'] = storeId;
@@ -209,7 +210,7 @@ async function apiDownload(
     (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
   }
   // La plantilla de carga masiva depende de la tienda activa (sus canales conectados).
-  if (endpoint.startsWith('/bulk-upload/') || endpoint.startsWith('/sync/orders/') || endpoint.startsWith('/sync/intercorp/') || endpoint.startsWith('/export/') || endpoint.startsWith('/reports/')) {
+  if (esDeTienda(endpoint)) {
     try {
       const storeId = localStorage.getItem('active_store_id');
       if (storeId) (headers as Record<string, string>)['X-Store-Id'] = storeId;
