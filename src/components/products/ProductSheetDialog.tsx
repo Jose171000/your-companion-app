@@ -769,6 +769,7 @@ function FichaDeProducto({
               {!modoGrupo && product && (
                 <FotosDelProducto
                   productId={product.id}
+                  nombre={product.name}
                   fotos={hoja.product.images}
                   canales={[...new Set(hoja.channels.filter((c) => c.linkId && ["falabella", "mercadolibre", "woocommerce", "ripley", "intercorp"].includes(c.marketplace)).map((c) => c.marketplace))]}
                   bloqueado={!!cambios}
@@ -778,6 +779,7 @@ function FichaDeProducto({
               {modoGrupo && grupoId && fotosGrupo.data?.data && (
                 <FotosDelProducto
                   productId={product?.id ?? grupoId}
+                  nombre={product?.name}
                   grupoId={grupoId}
                   variantes={fotosGrupo.data.data.variantes}
                   distintas={fotosGrupo.data.data.distintas}

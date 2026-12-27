@@ -615,6 +615,7 @@ export function ProductFormDialog({
                 <Separator />
                 <FotosDelProducto
                   productId={product.id}
+                  nombre={product.name}
                   fotos={fotosActuales.map((i) => i.url)}
                   canales={[...new Set((infoDelProducto?.channels ?? []).map((c) => c.marketplace).filter((m) => ["falabella", "mercadolibre", "woocommerce", "ripley"].includes(m)))]}
                   bloqueado={formIsDirty}

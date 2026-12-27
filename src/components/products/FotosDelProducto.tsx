@@ -1,7 +1,8 @@
 import { DragEvent, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ImagePlus, Star, X } from "lucide-react";
+import { FotosConIaDialog } from "./fotos-ia/FotosConIaDialog";
+import { Camera, ChevronLeft, ChevronRight, ImagePlus, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useStores } from "@/contexts/StoreContext";
@@ -18,8 +19,9 @@ type Foto = { url: string; archivo?: File };
  * Las fotos del producto en su ficha: añadir, quitar y ordenar (la primera es la principal). Se guardan en Synkro y solo salen a los
  * canales con «Guardar y enviar a los canales».
  */
-export function FotosDelProducto({ productId, grupoId, variantes = 1, distintas = false, fotos, canales, bloqueado, onDone }: {
+export function FotosDelProducto({ productId, nombre = "", grupoId, variantes = 1, distintas = false, fotos, canales, bloqueado, onDone }: {
   productId: string;
+  nombre?: string;
   /** Con `grupoId` las fotos se aplican a todas las variantes del grupo */
   grupoId?: string;
   variantes?: number;
@@ -33,6 +35,7 @@ export function FotosDelProducto({ productId, grupoId, variantes = 1, distintas 
   onDone: () => void;
 }) {
   const { can } = useStores();
+  const [conIa, setConIa] = useState(false);
   const puede = can("productos.editar");
   const entrada = useRef<HTMLInputElement>(null);
   const [lista, setLista] = useState<Foto[]>(fotos.map((url) => ({ url })));
@@ -84,7 +87,11 @@ export function FotosDelProducto({ productId, grupoId, variantes = 1, distintas 
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEncima(false); }}
       onDrop={(e) => { if (!traeArchivos(e)) return; e.preventDefault(); setEncima(false); void anadir(Array.from(e.dataTransfer.files)); }}
     >
-      <Label className="text-xs">{grupoId ? `Fotos de todas las variantes (${lista.length}/${MAXIMO})` : `Fotos (${lista.length}/${MAXIMO})`}</Label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className="text-xs">{grupoId ? `Fotos de todas las variantes (${lista.length}/${MAXIMO})` : `Fotos (${lista.length}/${MAXIMO})`}</Label>
+        {puede && fotos.length > 0 && productId !== grupoId && <Button type="button" size="sm" variant="outline" className="h-8" disabled={cambiado || bloqueado} title={cambiado || bloqueado ? "Guarda primero los otros cambios" : undefined} onClick={() => setConIa(true)}><Camera className="mr-1.5 h-3.5 w-3.5" />Crear con IA</Button>}
+      </div>
+      {conIa && <FotosConIaDialog open producto={{ id: productId, name: nombre }} onClose={() => setConIa(false)} onAgregadas={onDone} />}
       {grupoId && distintas && <p className="text-[11px] text-amber-600">Las variantes tienen fotos distintas: aquí ves las de la primera. Si guardas, las {variantes} variantes quedarán con esta misma lista y perderán las suyas.</p>}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {lista.map((f, i) => (

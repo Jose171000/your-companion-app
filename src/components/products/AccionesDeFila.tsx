@@ -1,5 +1,6 @@
-import { Edit, MoreHorizontal, SlidersHorizontal, Sparkles, Trash2, Wand2 } from "lucide-react";
-import { useContext } from "react";
+import { Camera, Edit, MoreHorizontal, SlidersHorizontal, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { useContext, useState } from "react";
+import { FotosConIaDialog } from "./fotos-ia/FotosConIaDialog";
 import { OptimizacionContext } from "./mejoras/OptimizacionCell";
 import { Product } from "@/lib/products-api";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export function AccionesDeFila({ producto, etiqueta, onSheet, onRegenerate, onEd
 }) {
   const { can } = useStores();
   const { mejorar } = useContext(OptimizacionContext);
+  const [conFotosIa, setConFotosIa] = useState(false);
   const hayMenu = can("productos.editar") || can("productos.eliminar");
   return (
     <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
@@ -30,12 +32,14 @@ export function AccionesDeFila({ producto, etiqueta, onSheet, onRegenerate, onEd
           <DropdownMenuContent align="end" className="w-56">
             {can("productos.editar") && <DropdownMenuItem onClick={() => onEdit(producto)}><Edit className="w-4 h-4 mr-2" />{etiqueta ? `Editar ${etiqueta}` : "Editar"}</DropdownMenuItem>}
             {can("productos.editar") && mejorar && <DropdownMenuItem onClick={() => mejorar(producto.id)}><Wand2 className="w-4 h-4 mr-2" />Mejorar ficha</DropdownMenuItem>}
+            {can("productos.editar") && <DropdownMenuItem onClick={() => setConFotosIa(true)}><Camera className="w-4 h-4 mr-2" />Fotos con IA</DropdownMenuItem>}
             {can("productos.editar") && <DropdownMenuItem onClick={() => onRegenerate(producto)}><Sparkles className="w-4 h-4 mr-2" />Regenerar con IA</DropdownMenuItem>}
             {can("productos.eliminar") && can("productos.editar") && <DropdownMenuSeparator />}
             {can("productos.eliminar") && <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(producto)}><Trash2 className="w-4 h-4 mr-2" />{etiqueta ? `Eliminar ${etiqueta}` : "Eliminar"}</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {conFotosIa && <FotosConIaDialog open producto={producto} onClose={() => setConFotosIa(false)} />}
     </div>
   );
 }

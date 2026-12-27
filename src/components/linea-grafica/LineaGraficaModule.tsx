@@ -114,7 +114,7 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">
-          {puedeEditar ? "La usan las imágenes de Fechas comerciales y los textos que escribe la IA. Lo que dejes vacío sigue como hasta ahora." : "Tu rol permite verla, no cambiarla."}
+          {puedeEditar ? "La usan las imágenes de Fechas comerciales, las fotos con IA y los textos que escribe la IA. Lo que dejes vacío sigue como hasta ahora." : "Tu rol permite verla, no cambiarla."}
         </p>
         {puedeEditar && (
           <Button variant="outline" disabled={enCurso} onClick={() => proponer.mutate()}>
@@ -138,7 +138,7 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
           <ListaDeTextos titulo="Sellos de producto" detalle="Una característica corta que puedes poner sobre la imagen." lista={b.sellos} max={MAX_SELLOS} largo={MAX_SELLO} ejemplo="Cuero premium" puedeEditar={puedeEditar} onChange={(sellos) => poner({ sellos })} />
         </Tarjeta>
 
-        <Tarjeta orden="order-3" titulo="Qué mostrar y qué no" detalle="Para las fotos con IA, que todavía no están disponibles. Puedes dejarlo listo.">
+        <Tarjeta orden="order-3" titulo="Qué mostrar y qué no" detalle="La IA lo sigue al crear fotos de tus productos.">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <ListaDeTextos enRenglones titulo="Sí mostrar" lista={b.mostrar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Textura del cuero" puedeEditar={puedeEditar} onChange={(mostrar) => poner({ mostrar })} />
             <ListaDeTextos enRenglones titulo="No mostrar" lista={b.evitar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Personas reconocibles" puedeEditar={puedeEditar} onChange={(evitar) => poner({ evitar })} />
@@ -155,7 +155,7 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
           <VistaPrevia storeId={storeId} borrador={b} logos={logos} />
         </Tarjeta>
 
-        <Tarjeta orden="order-4" titulo="Estilo de fotos" detalle="También para las fotos con IA: qué tomas quieres de cada producto.">
+        <Tarjeta orden="order-4" titulo="Estilo de fotos" detalle="Las fotos que vienen marcadas al usar «Fotos con IA» en un producto.">
           <ul className="space-y-4">
             {ESTILOS.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-4">
