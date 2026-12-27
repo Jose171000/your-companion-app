@@ -1,7 +1,7 @@
 import { useCuentasPorCanal } from "@/components/marketplaces/AccountChooser";
 import { useEffect, useState } from "react";
 import { useStores } from "@/contexts/StoreContext";
-import { Search, PackagePlus, Plus, Download, FileSpreadsheet, Tag } from "lucide-react";
+import { Search, CalendarHeart, PackagePlus, Plus, Download, FileSpreadsheet, Tag } from "lucide-react";
 import { BulkEditDialog } from "./BulkEditDialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,8 @@ interface ProductsToolbarProps {
   onExportFichas: (canal?: string) => void;
   /** Abre el descuento general para los productos que se ven en la lista */
   onDescuento?: () => void;
+  /** Fotos para Navidad, San Valentín, Black Friday… */
+  onFechas: () => void;
 }
 
 /** Canales que tienen ficha que exportar. */
@@ -77,6 +79,7 @@ export function ProductsToolbar({
   onInStockChange,
   onNewProduct,
   onCrearCombo,
+  onFechas,
   onExport,
   onExportFichas,
   onDescuento,
@@ -193,6 +196,13 @@ export function ProductsToolbar({
           <Button variant="outline" className="flex-1 2xl:flex-none font-semibold" onClick={onCrearCombo}>
             <PackagePlus className="w-4 h-4 mr-2" />
             Crear combo
+          </Button>
+        )}
+
+        {can("productos.editar") && (
+          <Button variant="outline" className="flex-1 2xl:flex-none font-semibold" onClick={onFechas}>
+            <CalendarHeart className="w-4 h-4 mr-2" />
+            Fechas comerciales
           </Button>
         )}
 

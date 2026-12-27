@@ -110,7 +110,8 @@ export function enBloques(texto: string): Bloque[] {
 export function resumenDeRespuesta(texto: string, max = 140): string {
   const linea = enBloques(texto)
     .flatMap((b) => (b.tipo === 'parrafo' ? b.lineas : b.items))
-    .map((l) => l.map((t) => t.texto).join('').trim()).filter(Boolean).join(' ');
+    .map((l) => l.map((t) => t.texto).join('').trim()).filter(Boolean)
+    .reduce((todo, l) => (!todo ? l : `${todo}${/[.:;,!?…]$/.test(todo) ? ' ' : ' · '}${l}`), '');
   if (linea.length <= max) return linea;
   const corte = linea.slice(0, max);
   const espacio = corte.lastIndexOf(' ');

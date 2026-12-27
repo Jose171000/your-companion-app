@@ -32,7 +32,7 @@ igual('las tarjetas viajan con su título y en qué quedaron', paraEnviar([p('a'
 igual('si falla al confirmar, la tarjeta no se pierde', paraEnviar([p('a'), { ...s('b'), propuestas: [{ ...tarjeta, estado: 'fallida' }] }, s('falló', true), p('c')]).map((m) => m.texto), ['a', 'b', 'c']);
 igual('cambiar el estado de una tarjeta no toca las demás', conEstado([{ ...s('b'), propuestas: [tarjeta, { ...tarjeta, id: 'y' }] }], 'x', 'hecha')[0].propuestas!.map((q) => q.estado), ['hecha', 'haciendo']);
 
-igual('resumen de una respuesta para el aviso', [resumenDeRespuesta('Hola **Ana**.\n\n1. Uno\n2. Dos'), resumenDeRespuesta('palabra '.repeat(40), 20)], ['Hola Ana. Uno Dos', 'palabra palabra…']);
+igual('resumen de una respuesta para el aviso', [resumenDeRespuesta('Hola **Ana**.\n\n1. Uno\n2. Dos'), resumenDeRespuesta('palabra '.repeat(40), 20)], ['Hola Ana. Uno · Dos', 'palabra palabra…']);
 igual('el alto del chat no se pasa ni desaparece', [altoValido(0.4, 800), altoValido(2, 800), altoValido(0, 750), altoValido(NaN, 800), altoValido(0.1, 100)], [0.4, 0.85, 0.2, 0.5, 0.85]);
 
 const T = 1_000_000_000;

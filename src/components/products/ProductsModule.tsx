@@ -10,6 +10,7 @@ import { ProductsPagination } from "./ProductsPagination";
 import { EstadoFiltro, ProductsSummaryBar } from "./ProductsSummaryBar";
 import { ProductFormDialog } from "./ProductFormDialog";
 import { CrearComboDialog } from "./combos/CrearComboDialog";
+import { FechasComercialesDialog } from "./fechas/FechasComercialesDialog";
 import { MAX_PRODUCTOS } from "@/lib/combos-logic";
 import { NewProductDialog } from "./NewProductDialog";
 import { DeleteProductDialog } from "./DeleteProductDialog";
@@ -27,7 +28,7 @@ import { useMejoras } from "./mejoras/useMejoras";
 import { PublicacionMasivaDialog } from "./PublicacionMasivaDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ImagePlus, Loader2, PackagePlus, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { CalendarHeart, ImagePlus, Loader2, PackagePlus, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
@@ -237,6 +238,7 @@ export function ProductsModule() {
   // Crear combo: vacío desde la barra, o con los productos seleccionados (un combo no lleva otros combos dentro).
   const [combo, setCombo] = useState<{ open: boolean; iniciales: Product[] }>({ open: false, iniciales: [] });
   const paraCombo = [...seleccionados.values()].filter((p) => !p.comboType);
+  const [fechas, setFechas] = useState<{ open: boolean; iniciales: Product[] }>({ open: false, iniciales: [] });
   const comboCreado = async (productId: string, esGrupo: boolean) => {
     setCombo({ open: false, iniciales: [] });
     setSeleccionados(new Map());
@@ -288,6 +290,7 @@ export function ProductsModule() {
         onInStockChange={handleInStockChange}
         onNewProduct={openCreate}
         onCrearCombo={() => setCombo({ open: true, iniciales: [] })}
+        onFechas={() => setFechas({ open: true, iniciales: [] })}
         onExport={handleExport}
         onExportFichas={handleExportFichas}
         onDescuento={products.length > 0 ? () => setDescuentoOpen(true) : undefined}
@@ -339,6 +342,11 @@ export function ProductsModule() {
               {paraCombo.length > 0 && paraCombo.length <= MAX_PRODUCTOS && paraCombo.length === seleccionados.size && (
                 <Button size="sm" variant="outline" onClick={() => setCombo({ open: true, iniciales: paraCombo })}>
                   <PackagePlus className="w-3.5 h-3.5 mr-1.5" /> {paraCombo.length === 1 ? "Crear pack" : `Crear combo (${paraCombo.length})`}
+                </Button>
+              )}
+              {seleccionados.size > 0 && (
+                <Button size="sm" variant="outline" onClick={() => setFechas({ open: true, iniciales: [...seleccionados.values()] })}>
+                  <CalendarHeart className="w-3.5 h-3.5 mr-1.5" /> Fecha comercial ({seleccionados.size})
                 </Button>
               )}
               {seleccionados.size > 0 && can("canales.publicar") && (
@@ -398,6 +406,8 @@ export function ProductsModule() {
       )}
 
       <CrearComboDialog open={combo.open} iniciales={combo.iniciales} onClose={() => setCombo({ open: false, iniciales: [] })} onCreado={comboCreado} />
+
+      <FechasComercialesDialog open={fechas.open} iniciales={fechas.iniciales} onClose={() => setFechas((f) => ({ ...f, open: false }))} />
 
       <NewProductDialog open={newOpen} onClose={() => setNewOpen(false)} />
 
