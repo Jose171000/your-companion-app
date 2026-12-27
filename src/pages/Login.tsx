@@ -122,7 +122,7 @@ export default function Login() {
             <p className="text-sm text-center text-[#666666] dark:text-[#A1A1AA] mt-6">
               ¿No tienes cuenta?{' '}
               <Link to="/register" className="text-[#111111] dark:text-white hover:text-[#FCCB34] dark:hover:text-[#FCCB34] font-semibold transition-colors">
-                Regístrate
+                Crear cuenta
               </Link>
             </p>
           </form>

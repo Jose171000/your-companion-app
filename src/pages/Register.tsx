@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CLAVE_DEL_CODIGO, leerCodigo } from '@/lib/referidos-logic';
+import { enlaceDeAlta } from '@/lib/alta';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,29 @@ function codigoGuardado(): string | null {
 }
 
 export default function Register() {
+  const [params] = useSearchParams();
+  /** Quien llegó por el enlace de otra persona, hoy o en los últimos 30 días. */
+  const codigo = params.get('ref')?.slice(0, 60) || codigoGuardado();
+  const pago = enlaceDeAlta(import.meta.env.VITE_URL_DE_ALTA, codigo);
+  return pago ? <IrAlPago destino={pago} /> : <FormularioDeRegistro codigo={codigo} />;
+}
+
+function IrAlPago({ destino }: { destino: string }) {
+  // Reemplaza la entrada del historial: «atrás» desde el pago vuelve al inicio de sesión y no rebota aquí.
+  useEffect(() => { window.location.replace(destino); }, [destino]);
+  return (
+    <AuthShell title="Crear cuenta" subtitle="Te llevamos a la página de pago seguro.">
+      <div className="space-y-6 text-center">
+        <Loader2 className="w-10 h-10 mx-auto animate-spin text-[#F5B800]" />
+        <a href={destino} className="inline-block text-sm font-medium text-[#111111] dark:text-[#FCCB34] hover:underline">
+          Continuar si no se abre sola
+        </a>
+      </div>
+    </AuthShell>
+  );
+}
+
+function FormularioDeRegistro({ codigo }: { codigo: string | null }) {
   const [name, setName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,9 +60,6 @@ export default function Register() {
   const [enviada, setEnviada] = useState<string | null>(null);
 
   const { register } = useAuth();
-  const [params] = useSearchParams();
-  /** Quien llegó por el enlace de otra persona, hoy o en los últimos 30 días. */
-  const codigo = params.get('ref')?.slice(0, 60) || codigoGuardado();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
