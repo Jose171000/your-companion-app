@@ -297,6 +297,8 @@ export interface User {
   lastName: string;
   email: string;
   role: string;
+  /** Foto que subió en Configuración. */
+  avatarUrl?: string | null;
   /** Secciones visibles. null o vacío = acceso completo. */
   allowedSections?: string[] | null;
 }
@@ -372,17 +374,6 @@ export const authApi = {
       method: 'GET',
     }),
 
-  updateProfile: (data: { name?: string; lastName?: string }) =>
-    apiRequest<User>('/auth/profile', {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-
-  changePassword: (data: { currentPassword: string; newPassword: string }) =>
-    apiRequest<{ message: string }>('/auth/change-password', {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
 };
 
 export { apiRequest, apiRequestMultipart, apiDownload, API_BASE_URL };

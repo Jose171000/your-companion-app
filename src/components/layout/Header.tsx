@@ -29,13 +29,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { FotoDePersona } from "@/components/common/FotoDePersona";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { StoreSwitcher } from "@/components/stores/StoreSwitcher";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { ProfileDialog } from "./ProfileDialog";
 import { destinoDe, pedirDestino } from "@/lib/aviso-destino";
 import {
   AppNotification,
@@ -72,14 +71,14 @@ interface HeaderProps {
   subtitle?: string;
   onMenuClick?: () => void;
   showMenuButton?: boolean;
+  onPerfil: () => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function Header({ title, subtitle, onMenuClick, showMenuButton }: HeaderProps) {
+export function Header({ title, subtitle, onMenuClick, showMenuButton, onPerfil }: HeaderProps) {
   const { user, logout } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const queryClient = useQueryClient();
 
   // Los avisos vienen del servidor. Se refrescan solos cada minuto para que
@@ -276,13 +275,10 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton }: HeaderP
               <Button
                 id="header-user-menu-btn"
                 variant="ghost"
+                aria-label="Menú de tu cuenta"
                 className="relative h-9 w-9 md:h-10 md:w-10 rounded-full p-0"
               >
-                <Avatar className="h-9 w-9 md:h-10 md:w-10 border-2 border-primary/20">
-                  <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
+                <FotoDePersona foto={user?.avatarUrl} iniciales={initials} className="h-9 w-9 text-sm md:h-10 md:w-10" />
               </Button>
             </DropdownMenuTrigger>
 
@@ -306,7 +302,7 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton }: HeaderP
 
               <DropdownMenuItem
                 className="gap-2 cursor-pointer"
-                onClick={() => setProfileOpen(true)}
+                onClick={onPerfil}
               >
                 <User className="h-4 w-4 text-muted-foreground" />
                 <span>Perfil</span>
@@ -326,8 +322,6 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton }: HeaderP
           </DropdownMenu>
         </div>
       </div>
-
-      <ProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
     </header>
   );
 }

@@ -15,7 +15,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   forgotPassword: (credentials: ForgotPasswordCredentials) => Promise<{ success: boolean; error?: string }>;
   resetPassword: (credentials: ResetPasswordCredentials) => Promise<{ success: boolean; error?: string }>;
-  updateProfile: (data: { name?: string; lastName?: string }) => Promise<{ success: boolean; error?: string }>;
+  /** Vuelve a leer los datos de la persona (tras cambiarlos en Configuración). */
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -162,12 +163,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
-  const updateProfile = async (data: { name?: string; lastName?: string }) => {
-    const { data: updated, error } = await authApi.updateProfile(data);
-    if (error || !updated) return { success: false, error: error || 'Error al actualizar perfil' };
-    setUser(updated); // update local state immediately
-    return { success: true };
+  const refreshUser = async () => {
+    const { data } = await authApi.getProfile();
+    if (data) setUser(data);
   };
+
   return (
     <AuthContext.Provider
       value={{
@@ -179,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         forgotPassword,
         resetPassword,
-        updateProfile,
+        refreshUser,
       }}
     >
       {children}

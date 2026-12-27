@@ -23,6 +23,7 @@ import { Synkrito } from "@/components/synkrito/Synkrito";
 import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
 import { LineaGraficaModule } from "@/components/linea-grafica/LineaGraficaModule";
 import { ReferidosModule } from "@/components/referidos/ReferidosModule";
+import { ConfiguracionModule } from "@/components/configuracion/ConfiguracionModule";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
 // ─── Page metadata ────────────────────────────────────────────────────────────
@@ -39,10 +40,10 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   referidos:     { title: "Referidos",         subtitle: "Recomienda Synkro y gana cada vez que tu referido paga" },
   admin:         { title: "Superadmin",        subtitle: "Clientes, pagos y control financiero" },
   // El contador ve la misma sección con otro encabezado
-  settings:      { title: "Configuración",     subtitle: "Ajustes de tu cuenta y preferencias" },
+  settings:      { title: "Configuración",     subtitle: "Tu cuenta, tu equipo y tus notificaciones" },
 };
 
-const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "admin"];
+const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "admin", "settings"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
 
@@ -108,7 +109,8 @@ function DashboardContent() {
       default:            return true;
     }
   };
-  const canSee         = (id: string) => isSectionAllowed(id, allowed, isAdmin || isAccountant) && storeAllows(id);
+  // Su propia cuenta la ve cualquiera, aunque tenga las secciones limitadas.
+  const canSee         = (id: string) => id === "settings" || isSectionAllowed(id, allowed, isAdmin || isAccountant) && storeAllows(id);
 
   // De vuelta de Google (conectar el calendario de la agencia): avisa y limpia la dirección.
   useEffect(() => {
@@ -216,6 +218,7 @@ function DashboardContent() {
           subtitle={pageInfo.subtitle}
           onMenuClick={() => setMobileMenuOpen(true)}
           showMenuButton={isMobile}
+          onPerfil={() => handleSectionChange("settings")}
         />
 
         {/* data-track-root: zona sobre la que se miden las posiciones del mapa de clics */}
@@ -277,6 +280,10 @@ function DashboardContent() {
               {mounted.has("referidos") && <ReferidosModule />}
             </div>
           )}
+
+          <div style={{ display: activeItem === "settings" ? "block" : "none" }}>
+            {mounted.has("settings") && <ConfiguracionModule />}
+          </div>
 
           {canSeeAdmin && (
             <div style={{ display: activeItem === "admin" ? "block" : "none" }}>

@@ -23,6 +23,7 @@ export interface StoreMemberInfo {
   userId: string;
   name: string;
   email: string;
+  avatarUrl?: string | null;
   role: StoreRole;
   /** El nombre que se muestra: «Editor», «Lector», «Dueño» o el de su rol personalizado. */
   roleName?: string;

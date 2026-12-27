@@ -8,6 +8,8 @@ import { RolesTab } from "./RolesTab";
 import { ClavesMcpTab } from "./ClavesMcpTab";
 import { useStores } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { FotoDePersona } from "@/components/common/FotoDePersona";
+import { inicialesDe } from "@/lib/cuenta-logic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,11 +45,29 @@ const ROLE_HELP: Record<string, string> = {
   "f:viewer": "Solo puede ver: no descarga archivos ni modifica nada.",
 };
 
+/** Ventana de «Equipo y enlace de la tienda». Su contenido también es la sección «Mi equipo» de Configuración. */
 export function ManageStoreDialog({ store, onClose }: Props) {
+  return (
+    <Dialog open={store !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{store?.name}</DialogTitle>
+          <DialogDescription>
+            Tu rol: <span className="font-medium">{store ? (store.roleName ?? ROLE_LABELS[store.role]) : ""}</span>
+          </DialogDescription>
+        </DialogHeader>
+        {store && <GestionDeTienda key={store.id} store={store} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** El equipo, los roles, las claves y el enlace público de una tienda. En página, invitar va encima de la lista. */
+export function GestionDeTienda({ store, enPagina }: { store: StoreSummary; enPagina?: boolean }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { refresh } = useStores();
-  const isOwner = store?.role === "owner";
+  const isOwner = store.role === "owner";
   const esSuperadmin = user?.role === "admin";
   // A quién se va a hacer dueño: se confirma antes.
   const [nuevoDueno, setNuevoDueno] = useState<{ userId: string; nombre: string } | null>(null);
@@ -56,7 +76,7 @@ export function ManageStoreDialog({ store, onClose }: Props) {
   const [role, setRole] = useState<ValorDeRol>("f:viewer");
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
 
-  const id = store?.id ?? "";
+  const id = store.id;
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["store-members", id] });
     queryClient.invalidateQueries({ queryKey: ["store-invitations", id] });
@@ -67,19 +87,18 @@ export function ManageStoreDialog({ store, onClose }: Props) {
   const membersQuery = useQuery({
     queryKey: ["store-members", id],
     queryFn: () => storesApi.members(id),
-    enabled: !!store,
   });
   const invitationsQuery = useQuery({
     queryKey: ["store-invitations", id],
     queryFn: () => storesApi.invitations(id),
-    enabled: !!store && isOwner,
+    enabled: isOwner,
   });
 
   // Los roles de la tienda (con los personalizados) para elegirlos al invitar o al cambiar el rol de alguien.
   const rolesQuery = useQuery({
     queryKey: ["store-roles", id],
     queryFn: () => storesApi.roles(id),
-    enabled: !!store && isOwner,
+    enabled: isOwner,
   });
   const roles = rolesQuery.data?.data;
 
@@ -173,40 +192,97 @@ export function ManageStoreDialog({ store, onClose }: Props) {
   const accessError = membersQuery.data?.error;
   const currentPublicUrl = publicUrl;
 
-  return (
-    <Dialog open={store !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{store?.name}</DialogTitle>
-          <DialogDescription>
-            Tu rol: <span className="font-medium">{store ? (store.roleName ?? ROLE_LABELS[store.role]) : ""}</span>
-          </DialogDescription>
-        </DialogHeader>
+  const invitar = (
+    <div className="space-y-5">
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label htmlFor="inv-email">Correo de la persona</Label>
+        <Input id="inv-email" type="email" placeholder="persona@correo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label>Rol</Label>
+        <RolePicker value={role} roles={roles} onChange={setRole} />
+        <p className="text-xs text-muted-foreground">{ayudaDeRol(role)}</p>
+      </div>
+      <Button
+        className="gradient-primary gap-1.5"
+        disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || inviteMutation.isPending}
+        onClick={() => inviteMutation.mutate()}
+      >
+        <Mail className="w-4 h-4" /> Enviar invitación
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        La invitación caduca en 7 días y solo la puede aceptar ese correo.
+      </p>
+      {lastInvite && (
+        <div className="rounded-xl bg-secondary/30 p-3 space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Enlace para {lastInvite.email}. Puedes enviárselo por WhatsApp u otro medio; solo funciona con ese correo.
+          </p>
+          <div className="flex gap-2">
+            <Input readOnly value={lastInvite.url} className="text-xs" onFocus={(e) => e.currentTarget.select()} />
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5 shrink-0"
+              onClick={() => navigator.clipboard.writeText(lastInvite.url).then(() => toast.success("Enlace copiado"), () => toast.error("No se pudo copiar; selecciónalo y cópialo a mano"))}
+            >
+              <Copy className="w-4 h-4" /> Copiar
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
 
+    {pending.length > 0 && (
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">Pendientes</p>
+        {pending.map((i) => (
+          <div key={i.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <div className="min-w-0">
+              <p className="text-sm truncate">{i.email}</p>
+              <p className="text-xs text-muted-foreground">
+                {nombreDeRol(i)} · {i.expired ? "caducó" : `vence ${new Date(i.expiresAt).toLocaleDateString()}`}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => revokeMutation.mutate(i.id)}>Anular</Button>
+          </div>
+        ))}
+      </div>
+    )}
+    </div>
+  );
+
+  return (
+    <>
         {accessError ? (
           <p className="text-sm text-destructive py-6 text-center">{accessError}</p>
         ) : (
           <Tabs defaultValue="miembros">
-            <TabsList>
+            <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
               <TabsTrigger value="miembros">Equipo</TabsTrigger>
-              {isOwner && <TabsTrigger value="invitar">Invitar</TabsTrigger>}
+              {isOwner && !enPagina && <TabsTrigger value="invitar">Invitar</TabsTrigger>}
               {isOwner && <TabsTrigger value="roles">Roles</TabsTrigger>}
               <TabsTrigger value="mcp">Conexión MCP</TabsTrigger>
               {isOwner && <TabsTrigger value="enlace">Enlace público</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="miembros" className="pt-4 space-y-2">
+              {enPagina && isOwner && <div className="pb-4">{invitar}</div>}
               {membersQuery.isLoading && <Skeleton className="h-12 w-full" />}
               {members.map((m) => (
                 <div key={m.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <FotoDePersona foto={m.avatarUrl} iniciales={inicialesDe(...((m.name || m.email).split(" ") as [string, string?]))} className="h-9 w-9 text-xs" />
+                    <div className="min-w-0">
                     <p className="text-sm font-medium truncate">
                       {m.name || m.email} {m.userId === user?.id && <span className="text-muted-foreground">(tú)</span>}
                     </p>
                     <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+                    </div>
                   </div>
                   {isOwner && m.role !== "owner" ? (
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       {esSuperadmin && (
                         <Button
                           variant="outline" size="sm" className="h-8 gap-1.5 text-xs"
@@ -236,65 +312,8 @@ export function ManageStoreDialog({ store, onClose }: Props) {
               ))}
             </TabsContent>
 
-            {isOwner && (
-              <TabsContent value="invitar" className="pt-4 space-y-5">
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="inv-email">Correo de la persona</Label>
-                    <Input id="inv-email" type="email" placeholder="persona@correo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Rol</Label>
-                    <RolePicker value={role} roles={roles} onChange={setRole} />
-                    <p className="text-xs text-muted-foreground">{ayudaDeRol(role)}</p>
-                  </div>
-                  <Button
-                    className="gradient-primary gap-1.5"
-                    disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || inviteMutation.isPending}
-                    onClick={() => inviteMutation.mutate()}
-                  >
-                    <Mail className="w-4 h-4" /> Enviar invitación
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    La invitación caduca en 7 días y solo la puede aceptar ese correo.
-                  </p>
-                  {lastInvite && (
-                    <div className="rounded-xl bg-secondary/30 p-3 space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        Enlace para {lastInvite.email}. Puedes enviárselo por WhatsApp u otro medio; solo funciona con ese correo.
-                      </p>
-                      <div className="flex gap-2">
-                        <Input readOnly value={lastInvite.url} className="text-xs" onFocus={(e) => e.currentTarget.select()} />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="gap-1.5 shrink-0"
-                          onClick={() => navigator.clipboard.writeText(lastInvite.url).then(() => toast.success("Enlace copiado"), () => toast.error("No se pudo copiar; selecciónalo y cópialo a mano"))}
-                        >
-                          <Copy className="w-4 h-4" /> Copiar
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {pending.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-semibold">Pendientes</p>
-                    {pending.map((i) => (
-                      <div key={i.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-                        <div className="min-w-0">
-                          <p className="text-sm truncate">{i.email}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {nombreDeRol(i)} · {i.expired ? "caducó" : `vence ${new Date(i.expiresAt).toLocaleDateString()}`}
-                          </p>
-                        </div>
-                        <Button variant="outline" size="sm" onClick={() => revokeMutation.mutate(i.id)}>Anular</Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
+            {isOwner && !enPagina && (
+              <TabsContent value="invitar" className="pt-4">{invitar}</TabsContent>
             )}
 
             {isOwner && (
@@ -318,14 +337,14 @@ export function ManageStoreDialog({ store, onClose }: Props) {
                     </p>
                   </div>
                   <Switch
-                    checked={store?.publicEnabled ?? false}
+                    checked={store.publicEnabled}
                     disabled={linkMutation.isPending}
                     onCheckedChange={(enabled) => linkMutation.mutate({ enabled })}
                     aria-label="Enlace público"
                   />
                 </div>
 
-                {store?.publicEnabled && (
+                {store.publicEnabled && (
                   <div className="space-y-2">
                     {currentPublicUrl ? (
                       <div className="flex gap-2">
@@ -352,14 +371,13 @@ export function ManageStoreDialog({ store, onClose }: Props) {
             )}
           </Tabs>
         )}
-      </DialogContent>
 
       <AlertDialog open={nuevoDueno !== null} onOpenChange={(abierto) => !abierto && setNuevoDueno(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Hacer dueño a {nuevoDueno?.nombre}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Podrá administrar el equipo, los roles y los canales de «{store?.name}», y los avisos de sus canales le llegarán a esa
+              Podrá administrar el equipo, los roles y los canales de «{store.name}», y los avisos de sus canales le llegarán a esa
               cuenta. El dueño actual queda como Editor.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -369,6 +387,6 @@ export function ManageStoreDialog({ store, onClose }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Dialog>
+    </>
   );
 }

@@ -10,6 +10,7 @@ import { DeleteClientDialog } from "./DeleteClientDialog";
 import { CrmModule } from "@/components/crm/CrmModule";
 import { BillingModule } from "./BillingModule";
 import { SignupRequests } from "./SignupRequests";
+import { SolicitudesDeEliminacion, useSolicitudesDeEliminacion } from "./SolicitudesDeEliminacion";
 import { ActividadModule } from "./activity/ActividadModule";
 import { ClavesMcpAdmin } from "./ClavesMcpAdmin";
 import { AvisosModule } from "./AvisosModule";
@@ -54,7 +55,8 @@ export function AdminModule() {
     staleTime: 30_000,
     enabled: !isAccountant,
   });
-  const pendientes = signupsResult?.data?.conteo?.pendientes ?? 0;
+  const { data: eliminaciones } = useSolicitudesDeEliminacion(isSuperadmin);
+  const pendientes = (signupsResult?.data?.conteo?.pendientes ?? 0) + (eliminaciones?.length ?? 0);
 
   const todas = clientsResult?.data ?? [];
   // Quien solo es editor o visor de la tienda de otro es parte de su equipo, no un cliente: se ve aparte.
@@ -136,7 +138,10 @@ export function AdminModule() {
           />
         </TabsContent>
         <TabsContent value="solicitudes" className="pt-6">
-          <SignupRequests />
+          <div className="space-y-8">
+            <SolicitudesDeEliminacion clientes={todas} onEliminar={setDeleteTarget} />
+            <SignupRequests />
+          </div>
         </TabsContent>
         <TabsContent value="crm" className="pt-6">
           <CrmModule />

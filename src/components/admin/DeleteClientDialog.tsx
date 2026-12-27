@@ -39,6 +39,7 @@ export function DeleteClientDialog({ client, onClose }: DeleteClientDialogProps)
       toast.success(res.data?.message ?? "Cuenta eliminada");
       queryClient.invalidateQueries({ queryKey: ["admin-clients"] });
       queryClient.invalidateQueries({ queryKey: ["admin-finance"] });
+      queryClient.invalidateQueries({ queryKey: ["solicitudes-de-eliminacion"] });
       onClose();
     },
     onError: () => toast.error("Error al eliminar la cuenta"),
