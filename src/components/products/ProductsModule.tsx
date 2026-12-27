@@ -9,6 +9,8 @@ import { ProductsTable } from "./ProductsTable";
 import { ProductsPagination } from "./ProductsPagination";
 import { EstadoFiltro, ProductsSummaryBar } from "./ProductsSummaryBar";
 import { ProductFormDialog } from "./ProductFormDialog";
+import { CrearComboDialog } from "./combos/CrearComboDialog";
+import { MAX_PRODUCTOS } from "@/lib/combos-logic";
 import { NewProductDialog } from "./NewProductDialog";
 import { DeleteProductDialog } from "./DeleteProductDialog";
 import { RegenerateAIDialog } from "./RegenerateAIDialog";
@@ -25,7 +27,7 @@ import { useMejoras } from "./mejoras/useMejoras";
 import { PublicacionMasivaDialog } from "./PublicacionMasivaDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ImagePlus, Loader2, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { ImagePlus, Loader2, PackagePlus, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
@@ -232,6 +234,17 @@ export function ProductsModule() {
 
   // «Nuevo producto» usa el mismo flujo de IA Productos; la ventana de edición se queda para cambiar un producto existente.
   const [newOpen, setNewOpen] = useState(false);
+  // Crear combo: vacío desde la barra, o con los productos seleccionados (un combo no lleva otros combos dentro).
+  const [combo, setCombo] = useState<{ open: boolean; iniciales: Product[] }>({ open: false, iniciales: [] });
+  const paraCombo = [...seleccionados.values()].filter((p) => !p.comboType);
+  const comboCreado = async (productId: string, esGrupo: boolean) => {
+    setCombo({ open: false, iniciales: [] });
+    setSeleccionados(new Map());
+    setPage(1);
+    if (esGrupo) return;
+    const res = await productsApi.findOne(productId);
+    if (res.data) setSheetTarget(res.data);
+  };
   const openCreate = () => setNewOpen(true);
   const openEdit   = (p: Product) => { setFormProduct(p); setFormOpen(true); };
   const closeForm  = () => setFormOpen(false);
@@ -274,6 +287,7 @@ export function ProductsModule() {
         inStock={inStock}
         onInStockChange={handleInStockChange}
         onNewProduct={openCreate}
+        onCrearCombo={() => setCombo({ open: true, iniciales: [] })}
         onExport={handleExport}
         onExportFichas={handleExportFichas}
         onDescuento={products.length > 0 ? () => setDescuentoOpen(true) : undefined}
@@ -322,6 +336,11 @@ export function ProductsModule() {
               <Button size="sm" variant="outline" onClick={() => setRegenOpen(true)}>
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" /> {loteActivo ? "Ver avance de la IA" : `Generar con IA (${seleccionados.size})`}
               </Button>
+              {paraCombo.length > 0 && paraCombo.length <= MAX_PRODUCTOS && paraCombo.length === seleccionados.size && (
+                <Button size="sm" variant="outline" onClick={() => setCombo({ open: true, iniciales: paraCombo })}>
+                  <PackagePlus className="w-3.5 h-3.5 mr-1.5" /> {paraCombo.length === 1 ? "Crear pack" : `Crear combo (${paraCombo.length})`}
+                </Button>
+              )}
               {seleccionados.size > 0 && can("canales.publicar") && (
                 <Button
                   size="sm"
@@ -377,6 +396,8 @@ export function ProductsModule() {
           onPageSizeChange={handlePageSizeChange}
         />
       )}
+
+      <CrearComboDialog open={combo.open} iniciales={combo.iniciales} onClose={() => setCombo({ open: false, iniciales: [] })} onCreado={comboCreado} />
 
       <NewProductDialog open={newOpen} onClose={() => setNewOpen(false)} />
 

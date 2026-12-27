@@ -4,6 +4,7 @@ import { CategoryCell, ChannelsCell, CompletenessCell } from "./ProductStatusCel
 import { Button } from "@/components/ui/button";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InsigniaDeCombo } from "./combos/ContenidoDelCombo";
 import { AccionesDeFila } from "./AccionesDeFila";
 import { OptimizacionCell } from "./mejoras/OptimizacionCell";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -54,7 +55,8 @@ export function ProductCard({ product, overview, overviewLoading, onEdit, onDele
             <code className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded mt-1 inline-block">
               {product.sku}
               {upcDe(product) ? ` · UPC ${upcDe(product)}` : ""}
-            </code>
+            </code>{" "}
+            {!variante && <InsigniaDeCombo tipo={product.comboType} />}
           </div>
 
         </div>

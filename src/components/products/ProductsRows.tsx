@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./ProductCard";
+import { InsigniaDeCombo } from "./combos/ContenidoDelCombo";
 import { AccionesDeFila } from "./AccionesDeFila";
 import { OptimizacionCell } from "./mejoras/OptimizacionCell";
 import { CategoryCell, ChannelsCell, CompletenessCell, GroupChannelsCell, GroupCompletenessCell } from "./ProductStatusCells";
@@ -91,7 +92,10 @@ export function ProductRow({ product, overview, overviewLoading, variant, selecc
           {variant && <span className="w-px self-stretch bg-border -ml-4 mr-1" aria-hidden />}
           {!variant && <Casilla product={product} seleccion={seleccion} />}
           <Thumb product={product} />
-          <span className="font-medium text-sm truncate max-w-[160px]">{variant ? etiquetaDeVariante(product) : product.name}</span>
+          <div className="min-w-0">
+            <span className="font-medium text-sm truncate max-w-[160px] block">{variant ? etiquetaDeVariante(product) : product.name}</span>
+            {!variant && <InsigniaDeCombo tipo={product.comboType} />}
+          </div>
         </div>
       </td>
       <td className="px-3 py-3">
@@ -141,7 +145,7 @@ export function GroupRows({ product, overview, overviewLoading, seleccion, ...ha
             <Thumb product={product} />
             <div className="min-w-0">
               <span className="font-medium text-sm truncate max-w-[160px] block">{grupo.name}</span>
-              <Badge variant="secondary" className="text-[10px] py-0 px-1.5 mt-0.5">{resumen.variantCount} variantes{ejes ? ` · ${ejes}` : ""}</Badge>
+              <InsigniaDeCombo tipo={product.comboType} /> <Badge variant="secondary" className="text-[10px] py-0 px-1.5 mt-0.5">{resumen.variantCount} variantes{ejes ? ` · ${ejes}` : ""}</Badge>
             </div>
           </div>
         </td>
@@ -185,7 +189,7 @@ export function GroupCard({ product, overview, overviewLoading, seleccion, ...ha
             {abierto ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
             <p className="font-medium text-sm truncate">{grupo.name}</p>
           </div>
-          <Badge variant="secondary" className="text-[10px] py-0 px-1.5">{resumen.variantCount} variantes</Badge>
+          <InsigniaDeCombo tipo={product.comboType} /> <Badge variant="secondary" className="text-[10px] py-0 px-1.5">{resumen.variantCount} variantes</Badge>
           <p className="text-sm font-bold text-primary">
             {resumen.priceMin != null && resumen.priceMax != null && resumen.priceMin !== resumen.priceMax ? `${precio(resumen.priceMin)} – ${precio(resumen.priceMax)}` : precio(resumen.priceMin ?? product.price)}
             <span className="ml-2 text-xs font-medium text-muted-foreground">{resumen.stockTotal} uds.</span>

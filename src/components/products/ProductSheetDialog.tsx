@@ -26,6 +26,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 import { GroupPriceForm } from "@/components/marketplaces/GroupPriceForm";
 import { GroupStockForm } from "@/components/marketplaces/GroupStockForm";
+import { CombosDelProducto, ContenidoDelCombo } from "@/components/products/combos/ContenidoDelCombo";
 import { StockDelProducto } from "@/components/products/StockDelProducto";
 import { FotosDelProducto } from "@/components/products/FotosDelProducto";
 import { GuiaDeTallasDelGrupo } from "@/components/products/GuiaDeTallasDelGrupo";
@@ -711,6 +712,7 @@ function FichaDeProducto({
 
             {/* ── General ── */}
             <TabsContent value="general" className="pt-4 space-y-4">
+              {product?.comboType && !modoGrupo && <ContenidoDelCombo key={product.id} productId={product.id} bloqueado={!!cambios} onDone={refrescar} />}
               {modoGrupo && product?.group?.id && <CodigoDelGrupo groupId={product.group.id} codigo={product.group.parentSku} />}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1 sm:col-span-2">
@@ -800,12 +802,14 @@ function FichaDeProducto({
                 <GroupPriceForm groupId={grupoId} />
                 <div className="rounded-lg border border-border p-3 space-y-2">
                   <Label className="text-sm font-medium">Stock de las {variantes.length} variantes</Label>
-                  <p className="text-[11px] text-muted-foreground">Pon el mismo número en todas o ajusta cada variante. Solo se envía lo que cambias.</p>
-                  <GroupStockForm
+                  {!product?.comboType && <p className="text-[11px] text-muted-foreground">Pon el mismo número en todas o ajusta cada variante. Solo se envía lo que cambias.</p>}
+                  {product?.comboType
+                    ? <p className="text-xs text-muted-foreground">El stock de cada variante se calcula solo con el de los productos que lleva: elige una variante para verlos.</p>
+                    : <GroupStockForm
                     reviewMode={modoRevision}
                     onDone={refrescar}
                     variantes={variantes.map((v) => ({ productId: v.id, sku: v.sku, etiqueta: v.variantValues ? Object.values(v.variantValues).join(" / ") : v.name, stock: v.stock ?? 0 }))}
-                  />
+                  />}
                 </div>
               </TabsContent>
             )}
@@ -813,7 +817,9 @@ function FichaDeProducto({
             {/* ── Precios por canal ── */}
             {(hoja.prices.length > 0 || (hoja.sync ?? []).length > 0) && !modoGrupo && (
               <TabsContent value="precios" className="pt-4 space-y-4">
-                {product && <StockDelProducto productId={product.id} stock={hoja.product.stock ?? 0} reviewMode={modoRevision} bloqueado={!!cambios} onDone={refrescar} />}
+                {product && (product.comboType
+                  ? <p className="text-xs text-muted-foreground">Stock: {hoja.product.stock ?? 0}. Se calcula solo con el de los productos que lleva (los ves en «Contenido»).</p>
+                  : <><StockDelProducto productId={product.id} stock={hoja.product.stock ?? 0} reviewMode={modoRevision} bloqueado={!!cambios} onDone={refrescar} /><CombosDelProducto productId={product.id} /></>)}
                 <DescuentoDeLaFicha hoja={hoja} onDone={refrescar} />
                 <SincronizarCanales filas={hoja.sync ?? []} onHecho={refrescar} />
                 {hoja.prices.length > 0 && <p className="text-xs text-muted-foreground">
