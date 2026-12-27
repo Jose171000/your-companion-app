@@ -7,6 +7,8 @@ const SECCIONES: Record<string, string> = {
   marketplaces: 'Marketplaces',
   analytics: 'Analíticas',
   crm: 'CRM',
+  estrategia: 'Estrategia',
+  referidos: 'Referidos',
   admin: 'Superadmin',
   settings: 'Configuración',
   'asistente-ia': 'Asistente de IA',

@@ -268,6 +268,8 @@ export interface RegisterCredentials {
   invitationToken?: string;
   /** Acepta el aviso de privacidad (casilla obligatoria del registro) */
   acceptPrivacy?: boolean;
+  /** Código del enlace de quien la recomendó */
+  referralCode?: string;
   url?: string;
   cellPhone?: string;
 }

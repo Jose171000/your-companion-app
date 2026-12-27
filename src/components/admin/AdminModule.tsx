@@ -13,6 +13,7 @@ import { SignupRequests } from "./SignupRequests";
 import { ActividadModule } from "./activity/ActividadModule";
 import { ClavesMcpAdmin } from "./ClavesMcpAdmin";
 import { AvisosModule } from "./AvisosModule";
+import { ReferidosAdmin } from "./ReferidosAdmin";
 import { GestionTiendas } from "./GestionTiendas";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ export function AdminModule() {
             </TabsTrigger>
           )}
           {!isAccountant && <TabsTrigger value="crm">CRM</TabsTrigger>}
+          {isSuperadmin && <TabsTrigger value="referidos">Referidos</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="notificaciones">Notificaciones</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="gestion">Gestión</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="actividad">Actividad</TabsTrigger>}
@@ -139,6 +141,11 @@ export function AdminModule() {
         <TabsContent value="crm" className="pt-6">
           <CrmModule />
         </TabsContent>
+        {isSuperadmin && (
+          <TabsContent value="referidos" className="pt-6">
+            <ReferidosAdmin />
+          </TabsContent>
+        )}
         {isSuperadmin && (
           <TabsContent value="notificaciones" className="pt-6">
             <AvisosModule />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CLAVE_DEL_CODIGO, leerCodigo } from '@/lib/referidos-logic';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,10 @@ const labelClass = 'text-sm font-medium text-[#111111] dark:text-[#F8F8F5]';
 
 /** RUC peruano: 11 dígitos que empiezan con 10, 15, 16, 17 o 20. */
 const RUC_VALIDO = /^(10|15|16|17|20)\d{9}$/;
+
+function codigoGuardado(): string | null {
+  try { return leerCodigo(localStorage.getItem(CLAVE_DEL_CODIGO), Date.now()); } catch { return null; }
+}
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -31,6 +36,9 @@ export default function Register() {
   const [enviada, setEnviada] = useState<string | null>(null);
 
   const { register } = useAuth();
+  const [params] = useSearchParams();
+  /** Quien llegó por el enlace de otra persona, hoy o en los últimos 30 días. */
+  const codigo = params.get('ref')?.slice(0, 60) || codigoGuardado();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +71,7 @@ export default function Register() {
       businessName: businessName.trim(),
       ruc: ruc.trim(),
       acceptPrivacy: true,
+      ...(codigo ? { referralCode: codigo } : {}),
       ...(url.trim() ? { url: url.trim() } : {}),
       ...(cellPhone.trim() ? { cellPhone: cellPhone.trim() } : {}),
     });
@@ -74,6 +83,7 @@ export default function Register() {
     }
     // Las cuentas nuevas esperan aprobación: no se inicia sesión, se explica qué sigue.
     // (Quien llega con una invitación entra directo y la app lo redirige sola.)
+    try { localStorage.removeItem(CLAVE_DEL_CODIGO); } catch { /* sin almacenamiento */ }
     if (result.pending) setEnviada(result.message || 'Recibimos tu solicitud.');
   };
 

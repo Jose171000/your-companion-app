@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { alPedirDestino, descartarDestino, pedirDestino } from "@/lib/aviso-destino";
 import { Synkrito } from "@/components/synkrito/Synkrito";
 import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
+import { ReferidosModule } from "@/components/referidos/ReferidosModule";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
 // ─── Page metadata ────────────────────────────────────────────────────────────
@@ -33,12 +34,13 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   marketplaces:  { title: "Marketplaces",      subtitle: "Conecta y sincroniza tus canales de venta" },
   crm:           { title: "CRM",                subtitle: "Tus prospectos y en qué etapa está cada uno" },
   analytics:     { title: "Analíticas",        subtitle: "Tus ventas y el rendimiento de tus canales" },
+  referidos:     { title: "Referidos",         subtitle: "Recomienda Synkro y gana cada vez que tu referido paga" },
   admin:         { title: "Superadmin",        subtitle: "Clientes, pagos y control financiero" },
   // El contador ve la misma sección con otro encabezado
   settings:      { title: "Configuración",     subtitle: "Ajustes de tu cuenta y preferencias" },
 };
 
-const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "marketplaces", "analytics", "crm", "admin"];
+const IMPLEMENTED = ["dashboard", "estrategia", "ai-products", "products", "marketplaces", "analytics", "crm", "referidos", "admin"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
 
@@ -91,6 +93,8 @@ function DashboardContent() {
   const storeAllows = (id: string) => {
     // «Estrategia» es de la agencia (superadmin o responsable) y de quien puede verla en su tienda (gestionada o de solo sincronización).
     if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore && can("estrategia.ver"));
+    // La agencia los lleva en Superadmin › Referidos; el resto recomienda desde aquí, tenga la tienda que tenga.
+    if (id === "referidos") return !canSeeAdmin;
     if (!activeStore) return true;
     switch (id) {
       case "products":    return can("productos.ver");
@@ -255,6 +259,12 @@ function DashboardContent() {
           {canSee("analytics") && (
             <div style={{ display: activeItem === "analytics" ? "block" : "none" }}>
               {mounted.has("analytics") && <AnalyticsModule />}
+            </div>
+          )}
+
+          {canSee("referidos") && (
+            <div style={{ display: activeItem === "referidos" ? "block" : "none" }}>
+              {mounted.has("referidos") && <ReferidosModule />}
             </div>
           )}
 

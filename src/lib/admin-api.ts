@@ -30,6 +30,8 @@ export interface SignupRequest {
   web: string | null;
   telefono: string | null;
   pais: string | null;
+  /** Quién la recomendó, si vino por un referido. */
+  recomendadaPor?: string | null;
   estado: 'pending' | 'rejected';
   motivo: string | null;
   fecha: string;

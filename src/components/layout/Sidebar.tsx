@@ -12,7 +12,7 @@ import {
   Wallet,
   ChevronLeft,
   ChevronRight,
-  X, Users, Target, ArrowRight } from "lucide-react";
+  X, Users, Target, ArrowRight, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
@@ -51,6 +51,7 @@ const navItems: NavItem[] = [
   { icon: Store, label: "Marketplaces", id: "marketplaces" },
   { icon: BarChart3, label: "Analíticas", id: "analytics" },
   { icon: Users, label: "CRM", id: "crm" },
+  { icon: Gift, label: "Referidos", id: "referidos", badge: "Nuevo" },
   { icon: ShieldCheck, label: "Superadmin", id: "admin", adminOnly: true },
   { icon: Settings, label: "Configuración", id: "settings" },
 ];

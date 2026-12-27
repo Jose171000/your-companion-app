@@ -114,6 +114,8 @@ export function SignupRequests() {
                 {s.telefono && <Dato icon={Phone}>{s.telefono}</Dato>}
               </div>
 
+              {s.recomendadaPor && <p className="text-sm">La recomendó <b>{s.recomendadaPor}</b>: ganará comisión por sus pagos.</p>}
+
               {s.estado === "rejected" && s.motivo && (
                 <p className="text-sm text-muted-foreground">Motivo: {s.motivo}</p>
               )}

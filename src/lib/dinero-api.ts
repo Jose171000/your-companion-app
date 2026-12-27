@@ -54,6 +54,7 @@ export const dineroApi = {
   eliminarApunte: (id: string) => enviar(`/apuntes/${id}`, 'DELETE'),
   pagarApunte: (id: string, m: Marca) => enviar(`/apuntes/${id}/pagar`, 'POST', m),
   deshacerApunte: (id: string) => enviar(`/apuntes/${id}/deshacer`, 'POST'),
+  pagarReferido: (paymentId: string, m: Marca) => enviar(`/referidos/${paymentId}/pagar`, 'POST', m),
   editarFijo: (id: string, c: { concept: string; category: string; amount: number }) => enviar(`/fijos/${id}`, 'PATCH', c),
   pagarFijo: (id: string, m: Marca & { dueDate: string }) => enviar(`/fijos/${id}/pagar`, 'POST', m),
   omitirFijo: (id: string, dueDate: string) => enviar(`/fijos/${id}/omitir`, 'POST', { dueDate }),

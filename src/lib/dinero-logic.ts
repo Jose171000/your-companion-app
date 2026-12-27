@@ -5,7 +5,7 @@ export type FrecuenciaDeFijo = 'mensual' | 'trimestral' | 'anual';
 
 export interface Fila {
   clave: string;
-  origen: 'plan' | 'proyecto' | 'pago' | 'apunte' | 'fijo';
+  origen: 'plan' | 'proyecto' | 'pago' | 'apunte' | 'fijo' | 'referido';
   id: string;
   storeId: string | null;
   recurringId: string | null;

@@ -37,7 +37,7 @@ function useGuardar(alTerminar: () => void) {
     onSuccess: (r) => { toast.success(r.message); alTerminar(); },
     onError: (e) => toast.error(mensajeDe(e)),
     onSettled: () => {
-      for (const clave of ["dinero", "admin-finance", "dashboard-agency", "dashboard-client-detail"]) queryClient.invalidateQueries({ queryKey: [clave] });
+      for (const clave of ["dinero", "admin-finance", "dashboard-agency", "dashboard-client-detail", "referidos-admin"]) queryClient.invalidateQueries({ queryKey: [clave] });
     },
   });
 }
@@ -84,7 +84,9 @@ function VentanaDeMovimiento({ ventana, mes, onClose }: { ventana: Exclude<Venta
   const guardar = useGuardar(onClose);
 
   const [concepto, setConcepto] = useState(fila?.nombre ?? "");
-  const [importe, setImporte] = useState(fila && (fila.monto > 0 || que === "editar") ? fila.monto.toFixed(2) : "");
+  /** Lo que sale de la agencia se anota en soles, aunque la comisión de un referido se deba en dólares. */
+  const enDolares = fila?.origen === "referido" && fila.moneda !== "PEN";
+  const [importe, setImporte] = useState(fila && !enDolares && (fila.monto > 0 || que === "editar") ? fila.monto.toFixed(2) : "");
   const [categoria, setCategoria] = useState(fila?.categoria ?? "");
   const [fecha, setFecha] = useState(que === "editar" ? fila!.pagadoEl ?? fila!.vence ?? hoy : hoy);
   const [cuenta, setCuenta] = useState(que === "editar" ? fila!.cuentaId ?? SIN_CUENTA : cuentaHabitual(mes.cuentas));
@@ -99,7 +101,7 @@ function VentanaDeMovimiento({ ventana, mes, onClose }: { ventana: Exclude<Venta
   const conDatos = nuevo || (que === "editar" && !esPago);
   const conFecha = que !== "editar" || (!esPago && !esFijo && !(fila?.recurringId && !fila.hecho));
   const seMueve = nuevo ? hecho || !!tienda : que === "marcar" || !!fila?.hecho;
-  const moneda = fila?.moneda ?? mes.tiendas.find((t) => t.id === tienda)?.moneda ?? "PEN";
+  const moneda = enDolares ? "PEN" : fila?.moneda ?? mes.tiendas.find((t) => t.id === tienda)?.moneda ?? "PEN";
   const monto = leerImporte(importe);
   const completo = esPago && que === "editar" ? true : monto !== null && (!conFecha || !!fecha) && (!conDatos || !!tienda || (!!concepto.trim() && !!categoria));
 
@@ -119,6 +121,7 @@ function VentanaDeMovimiento({ ventana, mes, onClose }: { ventana: Exclude<Venta
         if (f.origen === "plan") return dineroApi.cobrar({ ...marca, storeId: f.storeId!, de: "plan", dueDate: f.vence! });
         if (f.origen === "proyecto") return dineroApi.cobrar({ ...marca, storeId: f.storeId!, de: "proyecto", projectId: f.id });
         if (f.origen === "fijo") return dineroApi.pagarFijo(f.id, { ...marca, dueDate: f.vence! });
+        if (f.origen === "referido") return dineroApi.pagarReferido(f.id, marca);
         return dineroApi.pagarApunte(f.id, marca);
       }
       if (esPago) return dineroApi.cuentaDelCobro(f.id, cuenta || null);
@@ -174,6 +177,7 @@ function VentanaDeMovimiento({ ventana, mes, onClose }: { ventana: Exclude<Venta
               <Campo titulo={`Importe (${moneda === "PEN" ? "S/" : moneda})`}>
                 <Input inputMode="decimal" autoFocus={que === "marcar"} value={importe} onChange={(e) => setImporte(e.target.value)} placeholder="0.00" aria-invalid={!!importe && monto === null} />
                 {importe && monto === null && <span className="block text-xs text-destructive">Escribe un importe como 420 o 99.90.</span>}
+                {enDolares && <span className="block text-xs text-muted-foreground">Son {dinero(fila!.monto, fila!.moneda)}: escribe cuánto pagaste en soles.</span>}
                 {que === "marcar" && fila!.estimado && <span className="block text-xs text-muted-foreground">Es un estimado: pon lo que de verdad pagó.</span>}
               </Campo>
             )}

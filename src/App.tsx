@@ -18,6 +18,7 @@ import PublicStore from "./pages/PublicStore";
 import AcceptInvitation from "./pages/AcceptInvitation";
 import OauthAuthorize from "./pages/OauthAuthorize";
 import RegisterInvited from "./pages/RegisterInvited";
+import EnlaceDeReferido from "./pages/EnlaceDeReferido";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,8 @@ const App = () => (
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              {/* Enlace personal de quien recomienda Synkro */}
+              <Route path="/r/:codigo" element={<EnlaceDeReferido />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               {/* Información general de una tienda: pública, sin sesión */}
