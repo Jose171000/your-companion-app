@@ -7,8 +7,9 @@ import { useStores } from "@/contexts/StoreContext";
 import { ACEPTAR_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 import type { Permiso } from "@/lib/store-permissions";
 import { synkritoApi } from "@/lib/synkrito-api";
-import { ALTO_COMPACTO_PX, ALTO_INICIAL, altoValido, BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
+import { ALTO_COMPACTO_PX, ALTO_INICIAL, altoValido, BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, resumenDeRespuesta, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
 import { cn } from "@/lib/utils";
+import { AvisoDeRespuesta, type RespuestaSinLeer } from "./AvisoDeRespuesta";
 import { SaludoDeSynkrito } from "./SaludoDeSynkrito";
 import { TarjetaDePropuesta } from "./TarjetaDePropuesta";
 
@@ -67,6 +68,8 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const [charlas, setCharlas] = useState<Record<string, MensajeDelChat[]>>({});
   /** Pregunta en curso de cada tienda. El número evita que una respuesta llegue a una conversación que ya se reinició. */
   const [pensando, setPensando] = useState<Record<string, number>>({});
+  /** Lo que respondió en cada tienda con el chat cerrado: se avisa en su logo hasta que se lea. */
+  const [sinLeer, setSinLeer] = useState<Record<string, RespuestaSinLeer | undefined>>({});
   const vez = useRef(0);
   const enCurso = useRef<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
@@ -76,6 +79,8 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const archivo = useRef<HTMLInputElement>(null);
   const estaAbierto = useRef(abierto);
   estaAbierto.current = abierto;
+  const tiendaVista = useRef(storeId);
+  tiendaVista.current = storeId;
   const [alto, setAlto] = useState(altoGuardado);
   const arrastre = useRef<{ y: number; alto: number } | null>(null);
   const compacto = alto * window.innerHeight < ALTO_COMPACTO_PX;
@@ -87,6 +92,10 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const espera = !!storeId && !!pensando[storeId];
   const haciendo = mensajes.some((m) => m.propuestas?.some((p) => p.estado === "haciendo"));
   const fotos = (storeId && adjuntas[storeId]) || [];
+
+  useEffect(() => {
+    if (abierto && storeId) setSinLeer((s) => (s[storeId] ? { ...s, [storeId]: undefined } : s));
+  }, [abierto, storeId]);
 
   useEffect(() => {
     // En una pantalla táctil no: el teclado taparía las sugerencias.
@@ -163,6 +172,12 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
 
   const agregar = (id: string, m: MensajeDelChat) => setCharlas((c) => ({ ...c, [id]: [...(c[id] ?? []), m] }));
 
+  /** Si la persona no tiene a la vista esa conversación, su logo se lo dice. */
+  const avisar = (id: string, titulo: string, texto: string) => {
+    if (estaAbierto.current && tiendaVista.current === id) return;
+    setSinLeer((s) => ({ ...s, [id]: { titulo, texto: resumenDeRespuesta(texto), cuantas: (s[id]?.cuantas ?? 0) + 1, globo: true } }));
+  };
+
   const preguntar = async (texto: string, conFotos: string[] = []) => {
     const limpio = texto.trim().slice(0, MAX_TEXTO) || (conFotos.length ? "Te adjunto fotos." : "");
     if (!limpio || enCurso.current[storeId] || haciendo) return;
@@ -178,6 +193,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
       ? { de: "synkrito", texto: r.data.texto, botones: r.data.botones, propuestas: (r.data.propuestas ?? []).map((p) => ({ ...p, estado: "pendiente" as const })) }
       : { de: "synkrito", texto: r.error ?? "No pude responder. Inténtalo de nuevo.", error: true };
     agregar(id, respuesta);
+    avisar(id, respuesta.error ? "No pude responderte" : respuesta.propuestas?.length ? "Preparé un cambio: falta que lo confirmes" : "Ya te respondí", respuesta.texto);
   };
 
   const ponerEstado = (id: string, propuesta: string, estado: "haciendo" | "hecha" | "fallida" | "descartada") =>
@@ -191,11 +207,12 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     ponerEstado(id, propuesta, r.data?.bien ? "hecha" : "fallida");
     // Sin respuesta no se sabe si llegó a hacerse: se dice, para que no lo repita a ciegas.
     const sinConexion = !r.data && /conexión/i.test(r.error ?? "");
-    agregar(id, r.data
+    const resultado: MensajeDelChat = r.data
       ? { de: "synkrito", texto: r.data.texto, botones: r.data.botones }
-      : { de: "synkrito", texto: sinConexion ? "Se cortó la conexión. Revisa en la app si el cambio llegó a hacerse antes de pedírmelo de nuevo." : r.error ?? "No se pudo hacer.", error: true });
+      : { de: "synkrito", texto: sinConexion ? "Se cortó la conexión. Revisa en la app si el cambio llegó a hacerse antes de pedírmelo de nuevo." : r.error ?? "No se pudo hacer.", error: true };
+    agregar(id, resultado);
+    avisar(id, r.data?.bien ? "Terminé lo que me pediste" : "No pude hacer el cambio", resultado.texto);
     CONSULTAS_QUE_CAMBIAN.forEach((k) => void queryClient.invalidateQueries({ queryKey: [k] }));
-    if (!estaAbierto.current) (r.data?.bien ? toast.success : toast.error)(r.data?.bien ? "Synkrito terminó lo que le pediste" : "Synkrito no pudo hacer el cambio", { action: { label: "Ver", onClick: () => onAbierto(true) } });
   };
 
   const adjuntar = async (lista: FileList | null) => {
@@ -224,6 +241,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
 
   const reiniciar = () => {
     marcar(storeId, 0);
+    setSinLeer((s) => ({ ...s, [storeId]: undefined }));
     setCharlas((c) => ({ ...c, [storeId]: [] }));
     setAdjuntas((a) => ({ ...a, [storeId]: [] }));
     campo.current?.focus();
@@ -235,23 +253,33 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     requestAnimationFrame(() => boton.current?.focus());
   };
 
-  // Siempre montado, con el chat abierto o cerrado: lleva la cuenta de cuándo saludar.
-  const saludo = <SaludoDeSynkrito abierto={abierto} pantalla={pantalla} onAbrir={() => onAbierto(true)} />;
+  const aviso = sinLeer[storeId];
+  const trabajando = espera || haciendo;
+  // Siempre montado, con el chat abierto o cerrado: lleva la cuenta de cuándo saludar. No saluda si está trabajando o tiene una respuesta.
+  const saludo = <SaludoDeSynkrito abierto={abierto || trabajando || !!aviso} pantalla={pantalla} onAbrir={() => onAbierto(true)} />;
 
   if (!abierto) {
     return (
       <>
         {saludo}
+        <AvisoDeRespuesta aviso={aviso} onAbrir={() => onAbierto(true)} onCerrar={() => setSinLeer((s) => ({ ...s, [storeId]: aviso && { ...aviso, globo: false } }))} />
         <button
           ref={boton}
           type="button"
           onClick={() => onAbierto(true)}
-          aria-label="Hablar con Synkrito"
-          title="Hablar con Synkrito"
+          aria-label={aviso ? `Hablar con Synkrito: ${aviso.cuantas === 1 ? "1 respuesta" : `${aviso.cuantas} respuestas`} sin leer` : trabajando ? "Hablar con Synkrito: está trabajando" : "Hablar con Synkrito"}
+          title={aviso ? aviso.titulo : trabajando ? "Synkrito está trabajando…" : "Hablar con Synkrito"}
           data-track="synkrito-abrir"
           className="fixed bottom-4 right-4 z-40 h-14 w-14 rounded-full border-2 border-[#111111] bg-[#FFF1B8] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6 md:right-6"
         >
           <CaraDeSynkrito className="h-full w-full" />
+          {aviso ? (
+            <span aria-hidden className="absolute -right-1 -top-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-red-600 px-1 text-xs font-bold text-white motion-safe:animate-in motion-safe:zoom-in">{aviso.cuantas}</span>
+          ) : trabajando && (
+            <span aria-hidden className="absolute -right-1 -top-1 inline-flex h-6 items-center gap-0.5 rounded-full border-2 border-background bg-[#111111] px-1.5">
+              {[0, 150, 300].map((d) => <span key={d} className="h-1 w-1 animate-bounce rounded-full bg-[#FFD21E] motion-reduce:animate-none" style={{ animationDelay: `${d}ms` }} />)}
+            </span>
+          )}
         </button>
       </>
     );

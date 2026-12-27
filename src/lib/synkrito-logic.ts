@@ -106,6 +106,17 @@ export function enBloques(texto: string): Bloque[] {
   return bloques;
 }
 
+/** El comienzo de una respuesta en una línea, para avisar de ella con el chat cerrado. */
+export function resumenDeRespuesta(texto: string, max = 140): string {
+  const linea = enBloques(texto)
+    .flatMap((b) => (b.tipo === 'parrafo' ? b.lineas : b.items))
+    .map((l) => l.map((t) => t.texto).join('').trim()).filter(Boolean).join(' ');
+  if (linea.length <= max) return linea;
+  const corte = linea.slice(0, max);
+  const espacio = corte.lastIndexOf(' ');
+  return `${(espacio > max / 2 ? corte.slice(0, espacio) : corte).replace(/[\s,.;:]+$/, '')}…`;
+}
+
 /** Preguntas para empezar: solo las que esta persona puede hacer. */
 export function sugerenciasPara(puede: (permiso: string) => boolean): string[] {
   const todas: [string, string][] = [

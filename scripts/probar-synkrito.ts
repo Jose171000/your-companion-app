@@ -1,5 +1,5 @@
 // Prueba del chat de Synkrito (qué se manda y cómo se muestra). Se ejecuta con: node scripts/probar-synkrito.ts
-import { altoValido, conEstado, enBloques, MAX_MENSAJES, MAX_TEXTO, paraEnviar, sugerenciasPara } from '../src/lib/synkrito-logic.ts';
+import { altoValido, conEstado, enBloques, resumenDeRespuesta, MAX_MENSAJES, MAX_TEXTO, paraEnviar, sugerenciasPara } from '../src/lib/synkrito-logic.ts';
 import type { MensajeDelChat } from '../src/lib/synkrito-logic.ts';
 import { CADA_TANTO, ENTRE_SALUDOS, MAX_SALUDOS_AL_DIA, motivoParaSaludar, QUIETO, SALTOS_PERDIDO, saludoPara, VENTANA_DE_SALTOS } from '../src/lib/synkrito-saludos.ts';
 
@@ -32,6 +32,7 @@ igual('las tarjetas viajan con su título y en qué quedaron', paraEnviar([p('a'
 igual('si falla al confirmar, la tarjeta no se pierde', paraEnviar([p('a'), { ...s('b'), propuestas: [{ ...tarjeta, estado: 'fallida' }] }, s('falló', true), p('c')]).map((m) => m.texto), ['a', 'b', 'c']);
 igual('cambiar el estado de una tarjeta no toca las demás', conEstado([{ ...s('b'), propuestas: [tarjeta, { ...tarjeta, id: 'y' }] }], 'x', 'hecha')[0].propuestas!.map((q) => q.estado), ['hecha', 'haciendo']);
 
+igual('resumen de una respuesta para el aviso', [resumenDeRespuesta('Hola **Ana**.\n\n1. Uno\n2. Dos'), resumenDeRespuesta('palabra '.repeat(40), 20)], ['Hola Ana. Uno Dos', 'palabra palabra…']);
 igual('el alto del chat no se pasa ni desaparece', [altoValido(0.4, 800), altoValido(2, 800), altoValido(0, 750), altoValido(NaN, 800), altoValido(0.1, 100)], [0.4, 0.85, 0.2, 0.5, 0.85]);
 
 const T = 1_000_000_000;
