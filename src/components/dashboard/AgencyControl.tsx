@@ -797,7 +797,7 @@ export function AgencyControl() {
           icon={<TrendingUp className="w-5 h-5 text-primary" />}
           label="Ventas de todas las tiendas este mes"
           value={moneyIn(t.ventasDelMes)}
-          hint={`Solo productos · ${t.pedidosDelMes} pedidos · de tus clientes: ${moneyIn(t.ventasDeClientes)}`}
+          hint={`Solo productos · ${t.pedidosDelMes} pedidos`}
         />
         <Kpi
           icon={<Coins className="w-5 h-5 text-primary" />}
@@ -815,7 +815,7 @@ export function AgencyControl() {
       )}
 
       <section>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="mb-3 flex items-start justify-between gap-3 flex-wrap sm:mb-0">
           <SectionTitle
             title="Cartera de clientes (una fila por tienda)"
             subtitle="Primero quienes tienen un cobro vencido o próximo. Toca un cliente para ver su cobro, el detalle de su negocio, su propuesta y su plan."

@@ -101,7 +101,7 @@ export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAp
       <div className="space-y-2">
         <Textarea aria-label="Qué quieres que haga la IA" rows={2} maxLength={1000} placeholder="Ej. Baja 10% a las sandalias de verano hasta el 15 de noviembre" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <div className="flex flex-wrap items-center gap-2">
-          {EJEMPLOS.map((e) => <Button key={e} type="button" size="sm" variant="outline" className="h-7 rounded-full text-xs font-normal" onClick={() => setTexto(e)}>{e}</Button>)}
+          {EJEMPLOS.map((e) => <Button key={e} type="button" size="sm" variant="outline" className="h-auto min-h-7 max-w-full whitespace-normal rounded-2xl py-1 text-left text-xs font-normal" onClick={() => setTexto(e)}>{e}</Button>)}
           <Button className="ml-auto gap-1.5" disabled={texto.trim().length < 5 || preparar.isPending} onClick={() => preparar.mutate()}>
             {preparar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Preparar con IA
           </Button>

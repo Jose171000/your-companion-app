@@ -197,8 +197,6 @@ export interface Agency {
     /** Todo lo vendido este mes, de cualquier tienda (solo precio de productos) */
     ventasDelMes: number;
     pedidosDelMes: number;
-    /** La parte que corresponde a los clientes de la lista */
-    ventasDeClientes: number;
     /** Cuotas fijas de clientes activos llevadas a mes, sin IGV */
     ingresoFijoMensual: number;
     /** Lo que debe ingresar hasta la fecha de cobro de cada cliente: cuota + comisión acumulada */

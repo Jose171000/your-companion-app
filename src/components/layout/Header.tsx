@@ -140,7 +140,7 @@ export function Header({ title, subtitle, conTienda, onPerfil }: HeaderProps) {
         {/* ── Left: Menu + Title ─────────────────────────────────────────── */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="min-w-0">
-            <h1 className="text-xl md:text-2xl font-bold tracking-tight truncate text-[#111111] dark:text-[#F8F8F5]">{title}</h1>
+            <h1 className="text-lg md:text-2xl font-bold tracking-tight truncate text-[#111111] dark:text-[#F8F8F5]">{title}</h1>
             {subtitle && (
               <p className="text-xs md:text-sm text-[#666666] dark:text-[#A1A1AA] mt-0.5 truncate hidden sm:block">
                 {subtitle}
@@ -152,8 +152,8 @@ export function Header({ title, subtitle, conTienda, onPerfil }: HeaderProps) {
         {/* ── Right: Actions ─────────────────────────────────────────────── */}
         <div className="flex items-center gap-1 md:gap-2 shrink-0">
           {conTienda && <StoreSwitcher />}
-          {/* Theme toggle */}
-          <ThemeToggle />
+          {/* En el celular está en el menú, para que quepa el título. */}
+          <span className="hidden md:contents"><ThemeToggle /></span>
 
           {/* ── Notifications ──────────────────────────────────────────── */}
           <Popover open={notifOpen} onOpenChange={setNotifOpen}>

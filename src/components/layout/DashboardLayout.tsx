@@ -53,6 +53,9 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   settings:      { title: "Configuración",     subtitle: "Tu cuenta, tu equipo y tus notificaciones" },
 };
 
+/** En el celular el título comparte la fila con la tienda y la campana. */
+const TITULO_CORTO: Record<string, string> = { cartera: "Cartera", "ai-products": "IA Productos" };
+
 const IMPLEMENTED = ["dashboard", "resumen", "cartera", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "admin", "settings"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
@@ -284,7 +287,7 @@ function DashboardContent() {
         )}
       >
         <Header
-          title={pageInfo.title}
+          title={isMobile ? TITULO_CORTO[activeItem] ?? pageInfo.title : pageInfo.title}
           subtitle={pageInfo.subtitle}
           conTienda={isMobile || sidebarCollapsed}
           onPerfil={() => handleSectionChange("settings")}

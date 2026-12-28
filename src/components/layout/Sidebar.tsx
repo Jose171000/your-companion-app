@@ -6,6 +6,7 @@ import {
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { FotoDePersona } from "@/components/common/FotoDePersona";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { StoreSwitcher } from "@/components/stores/StoreSwitcher";
 import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
 import type { Contador, GrupoDeMenu, Hijo, ItemDeMenu, Lugar } from "@/lib/menu";
@@ -213,6 +214,7 @@ export function Sidebar({ menu, actual, onIr, onBuscar, persona, rol, isMobile, 
                 <span className="block truncate text-[11px] text-[#5F5E58] dark:text-[#A1A1AA]">{persona.cargo}</span>
               </span>
             )}
+            {isMobile && <ThemeToggle />}
             {!isMobile && (
               <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={collapsed ? "Abrir el menú" : "Plegar el menú"} title={collapsed ? "Abrir el menú" : "Plegar el menú"} onClick={() => onCollapsedChange(!collapsed)}>
                 {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}

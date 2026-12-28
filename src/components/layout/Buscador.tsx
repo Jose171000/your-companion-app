@@ -42,7 +42,7 @@ export function Buscador({ abierto, onAbierto, menu, onIr, verProductos }: {
 
   return (
     <Dialog open={abierto} onOpenChange={onAbierto}>
-      <DialogContent className="top-[12dvh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
+      <DialogContent className="top-[8dvh] w-[calc(100%-2rem)] max-w-xl translate-y-0 rounded-2xl sm:top-[12dvh] gap-0 overflow-hidden p-0">
         <DialogTitle className="sr-only">Buscar o ir a…</DialogTitle>
         <DialogDescription className="sr-only">Escribe el nombre de una pantalla, una tienda o un producto y elige con las flechas.</DialogDescription>
         <Command shouldFilter={false} className="[&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-input]]:h-12 [&_[cmdk-input]]:text-base">

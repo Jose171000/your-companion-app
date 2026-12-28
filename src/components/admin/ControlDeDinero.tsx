@@ -389,7 +389,7 @@ export function ControlDeDinero() {
           <p className="text-sm text-muted-foreground">Todo lo que entra y sale de la agencia.{!soloLectura && " Marca lo cobrado y lo pagado."}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg border dark:border-white/10">
+          <div className="flex items-center justify-between rounded-lg border dark:border-white/10 max-sm:w-full">
             <Button variant="ghost" size="icon" aria-label="Mes anterior" onClick={() => setPeriodo(moverPeriodo(periodo, -1))}><ChevronLeft className="w-4 h-4" /></Button>
             <button type="button" onClick={() => setPeriodo(actual)} title="Ir al mes actual" className="min-w-[8.5rem] text-center text-sm font-semibold">{nombreDePeriodo(periodo)}</button>
             <Button variant="ghost" size="icon" aria-label="Mes siguiente" onClick={() => setPeriodo(moverPeriodo(periodo, 1))}><ChevronRight className="w-4 h-4" /></Button>
