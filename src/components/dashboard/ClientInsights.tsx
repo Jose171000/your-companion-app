@@ -290,8 +290,8 @@ export function InsightsView({ i }: { i: DashboardInsights }) {
         titulo={`${i.porDespachar.total} ${i.porDespachar.total === 1 ? "venta por despachar" : "ventas por despachar"}`}
         detalle={
           i.porDespachar.vencidos > 0
-            ? `${i.porDespachar.vencidos} ya pasó su fecha límite y ${i.porDespachar.hoy} vence hoy. Mira la pestaña Ventas de Marketplaces.`
-            : "Vencen hoy. Mira la pestaña Ventas de Marketplaces."
+            ? `${i.porDespachar.vencidos} ya pasó su fecha límite y ${i.porDespachar.hoy} vence hoy. Mira la pestaña Ventas de Canales.`
+            : "Vencen hoy. Mira la pestaña Ventas de Canales."
         }
       />
     );
@@ -303,7 +303,7 @@ export function InsightsView({ i }: { i: DashboardInsights }) {
         tono="warning"
         icono={<ClipboardCheck className="w-4 h-4" />}
         titulo={`${i.pendientesDeRevision} ${i.pendientesDeRevision === 1 ? "cambio espera" : "cambios esperan"} aprobación`}
-        detalle="Cambios de precio o stock en la pestaña Revisión de Marketplaces."
+        detalle="Cambios de precio o stock en la pestaña Revisión de Canales."
       />
     );
   }

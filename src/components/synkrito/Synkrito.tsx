@@ -270,7 +270,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
           aria-label={aviso ? `Hablar con Synkrito: ${aviso.cuantas === 1 ? "1 respuesta" : `${aviso.cuantas} respuestas`} sin leer` : trabajando ? "Hablar con Synkrito: está trabajando" : "Hablar con Synkrito"}
           title={aviso ? aviso.titulo : trabajando ? "Synkrito está trabajando…" : "Hablar con Synkrito"}
           data-track="synkrito-abrir"
-          className="fixed bottom-4 right-4 z-40 h-14 w-14 rounded-full border-2 border-[#111111] bg-[#FFF1B8] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6 md:right-6"
+          className="fixed bottom-[calc(1rem+var(--barra))] right-4 z-40 h-14 w-14 rounded-full border-2 border-[#111111] bg-[#FFF1B8] shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:bottom-6 md:right-6"
         >
           <CaraDeSynkrito className="h-full w-full" />
           {aviso ? (

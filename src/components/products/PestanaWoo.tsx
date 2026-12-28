@@ -42,7 +42,7 @@ export function PestanaWoo({ canal }: { canal: SheetChannel }) {
 
       {!d ? (
         <p className="text-xs text-muted-foreground rounded-lg border border-dashed border-border p-3">
-          Todavía no se han traído los datos de WooCommerce de este producto. En Marketplaces → Importar desde WooCommerce, pulsa «Solo completar datos».
+          Todavía no se han traído los datos de WooCommerce de este producto. En Canales → Importar desde WooCommerce, pulsa «Solo completar datos».
         </p>
       ) : (
         <>

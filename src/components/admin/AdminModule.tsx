@@ -20,6 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePestana } from "@/lib/pestanas";
+import { PESTANAS_DE_SUPERADMIN } from "@/lib/menu";
 import { Search, UserPlus } from "lucide-react";
 
 export function AdminModule() {
@@ -27,6 +29,9 @@ export function AdminModule() {
   const isAccountant = user?.role === "contador";
   // La actividad de los usuarios la ve solo el superadmin (rol admin), ni siquiera el contador.
   const isSuperadmin = user?.role === "admin";
+  const permitidas = isAccountant ? ["finanzas", "facturacion"] : ["finanzas", ...PESTANAS_DE_SUPERADMIN.map((p) => p.id)];
+  const [elegida, setElegida] = usePestana("admin", isAccountant ? "facturacion" : "finanzas");
+  const pestana = permitidas.includes(elegida) ? elegida : permitidas[0];
   const [search, setSearch] = useState("");
   const [manageTarget, setManageTarget] = useState<AdminClient | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminClient | null>(null);
@@ -74,9 +79,10 @@ export function AdminModule() {
 
   return (
     <div className="space-y-6 min-w-0 max-w-full">
-      <Tabs defaultValue={isAccountant ? "facturacion" : "finanzas"}>
-        <TabsList className="h-auto flex-wrap justify-start">
-          <TabsTrigger value="finanzas">Finanzas</TabsTrigger>
+      <Tabs value={pestana} onValueChange={setElegida}>
+        {/* Para el superadmin, Finanzas es otra entrada del menú: no lleva las pestañas de Superadmin. */}
+        {(isAccountant || pestana !== "finanzas") && <TabsList className="h-auto flex-wrap justify-start">
+          {isAccountant && <TabsTrigger value="finanzas">Finanzas</TabsTrigger>}
           <TabsTrigger value="facturacion">Facturación</TabsTrigger>
           {!isAccountant && <TabsTrigger value="clientes">Clientes ({clients.length})</TabsTrigger>}
           {!isAccountant && (
@@ -93,13 +99,13 @@ export function AdminModule() {
           {isSuperadmin && <TabsTrigger value="gestion">Gestión</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="actividad">Actividad</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="claves-mcp">Claves MCP</TabsTrigger>}
-        </TabsList>
+        </TabsList>}
 
         <TabsContent value="facturacion" className="pt-6">
           <BillingModule />
         </TabsContent>
 
-        <TabsContent value="finanzas" className="pt-6 space-y-8">
+        <TabsContent value="finanzas" className={isAccountant ? "pt-6 space-y-8" : "mt-0 space-y-8"}>
           <ControlDeDinero />
           <h2 className="text-xl font-bold">Ingresos de clientes</h2>
           <FinanceOverview summary={financeResult?.data} isLoading={loadingFinance} />

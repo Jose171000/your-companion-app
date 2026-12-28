@@ -5,7 +5,6 @@ import {
   CheckCheck,
   LogOut,
   Megaphone,
-  Menu,
   AlertTriangle,
   Link2Off,
   Package,
@@ -69,14 +68,14 @@ const notifTone: Record<AppNotification["severity"], string> = {
 interface HeaderProps {
   title: string;
   subtitle?: string;
-  onMenuClick?: () => void;
-  showMenuButton?: boolean;
+  /** El selector de tienda, cuando el menú no lo tiene a la vista. */
+  conTienda: boolean;
   onPerfil: () => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function Header({ title, subtitle, onMenuClick, showMenuButton, onPerfil }: HeaderProps) {
+export function Header({ title, subtitle, conTienda, onPerfil }: HeaderProps) {
   const { user, logout } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -140,11 +139,6 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton, onPerfil 
       <div className="flex items-center justify-between gap-4">
         {/* ── Left: Menu + Title ─────────────────────────────────────────── */}
         <div className="flex items-center gap-3 min-w-0">
-          {showMenuButton && (
-            <Button variant="ghost" size="icon" onClick={onMenuClick} className="shrink-0">
-              <Menu className="w-5 h-5" />
-            </Button>
-          )}
           <div className="min-w-0">
             <h1 className="text-xl md:text-2xl font-bold tracking-tight truncate text-[#111111] dark:text-[#F8F8F5]">{title}</h1>
             {subtitle && (
@@ -157,7 +151,7 @@ export function Header({ title, subtitle, onMenuClick, showMenuButton, onPerfil 
 
         {/* ── Right: Actions ─────────────────────────────────────────────── */}
         <div className="flex items-center gap-1 md:gap-2 shrink-0">
-          <StoreSwitcher />
+          {conTienda && <StoreSwitcher />}
           {/* Theme toggle */}
           <ThemeToggle />
 

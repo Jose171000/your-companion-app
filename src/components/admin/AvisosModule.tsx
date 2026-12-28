@@ -14,6 +14,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useDestinoPendiente } from "@/lib/aviso-destino";
 
 const VACIO: ContenidoDeAviso = { kind: "aviso", title: "", body: "", audience: "todas", storeIds: [], plans: [], byEmail: false };
 const DESTINOS: { id: Audiencia; nombre: string; detalle: string }[] = [
@@ -161,6 +162,13 @@ export function AvisosModule() {
   const [cuando, setCuando] = useState("");
   const [confirmar, setConfirmar] = useState(false);
   const [borrar, setBorrar] = useState<AvisoGuardado | null>(null);
+  // Desde el inicio llega con el texto propuesto: aquí se revisa y se envía.
+  useDestinoPendiente("aviso", (a) => {
+    setId(undefined);
+    setProgramar(false);
+    setCuando("");
+    setC({ ...VACIO, ...a, audience: "tiendas" });
+  });
   const cambia = (p: Partial<ContenidoDeAviso>) => setC((x) => ({ ...x, ...p }));
 
   const { data: opciones } = useQuery({ queryKey: ["avisos", "opciones"], queryFn: avisosApi.opciones, staleTime: 60_000 });

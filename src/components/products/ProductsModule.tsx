@@ -158,6 +158,8 @@ export function ProductsModule() {
     setSeleccionados(new Map());
     setLoteActivo(null);
   }, [storeId]);
+  // Después de lo anterior: si además se cambió de tienda, el filtro pedido es el que queda.
+  useDestinoPendiente("productsFilter", (f) => { setPage(1); setSearch(""); setMarketplace(""); setEstado(f.estado); });
 
   // ── Delete mutation ───────────────────────────────────────────────────────
   const deleteMutation = useMutation({

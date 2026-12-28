@@ -169,7 +169,7 @@ export function ImportYavendioDialog({ open, onClose }: Props) {
         ) : (
           <p className="text-sm text-muted-foreground">
             No se pudo obtener la vista previa. Revisa que tengas la cuenta de Yavendió
-            conectada en Marketplaces.
+            conectada en Canales.
           </p>
         )}
 

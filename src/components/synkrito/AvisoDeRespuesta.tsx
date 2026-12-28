@@ -13,7 +13,7 @@ export interface RespuestaSinLeer {
 export function AvisoDeRespuesta({ aviso, onAbrir, onCerrar }: { aviso?: RespuestaSinLeer; onAbrir: () => void; onCerrar: () => void }) {
   // La región existe siempre: así el lector de pantalla anuncia la respuesta cuando llega.
   return (
-    <div role="status" className="fixed bottom-20 right-4 z-40 md:bottom-24 md:right-6">
+    <div role="status" className="fixed bottom-[calc(5rem+var(--barra))] right-4 z-40 md:bottom-24 md:right-6">
       {aviso?.globo && (
         <div className="relative w-[min(300px,calc(100vw-2rem))] rounded-2xl rounded-br-md border border-[#FFD21E] bg-background text-sm shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
           <button type="button" onClick={onAbrir} data-track="synkrito-respuesta-abrir" data-track-ignore className="block w-full rounded-2xl rounded-br-md p-3.5 pr-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

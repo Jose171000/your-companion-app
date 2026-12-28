@@ -61,7 +61,7 @@ function Vista({ items }: { items: ItemDeTareaIa[] }) {
 
 /**
  * Pedirle a la IA cambios en los productos (precios, descuentos, stock, nombres, completar con IA, apagar o prender). Antes de cambiar nada se ve qué pasaría;
- * lo aplica quien puede aprobar cambios, y lo publicado queda en Marketplaces → Revisión.
+ * lo aplica quien puede aprobar cambios, y lo publicado queda en Canales → Revisión.
  */
 export function TareasDeIa({ storeId, puedeAplicar }: { storeId: string; puedeAplicar: (accion: TareaIa["action"]) => boolean }) {
   const queryClient = useQueryClient();

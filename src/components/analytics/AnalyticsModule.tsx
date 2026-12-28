@@ -12,6 +12,7 @@ import { DateRangeFilter, useRangoDeFechas } from "@/components/common/DateRange
 import { SaleStatusFilter } from "@/components/common/SaleStatusFilter";
 import type { SaleState } from "@/lib/sale-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePestana } from "@/lib/pestanas";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -128,6 +129,8 @@ export function AnalyticsModule() {
   const embedTitle = configRes?.data?.embedTitle || "Reporte detallado";
 
   const { from, to } = rango;
+  // Con reporte externo hay dos pestañas: el menú abre siempre la de la plataforma.
+  const [pestana, setPestana] = usePestana("analytics", "externo");
   const [estados, setEstados] = useState<SaleState[]>([]);
   // Un canal (conectado o personalizado) para analizar y descargar solo sus ventas; «all» = todos.
   const [canal, setCanal] = useState<string>("all");
@@ -295,7 +298,7 @@ export function AnalyticsModule() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div id="ana-ventas" className="grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-28">
         <KpiCard icon={TrendingUp} label="Ventas del periodo" value={money(report.totals.sales)} hint={incluirEnvio && !report.costsHidden ? "Lo que pagó el cliente: productos + envío" : "Solo productos, sin envío"} />
         <KpiCard icon={Package} label="Pedidos" value={`${report.totals.orders}`} />
         <KpiCard icon={Receipt} label="Ticket promedio" value={money(report.totals.avgTicket)} />
@@ -316,7 +319,7 @@ export function AnalyticsModule() {
       )}
 
       {/* Evolución de ventas: por día, semana, mes o año, con la variación frente al periodo anterior */}
-      <EvolucionDeVentas
+      <div id="ana-evolucion" className="min-w-0 scroll-mt-28"><EvolucionDeVentas
         dias={report.byDay}
         from={from}
         to={to}
@@ -324,10 +327,10 @@ export function AnalyticsModule() {
         estados={estados.join(",")}
         incluirEnvio={incluirEnvio}
         canal={canalElegido}
-      />
+      /></div>
 
       {/* Lo más vendido, con su stock y en cuánto se agota */}
-      <ProductosGanadores
+      <div id="ana-ganadores" className="min-w-0 scroll-mt-28"><ProductosGanadores
         storeId={storeId}
         from={from}
         to={to}
@@ -335,9 +338,9 @@ export function AnalyticsModule() {
         canal={canalElegido}
         orden={ordenGanadores}
         onOrdenChange={setOrdenGanadores}
-      />
+      /></div>
 
-      {/* Ventas desglosadas: bajarlas en Excel o revisarlas en Marketplaces › Ventas */}
+      {/* Ventas desglosadas: bajarlas en Excel o revisarlas en Canales › Ventas */}
       {(can("ventas.descargar") || can("ventas.ver")) && (
         <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -488,7 +491,7 @@ export function AnalyticsModule() {
   if (!embedUrl) return nativeReport;
 
   return (
-    <Tabs defaultValue="externo" className="space-y-4">
+    <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
       <TabsList>
         <TabsTrigger value="externo">{embedTitle}</TabsTrigger>
         <TabsTrigger value="plataforma">Ventas en la plataforma</TabsTrigger>

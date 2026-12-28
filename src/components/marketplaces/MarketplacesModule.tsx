@@ -10,6 +10,7 @@ import { ConnectRipleyDialog } from "./ConnectRipleyDialog";
 import { ConnectIntercorpDialog } from "./ConnectIntercorpDialog";
 import { ImportIntercorpDialog } from "./ImportIntercorpDialog";
 import { useDestinoPendiente } from "@/lib/aviso-destino";
+import { usePestana } from "@/lib/pestanas";
 import { ListingsTable } from "./ListingsTable";
 import { InventoryBoard } from "./InventoryBoard";
 import { ImportListingsDialog } from "./ImportListingsDialog";
@@ -79,7 +80,7 @@ export function MarketplacesModule() {
   const verCanales = can("canales.ver");
   const verVentas = can("ventas.ver");
   const pestanasPermitidas = [...(verCanales ? ["canales", "tablero"] : []), ...(verVentas ? ["ventas"] : []), ...(verCanales ? ["revision"] : [])];
-  const [pestana, setPestana] = useState("canales");
+  const [pestana, setPestana] = usePestana("marketplaces", "canales");
   // Clic en un aviso de la campana: abre la pestaña que corresponde.
   useDestinoPendiente("marketplaces", (p) => setPestana(p.pestana));
   useEffect(() => {

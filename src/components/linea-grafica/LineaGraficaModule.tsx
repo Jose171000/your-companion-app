@@ -169,7 +169,7 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
       </div>
 
       {cambios && (
-        <div className="sticky bottom-3 z-10 flex items-center justify-end gap-2 rounded-xl border border-border bg-card p-3 pr-20 shadow-lg dark:border-white/10">
+        <div className="sticky bottom-[calc(0.75rem+var(--barra))] z-10 flex items-center justify-end gap-2 rounded-xl border border-border bg-card p-3 pr-20 shadow-lg dark:border-white/10">
           <p className="mr-auto hidden text-sm sm:block">Tienes cambios sin guardar</p>
           <Button variant="ghost" disabled={enCurso} onClick={() => { setBorrador(null); setPropuesta(null); }}>Descartar</Button>
           <Button className="gradient-primary" disabled={enCurso} onClick={() => guardar.mutate(borradorDe(b))}>{guardar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar<span className="hidden sm:inline">&nbsp;línea gráfica</span></Button>

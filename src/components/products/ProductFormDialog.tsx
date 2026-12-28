@@ -506,7 +506,7 @@ export function ProductFormDialog({
                 <p className="text-xs text-muted-foreground">Buscando los canales conectados…</p>
               ) : canalesVisibles.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
-                  Esta tienda todavía no tiene canales conectados. Conéctalos en Marketplaces › Canales.
+                  Esta tienda todavía no tiene canales conectados. Conéctalos en Canales › Canales.
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">Solo aparecen los canales que tienes conectados. Es dónde quieres publicar este producto.</p>

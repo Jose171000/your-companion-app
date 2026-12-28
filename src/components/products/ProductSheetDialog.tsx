@@ -274,7 +274,7 @@ function CanalesDelProducto({ hoja, acciones, onVer, modoGrupo, variantes = 1, n
   if (isLoading) return <div className="space-y-2"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>;
   return (
     <div className="space-y-3">
-      {conectadas.length === 0 && <p className="text-sm text-muted-foreground">Esta tienda todavía no tiene canales conectados. Conéctalos en Marketplaces para publicar desde aquí.</p>}
+      {conectadas.length === 0 && <p className="text-sm text-muted-foreground">Esta tienda todavía no tiene canales conectados. Conéctalos en Canales para publicar desde aquí.</p>}
       {conectadas.map((c) => {
         const ficha = hoja.channels.find((x) => x.connectionId === c.id);
         // WooCommerce recibe el producto como borrador: «pausado» sin que lo haya pedido la persona significa que falta publicarlo en WordPress.
@@ -352,7 +352,7 @@ function CanalesDelProducto({ hoja, acciones, onVer, modoGrupo, variantes = 1, n
         <div key={m} className="rounded-xl border border-dashed border-border p-3 flex items-center gap-3 flex-wrap text-muted-foreground">
           <p className="font-medium text-sm min-w-[120px]">{NOMBRE_CANAL[m]}</p>
           <Badge className="bg-secondary text-muted-foreground text-[10px]"><Plug className="w-3 h-3 mr-1" />No conectado</Badge>
-          <p className="text-xs flex-1">Conéctalo en Marketplaces para publicar aquí.</p>
+          <p className="text-xs flex-1">Conéctalo en Canales para publicar aquí.</p>
         </div>
       ))}
       {modoGrupo && <p className="text-[11px] text-muted-foreground">Estás viendo todas las variantes juntas: lo que publiques o prepares aquí vale para todas. Pausar o quitar desde el menú «⋯» de cada canal actúa sobre todas las variantes.</p>}

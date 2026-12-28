@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { dashboardApi, AgencyClient, moneyIn } from "@/lib/dashboard-api";
+import { useDestinoPendiente } from "@/lib/aviso-destino";
 import { adminApi } from "@/lib/admin-api";
 import { EstadoDelBorrado, RevisionAntesDeEliminar } from "@/components/admin/RevisionAntesDeEliminar";
 import { storesApi } from "@/lib/stores-api";
@@ -115,6 +116,7 @@ function RegistrarPago({ cliente }: { cliente: AgencyClient }) {
       }
       toast.success(res.data.proximoPago ? `Pago registrado. Próximo cobro: ${fechaCorta(res.data.proximoPago)}` : "Pago registrado");
       queryClient.invalidateQueries({ queryKey: ["dashboard-agency"] });
+      queryClient.invalidateQueries({ queryKey: ["agencia-hoy"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-client-detail"] });
       queryClient.invalidateQueries({ queryKey: ["admin-finance"] });
     },
@@ -207,7 +209,7 @@ function SelectorDeIgv({
 }
 
 function refrescarTodo(queryClient: ReturnType<typeof useQueryClient>) {
-  for (const key of ["dashboard-agency", "dashboard-client-detail", "dashboard-accounts", "admin-clients", "admin-finance", "stores"]) {
+  for (const key of ["dashboard-agency", "agencia-hoy", "dashboard-client-detail", "dashboard-accounts", "admin-clients", "admin-finance", "stores"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -249,7 +251,7 @@ function ZonaDePeligro({ cliente, onDeleted }: { cliente: AgencyClient; onDelete
   );
 }
 
-function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | null; igv: number; onClose: () => void }) {
+function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyClient | null; igv: number; pestana: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("resumen");
   const [modelo, setModelo] = useState("ninguno");
@@ -262,8 +264,8 @@ function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | nu
   const [vigenteDesde, setVigenteDesde] = useState("");
   const [notas, setNotas] = useState("");
 
-  // Al abrir otro cliente, la ficha parte de su resumen; al guardar algo del mismo, se queda en su pestaña.
-  useEffect(() => { setTab("resumen"); }, [cliente?.id]);
+  // Al abrir otro cliente, la ficha parte de su resumen (o de donde se pidió); al guardar algo del mismo, se queda en su pestaña.
+  useEffect(() => { setTab(pestana); }, [cliente?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // El formulario parte del plan actual del cliente.
   useEffect(() => {
@@ -302,6 +304,7 @@ function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | nu
         return;
       }
       toast.success("Plan guardado");
+      queryClient.invalidateQueries({ queryKey: ["agencia-hoy"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-agency"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-client-detail"] });
       queryClient.invalidateQueries({ queryKey: ["admin-clients"] });
@@ -576,7 +579,7 @@ function FichaDelCliente({ cliente, igv, onClose }: { cliente: AgencyClient | nu
 }
 
 /** Crea una tienda a nombre de un cliente aprobado: los clientes no pueden crear tiendas por su cuenta. */
-function NuevaTienda() {
+export function NuevaTienda({ className }: { className?: string }) {
   const queryClient = useQueryClient();
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState("");
@@ -604,8 +607,8 @@ function NuevaTienda() {
 
   return (
     <>
-      <Button size="sm" onClick={() => setAbierto(true)}>
-        <Plus className="w-4 h-4 mr-1.5" />
+      <Button size="sm" className={className} onClick={() => setAbierto(true)}>
+        <Plus className="w-4 h-4" />
         Nueva tienda
       </Button>
       <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -736,6 +739,10 @@ function FilaCliente({ c, onOpen }: { c: AgencyClient; onOpen: () => void }) {
 /** Control de la cartera para superadmins: cuánto vende cada cliente, qué hay que cobrarle y cuándo. */
 export function AgencyControl() {
   const [abierto, setAbierto] = useState<string | null>(null);
+  const [pestana, setPestana] = useState("resumen");
+  const abrir = (id: string | null, p = "resumen") => { setPestana(p); setAbierto(id); };
+  // Desde el inicio se llega a la ficha de un cliente.
+  useDestinoPendiente("cartera", (p) => abrir(p.storeId, p.pestana));
   const { data, isLoading, isError } = useQuery({
     queryKey: ["dashboard-agency"],
     queryFn: () => dashboardApi.getAgency(),
@@ -830,7 +837,7 @@ export function AgencyControl() {
               </div>
               <div className="space-y-1">
                 {a.clientes.map((c) => (
-                  <FilaCliente key={c.id} c={c} onOpen={() => setAbierto(c.id)} />
+                  <FilaCliente key={c.id} c={c} onOpen={() => abrir(c.id)} />
                 ))}
               </div>
             </>
@@ -838,7 +845,7 @@ export function AgencyControl() {
         </Card>
       </section>
 
-      <FichaDelCliente cliente={seleccionado} igv={a.igvPorcentaje} onClose={() => setAbierto(null)} />
+      <FichaDelCliente cliente={seleccionado} igv={a.igvPorcentaje} pestana={pestana} onClose={() => abrir(null)} />
     </div>
   );
 }

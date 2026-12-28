@@ -9,6 +9,8 @@
 
 @layer base {
   :root {
+    /* Alto de la barra de pestañas del celular (BarraInferior): lo flotante se apoya encima. */
+    --barra: 0px;
     --background: 60 20% 97%; /* #F8F8F5 */
     --foreground: 0 0% 7%; /* #111111 */
     --card: 0 0% 100%; /* #FFFFFF */
@@ -170,6 +172,12 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background: hsl(var(--muted));
     border-radius: 3px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --barra: calc(4rem + env(safe-area-inset-bottom));
   }
 }
 

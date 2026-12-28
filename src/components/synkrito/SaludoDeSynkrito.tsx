@@ -102,7 +102,7 @@ export function SaludoDeSynkrito({ abierto, pantalla, onAbrir }: { abierto: bool
 
   // La región existe siempre: así el lector de pantalla anuncia el saludo cuando aparece.
   return (
-    <div role="status" className="fixed bottom-20 right-4 z-40 md:bottom-24 md:right-6">
+    <div role="status" className="fixed bottom-[calc(5rem+var(--barra))] right-4 z-40 md:bottom-24 md:right-6">
       {saludo && !abierto && (
         <div
           onPointerEnter={() => setEncima(true)}

@@ -50,7 +50,7 @@ export function NegocioView({ s }: { s: DashboardSummary }) {
           icon={<AlertTriangle className={cn("w-5 h-5", s.catalogo.conError ? "text-destructive" : "text-primary")} />}
           label="Publicaciones con error"
           value={String(s.catalogo.conError)}
-          hint={s.catalogo.conError ? "Revísalas en Marketplaces" : s.catalogo.pendientes ? `${s.catalogo.pendientes} en proceso` : "Sin incidencias"}
+          hint={s.catalogo.conError ? "Revísalas en Productos" : s.catalogo.pendientes ? `${s.catalogo.pendientes} en proceso` : "Sin incidencias"}
           tone={s.catalogo.conError ? "danger" : "default"}
         />
       </div>

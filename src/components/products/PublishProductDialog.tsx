@@ -318,7 +318,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
         </DialogHeader>
 
         <div className="space-y-3">
-          {visibles.length === 0 && <p className="text-sm text-muted-foreground">Esta tienda todavía no tiene Mercado Libre, Falabella ni WooCommerce conectados. Conéctalos en Marketplaces para publicar.</p>}
+          {visibles.length === 0 && <p className="text-sm text-muted-foreground">Esta tienda todavía no tiene Mercado Libre, Falabella ni WooCommerce conectados. Conéctalos en Canales para publicar.</p>}
           {visibles.map((mp) => {
             const listing   = listings.find((l) => l.marketplace === mp.id && l.syncStatus === "published") ?? listingFor(mp.id);
             const connected = isConnected(mp.id);
@@ -359,7 +359,7 @@ export function PublishProductDialog({ product, onClose, desdeFicha }: PublishPr
                       </a>
                     ) : !connected ? (
                       <p className="text-xs text-yellow-400 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" /> Conecta tu cuenta en Marketplaces
+                        <AlertCircle className="w-3 h-3" /> Conecta tu cuenta en Canales
                       </p>
                     ) : isEnviado ? (
                       <p className="text-xs text-amber-500 flex items-start gap-1 break-words">

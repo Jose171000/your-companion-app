@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { CuentaDelPortafolio, TareaIa, TiendaDeCuenta } from "@/lib/estrategia-api";
 import { PestanaDeEstrategia, pestanasDe } from "@/lib/estrategia-logic";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStores } from "@/contexts/StoreContext";
+import { useDestinoPendiente } from "@/lib/aviso-destino";
+import { usePestana } from "@/lib/pestanas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -85,16 +87,23 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
   );
 }
 
-/** Para la agencia: el portafolio y, al abrir una tienda, sus pestañas. */
+/** Para la agencia: el portafolio y, al abrir una tienda, sus pestañas. Desde el menú se entra directo a las de la tienda activa. */
 function VistaDeAgencia() {
-  const [abierta, setAbierta] = useState<TiendaAbierta | null>(null);
-  const [pestana, setPestana] = useState<PestanaDeEstrategia>("objetivos");
+  const { user } = useAuth();
+  const { activeStore } = useStores();
+  const [elegida, setElegida] = useState<TiendaAbierta | null>(null);
+  const [pestana, setPestana] = usePestana("estrategia", "cuentas");
+  // Si se cambia de tienda arriba, lo que se abra desde el menú es de la nueva.
+  useEffect(() => setElegida(null), [activeStore?.id]);
+  useDestinoPendiente("estrategia", (d) => { setElegida(d.tienda); setPestana(d.pestana); });
+  const suya = activeStore && (user?.role === "admin" || activeStore.responsable);
+  const abierta = pestana === "cuentas" ? null : elegida ?? (suya ? { id: activeStore.id, name: activeStore.name, managed: !!activeStore.managed } : null);
 
   if (!abierta) {
     return (
       <Portafolio
         onAbrir={(t: TiendaDeCuenta, c: CuentaDelPortafolio) => {
-          setAbierta({ id: t.id, name: t.name, managed: t.managed, cuenta: c.name });
+          setElegida({ id: t.id, name: t.name, managed: t.managed, cuenta: c.name });
           setPestana(t.managed ? "objetivos" : "reuniones");
         }}
       />
@@ -103,12 +112,12 @@ function VistaDeAgencia() {
   return (
     <div className="space-y-3 min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => setAbierta(null)}><ArrowLeft className="w-4 h-4" /> Portafolio</Button>
+        <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => { setElegida(null); setPestana("cuentas"); }}><ArrowLeft className="w-4 h-4" /> Todas las cuentas</Button>
         <h2 className="text-xl font-bold break-words">{abierta.name}</h2>
         {abierta.cuenta && <Badge variant="outline" className="font-normal">{abierta.cuenta}</Badge>}
         {!abierta.managed && <Badge variant="secondary" className="font-normal">Solo sincronización</Badge>}
       </div>
-      <PestanasDeTienda key={abierta.id} tienda={abierta} esAgencia puedeAprobar={false} puedeReservar puedeEnviar={false} puedeAplicar={() => true} pestana={pestana} onPestana={setPestana} />
+      <PestanasDeTienda key={abierta.id} tienda={abierta} esAgencia puedeAprobar={false} puedeReservar puedeEnviar={false} puedeAplicar={() => true} pestana={pestana as PestanaDeEstrategia} onPestana={setPestana} />
     </div>
   );
 }
@@ -117,7 +126,7 @@ function VistaDeAgencia() {
 export function EstrategiaModule() {
   const { user } = useAuth();
   const { stores, activeStore, can } = useStores();
-  const [pestana, setPestana] = useState<PestanaDeEstrategia>("resumen");
+  const [pestana, setPestana] = usePestana("estrategia", "resumen");
   const agencia = user?.role === "admin" || stores.some((s) => s.responsable);
   // Aplicar una tarea de la IA exige poder aprobar cambios y el permiso de lo que toca.
   const puedeAplicar = (accion: TareaIa["action"]) => can("cambios.aprobar") && can(accion === "apagar" || accion === "prender" ? "canales.publicar" : accion === "renombrar" || accion === "contenido" ? "productos.editar" : "inventario.editar");
@@ -147,7 +156,7 @@ export function EstrategiaModule() {
         puedeReservar={can("reuniones.reservar")}
         puedeEnviar={can("solicitudes.crear")}
         puedeAplicar={puedeAplicar}
-        pestana={pestana}
+        pestana={pestana as PestanaDeEstrategia}
         onPestana={setPestana}
       />
     </div>

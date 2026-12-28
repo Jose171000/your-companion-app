@@ -80,7 +80,7 @@ export function MarketplaceSelector({ selected, onChange }: MarketplaceSelectorP
         <div className="rounded-[16px] border border-dashed border-[#EAEAEA] dark:border-white/20 p-6 text-center">
           <p className="text-sm font-medium text-[#111111] dark:text-[#F8F8F5]">Esta tienda todavía no tiene canales conectados</p>
           <p className="text-xs text-[#666666] dark:text-[#A1A1AA] mt-1">
-            Conecta Mercado Libre, Falabella, WooCommerce o Shopify desde la sección <span className="font-semibold">Marketplaces</span> del menú para poder publicar.
+            Conecta Mercado Libre, Falabella, WooCommerce o Shopify desde la sección <span className="font-semibold">Canales</span> del menú para poder publicar.
           </p>
         </div>
       ) : (

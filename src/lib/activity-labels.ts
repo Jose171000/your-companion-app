@@ -1,11 +1,13 @@
 /** Nombres legibles para lo que el rastreador registra con etiquetas técnicas (solo para mostrar en Superadmin › Actividad). */
 
 const SECCIONES: Record<string, string> = {
-  dashboard: 'Dashboard',
+  dashboard: 'Inicio',
+  resumen: 'Resumen de la tienda',
+  cartera: 'Cartera y cobros',
   products: 'Productos',
   'ai-products': 'IA Productos',
   linea: 'Línea gráfica',
-  marketplaces: 'Marketplaces',
+  marketplaces: 'Canales',
   analytics: 'Analíticas',
   crm: 'CRM',
   estrategia: 'Estrategia',
@@ -36,7 +38,7 @@ const humanizar = (t: string) => {
   return limpio ? limpio.charAt(0).toUpperCase() + limpio.slice(1) : t;
 };
 
-/** «marketplaces.ventas» → «Marketplaces › Ventas». */
+/** «marketplaces.ventas» → «Canales › Ventas». */
 export function nombreDePantalla(pantalla: string): string {
   const [base, ...resto] = pantalla.split('.');
   return [SECCIONES[base] ?? humanizar(base), ...resto.map(humanizar)].join(' › ');

@@ -220,6 +220,46 @@ export interface Agency {
   clientes: AgencyClient[];
 }
 
+/** Qué abre el botón de un pendiente de la agencia (lo decide el servidor; aquí se traduce a una pantalla). */
+export type AccionDeHoy =
+  | { tipo: 'cobro'; storeId: string }
+  | { tipo: 'cartera'; storeId?: string }
+  | { tipo: 'errores'; storeId: string }
+  | { tipo: 'reponer'; storeId: string; productos: string[] }
+  | { tipo: 'tareas'; tienda: { id: string; name: string; managed: boolean } }
+  | { tipo: 'solicitudes' }
+  | { tipo: 'altas' };
+
+export interface PendienteDeHoy {
+  clave: string;
+  tono: 'rojo' | 'naranja' | 'azul' | 'gris';
+  titulo: string;
+  detalle: string;
+  boton: string;
+  accion: AccionDeHoy;
+}
+
+/** El inicio de la agencia. */
+export interface HoyDeLaAgencia {
+  hoy: string;
+  cifras: {
+    porCobrar: number;
+    cuotas: number;
+    comisiones: number;
+    proyectos: number;
+    vencido: { total: number; clientes: { id: string; nombre: string; dias: number }[] };
+    venceHoy: number;
+    fijoMensual: number;
+    clientesConCuota: number;
+    ventasDelMes: number;
+    pedidosDelMes: number;
+  };
+  pendientes: PendienteDeHoy[];
+  semana: { dia: string; texto: string | null; clientes: { id: string; nombre: string }[] }[];
+  salud: { conProblemas: number; alDia: number; tiendas: { id: string; nombre: string; conError: number; canalesCaidos: number }[] };
+  contadores: { cobros: number; estrategia: number };
+}
+
 /** Lo mismo que ve el dueño de la tienda en su dashboard, para revisarlo a detalle. */
 export interface ClientDetail {
   tienda: { id: string; nombre: string; dueno: string };
@@ -263,6 +303,7 @@ export const dashboardApi = {
   deleteProject: (projectId: string) => apiRequest<{ message: string }>(`/dashboard/agency/projects/${projectId}`, { method: 'DELETE' }),
   getSummary: () => apiRequest<DashboardSummary>('/dashboard/summary', { method: 'GET' }),
   getInsights: () => apiRequest<DashboardInsights>('/dashboard/insights', { method: 'GET' }),
+  getToday: () => apiRequest<HoyDeLaAgencia>('/dashboard/agency/today', { method: 'GET' }),
   getAgency: () => apiRequest<Agency>('/dashboard/agency', { method: 'GET' }),
   /** El dashboard de una tienda (cliente), como lo ve su dueño (solo superadmin). */
   getClientDetail: (storeId: string) =>

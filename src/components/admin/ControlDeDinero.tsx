@@ -382,7 +382,7 @@ export function ControlDeDinero() {
   const activas = mes?.cuentas.filter((c) => !c.archivada) ?? [];
 
   return (
-    <div className="space-y-5">
+    <div id="fin-control" className="space-y-5 scroll-mt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold">Control de dinero</h2>
@@ -425,19 +425,19 @@ export function ControlDeDinero() {
           )}
           {mes.sinFecha.length > 0 && (
             <p className="rounded-xl border border-[#FCCB34]/60 bg-[#FCCB34]/10 px-4 py-3 text-sm">
-              Con plan pero sin fecha de cobro, por eso no salen en la lista: <b>{mes.sinFecha.join(", ")}</b>. Ponles la fecha desde Dashboard, en la ficha del cliente.
+              Con plan pero sin fecha de cobro, por eso no salen en la lista: <b>{mes.sinFecha.join(", ")}</b>. Ponles la fecha desde Cartera y cobros, en la ficha del cliente.
             </p>
           )}
 
           <div className="grid gap-5 xl:grid-cols-2 items-start">
-            <ListaDeFilas titulo="Por cobrar" tipo="ingreso" filas={mes.cobros} periodo={periodo} soloLectura={soloLectura} vacio="No hay cobros en este mes."
-              onMarcar={(fila) => setVentana({ que: "marcar", tipo: "ingreso", fila })} onDesmarcar={desmarcar} acciones={acciones("ingreso")} />
-            <ListaDeFilas titulo="Por pagar" tipo="gasto" filas={mes.pagos} periodo={periodo} soloLectura={soloLectura}
+            <div id="fin-por-cobrar" className="min-w-0 scroll-mt-28"><ListaDeFilas titulo="Por cobrar" tipo="ingreso" filas={mes.cobros} periodo={periodo} soloLectura={soloLectura} vacio="No hay cobros en este mes."
+              onMarcar={(fila) => setVentana({ que: "marcar", tipo: "ingreso", fila })} onDesmarcar={desmarcar} acciones={acciones("ingreso")} /></div>
+            <div id="fin-por-pagar" className="min-w-0 scroll-mt-28"><ListaDeFilas titulo="Por pagar" tipo="gasto" filas={mes.pagos} periodo={periodo} soloLectura={soloLectura}
               vacio={soloLectura ? "No hay gastos en este mes." : "No hay gastos en este mes. Anota el primero con «Gasto»; si se repite, saldrá solo cada mes."}
-              onMarcar={(fila) => setVentana({ que: "marcar", tipo: "gasto", fila })} onDesmarcar={desmarcar} acciones={acciones("gasto")} />
+              onMarcar={(fila) => setVentana({ que: "marcar", tipo: "gasto", fila })} onDesmarcar={desmarcar} acciones={acciones("gasto")} /></div>
           </div>
 
-          <section aria-label="Movimientos del mes" className="rounded-2xl border dark:border-white/10 bg-card min-w-0">
+          <section id="fin-movimientos" aria-label="Movimientos del mes" className="scroll-mt-28 rounded-2xl border dark:border-white/10 bg-card min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-5 pt-4 pb-3">
               <h3 className="font-semibold text-lg">Movimientos del mes</h3>
               <div className="flex flex-wrap items-center gap-1.5 text-sm">

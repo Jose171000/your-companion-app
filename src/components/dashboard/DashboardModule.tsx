@@ -6,7 +6,6 @@ import {
   MARKETPLACE_LABEL,
   money,
 } from "@/lib/dashboard-api";
-import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Card, Kpi, LoadingGrid, SectionTitle } from "./DashboardParts";
@@ -172,29 +171,23 @@ function PanelDeAgencia() {
 
 // ─── Módulo ───────────────────────────────────────────────────────────────────
 
-export function DashboardModule() {
-  const { user } = useAuth();
-  const esAdmin = user?.role === "admin";
-
+/** «Cartera y cobros»: cuánto vende y qué se le cobra a cada cliente, y la salud de sus cuentas. Solo superadmins. */
+export function CarteraModule() {
   return (
     <div className="space-y-8">
-      {/* El superadmin ve primero la cartera (ventas, cobros y propuestas) y la salud de las cuentas; debajo, su propia cuenta. */}
-      {esAdmin && (
-        <>
-          <section>
-            <SectionTitle title="Control de la cartera" subtitle="Cuánto venden tus clientes, qué cobrarles y cuándo" />
-            <AgencyControl />
-          </section>
-          <PanelDeAgencia />
-        </>
-      )}
-
-      <section className="space-y-6">
-        {esAdmin && <SectionTitle title="Tu cuenta" subtitle="El resumen de tu propio negocio" />}
-        <Novedades />
-        <MiNegocio />
-        <ClientInsights />
-      </section>
+      <AgencyControl />
+      <PanelDeAgencia />
     </div>
+  );
+}
+
+/** El resumen de la tienda activa. */
+export function DashboardModule() {
+  return (
+    <section className="space-y-6">
+      <Novedades />
+      <MiNegocio />
+      <ClientInsights />
+    </section>
   );
 }

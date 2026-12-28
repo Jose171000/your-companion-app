@@ -459,7 +459,7 @@ export function PrepareRipleyDialog({ product, open, onClose, desdeFicha }: Prop
                   </p>
                 )}
                 {[...(estadoDeEnvio?.errores.productos ?? []), ...(estadoDeEnvio?.errores.ofertas ?? [])].map((e, i) => <p key={i} className="text-destructive break-words">• {e}</p>)}
-                {estadoDeEnvio?.resumen === "listo" && <p className="text-muted-foreground">Ripley puede tardar en mostrarlo en su sitio. Luego actualiza Marketplaces para que Synkro lo reconozca.</p>}
+                {estadoDeEnvio?.resumen === "listo" && <p className="text-muted-foreground">Ripley puede tardar en mostrarlo en su sitio. Luego actualiza Canales para que Synkro lo reconozca.</p>}
               </div>
             )}
           </div>

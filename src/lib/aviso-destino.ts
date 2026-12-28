@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useStores } from '@/contexts/StoreContext';
 import type { AppNotification } from './notifications-api';
+import type { PestanaDeEstrategia } from './estrategia-logic';
+import type { ProductsQueryParams } from './products-api';
+import type { ContenidoDeAviso } from './avisos-api';
 
 /**
  * A dónde lleva el clic en un aviso de la campana: la tienda del aviso, la sección y, dentro de ella, el producto o la venta.
  * Un aviso no sabe nada de pantallas: aquí se traduce y cada pantalla toma su parte cuando está lista (las secciones se montan
  * al visitarlas por primera vez, así que la parte espera hasta que alguien la recoge).
  */
-export type Seccion = 'products' | 'marketplaces';
+export type Seccion = 'products' | 'marketplaces' | 'cartera' | 'admin' | 'estrategia';
 
 export interface Partes {
   /** Ficha del producto. */
   products: { productId: string };
-  /** Pestaña de Marketplaces. */
+  /** La lista de productos con uno de sus filtros. */
+  productsFilter: { estado: NonNullable<ProductsQueryParams['estado']> };
+  /** Ficha de un cliente de la cartera. */
+  cartera: { storeId: string; pestana?: 'resumen' | 'plan' };
+  /** Una notificación a medio escribir: la persona la revisa y la envía. */
+  aviso: Pick<ContenidoDeAviso, 'kind' | 'title' | 'body'> & { storeIds: string[] };
+  /** Una cuenta de la agencia en Estrategia (no tiene que ser la tienda activa). */
+  estrategia: { tienda: { id: string; name: string; managed: boolean }; pestana: PestanaDeEstrategia };
+  /** Pestaña de Canales. */
   marketplaces: { pestana: 'canales' | 'tablero' | 'ventas' | 'revision' };
   /** Rango de fechas y estados con los que la lista de ventas debe abrirse (desde Analíticas). */
   salesFilter: { from: string; to: string; estados: string[] };
