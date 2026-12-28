@@ -1,8 +1,11 @@
-import { Fragment, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Coins, Info } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ChevronDown, ChevronRight, Coins, Info, Server } from "lucide-react";
 import { costosAdminApi, CostoDeTienda } from "@/lib/costos-admin-api";
 import { DateRangeFilter, RangoDeFechas, rangoDeUltimosDias } from "@/components/common/DateRangeFilter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +22,9 @@ const NOMBRES_DE_OPERACION: Record<string, string> = {
   "sin-operacion": "Otras llamadas de IA",
 };
 
-const usd = (n: number) => `US$ ${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 0.01 ? 4 : 2 })}`;
-const pen = (n: number) => `S/ ${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const usd = (n: number) => `US$ ${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) > 0 && Math.abs(n) < 0.01 ? 4 : 2 })}`;
 const entero = (n: number) => Number(n || 0).toLocaleString("es-PE");
+const claseDeMargen = (n: number | null) => (n === null ? "text-muted-foreground" : n < 0 ? "text-destructive" : "text-emerald-500");
 
 async function cargar<T>(promesa: Promise<{ data?: T; error?: string }>): Promise<T> {
   const res = await promesa;
@@ -35,41 +38,73 @@ function Detalle({ fila, rango }: { fila: CostoDeTienda; rango: RangoDeFechas })
     queryFn: () => cargar(costosAdminApi.detalle(fila.storeId, rango.from, rango.to)),
     staleTime: 30_000,
   });
-  if (isLoading) return <Skeleton className="h-16 w-full" />;
-  if (error) return <p className="text-sm text-destructive">No se pudo cargar el detalle.</p>;
-  const filas = data?.operaciones ?? [];
-  if (!filas.length) return <p className="text-sm text-muted-foreground">Sin llamadas de IA en este rango.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="text-left text-muted-foreground">
-            <th className="font-normal py-1 pr-3">Operación</th>
-            <th className="font-normal py-1 pr-3">Modelo</th>
-            <th className="font-normal py-1 pr-3 text-right">Llamadas</th>
-            <th className="font-normal py-1 pr-3 text-right">Tokens (entrada / salida)</th>
-            <th className="font-normal py-1 text-right">Costo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((o) => (
-            <tr key={`${o.operation}|${o.model}`} className="border-t border-border/50">
-              <td className="py-1.5 pr-3">{NOMBRES_DE_OPERACION[o.operation] ?? o.operation}</td>
-              <td className="py-1.5 pr-3 font-mono text-muted-foreground">{o.model}</td>
-              <td className="py-1.5 pr-3 text-right">{entero(o.llamadas)}</td>
-              <td className="py-1.5 pr-3 text-right">{entero(o.tokensEntrada)} / {entero(o.tokensSalida)}</td>
-              <td className="py-1.5 text-right">{usd(o.costoUsd)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <p><span className="text-muted-foreground block">IA</span>{usd(fila.costoUsd)}</p>
+        <p><span className="text-muted-foreground block">Servidor (estimado)</span>{usd(fila.servidorUsd)}</p>
+        <p>
+          <span className="text-muted-foreground block">Ingreso (sin IGV)</span>
+          {fila.ingresoUsd === null ? "Sin plan de cobro" : `${usd(fila.ingresoUsd)} · fijo ${usd(fila.ingresoFijoUsd ?? 0)} + comisión ${usd(fila.ingresoComisionUsd ?? 0)}`}
+        </p>
+        <p><span className="text-muted-foreground block">Publicaciones</span>{entero(fila.publicaciones)}</p>
+      </div>
+      {isLoading ? <Skeleton className="h-16 w-full" /> : error ? <p className="text-sm text-destructive">No se pudo cargar el detalle.</p> : !(data?.operaciones.length) ? (
+        <p className="text-sm text-muted-foreground">Sin llamadas de IA en este rango.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="font-normal py-1 pr-3">Operación de IA</th>
+                <th className="font-normal py-1 pr-3">Modelo</th>
+                <th className="font-normal py-1 pr-3 text-right">Llamadas</th>
+                <th className="font-normal py-1 pr-3 text-right">Tokens (entrada / salida)</th>
+                <th className="font-normal py-1 text-right">Costo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.operaciones.map((o) => (
+                <tr key={`${o.operation}|${o.model}`} className="border-t border-border/50">
+                  <td className="py-1.5 pr-3">{NOMBRES_DE_OPERACION[o.operation] ?? o.operation}</td>
+                  <td className="py-1.5 pr-3 font-mono text-muted-foreground">{o.model}</td>
+                  <td className="py-1.5 pr-3 text-right">{entero(o.llamadas)}</td>
+                  <td className="py-1.5 pr-3 text-right">{entero(o.tokensEntrada)} / {entero(o.tokensSalida)}</td>
+                  <td className="py-1.5 text-right">{usd(o.costoUsd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** El costo mensual del servidor (Railway, base de datos, etc.) en dólares: se reparte entre las tiendas según sus publicaciones. */
+function CostoDelServidor({ actual }: { actual: number }) {
+  const queryClient = useQueryClient();
+  const [texto, setTexto] = useState(String(actual || ""));
+  useEffect(() => { setTexto(String(actual || "")); }, [actual]);
+  const guardar = useMutation({
+    mutationFn: () => cargar(costosAdminApi.fijarServidor(Number(texto.replace(",", ".") || 0))),
+    onSuccess: () => { toast.success("Costo del servidor guardado"); queryClient.invalidateQueries({ queryKey: ["costos-por-tienda"] }); },
+    onError: (e: Error) => toast.error(e.message || "No se pudo guardar"),
+  });
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="space-y-1">
+        <label htmlFor="costo-servidor" className="text-xs text-muted-foreground flex items-center gap-1"><Server className="w-3 h-3" /> Costo mensual del servidor (US$)</label>
+        <Input id="costo-servidor" inputMode="decimal" className="w-36" placeholder="ej. 60" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </div>
+      <Button size="sm" variant="outline" disabled={guardar.isPending || Number(texto.replace(",", ".") || 0) === actual} onClick={() => guardar.mutate()}>Guardar</Button>
     </div>
   );
 }
 
 /**
- * Superadmin › Costos: lo que cuesta cada tienda en IA (texto, categorías, fichas, lectura de fotos…), con el costo REAL de cada llamada.
- * Solo superadmin (el servidor también lo exige). El almacenamiento de fotos y el servidor aún no se reparten por tienda.
+ * Superadmin › Costos: lo que cuesta cada tienda (IA real por llamada + parte del servidor repartida, ESTIMADA) frente a lo que paga
+ * (cuota fija y comisión, sin IGV), y el margen que queda. Solo superadmin (el servidor también lo exige).
  */
 export function CostosModule() {
   const [rango, setRango] = useState<RangoDeFechas>(() => rangoDeUltimosDias(30));
@@ -81,40 +116,41 @@ export function CostosModule() {
   });
 
   const tiendas = data?.tiendas ?? [];
-  const conTienda = tiendas.filter((t) => t.storeId);
-  const sinTienda = tiendas.find((t) => !t.storeId);
-  const productos = conTienda.reduce((n, t) => n + t.productosGenerados, 0);
-  const costoConTienda = conTienda.reduce((n, t) => n + t.costoUsd, 0);
-  const incompletos = tiendas.some((t) => !t.preciosCompletos);
+  const sinTienda = data?.sinTienda ?? null;
+  const t = data?.totales;
+  const margenGlobal = t ? t.margenUsd - t.iaSinTiendaUsd : 0;
 
   return (
     <div className="space-y-6">
       <div className="glass rounded-2xl border border-border dark:border-white/10 p-4 md:p-5 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold flex items-center gap-2"><Coins className="w-5 h-5 text-primary" /> Costos de IA por tienda</h2>
+          <h2 className="text-lg font-semibold flex items-center gap-2"><Coins className="w-5 h-5 text-primary" /> Costos y margen por tienda</h2>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Lo que cuesta cada tienda por usar la IA, con el costo real de cada llamada. Sirve para saber quién genera cuánto gasto.
+            Lo que cuesta cada tienda (IA y su parte del servidor) frente a lo que paga, y lo que queda.
           </p>
         </div>
-        <DateRangeFilter value={rango} onChange={setRango} />
+        <div className="flex flex-wrap items-end gap-4">
+          {data && <CostoDelServidor actual={data.servidorUsdMes} />}
+          <DateRangeFilter value={rango} onChange={setRango} />
+        </div>
       </div>
 
       {isLoading ? (
         <Skeleton className="h-64 w-full" />
-      ) : error ? (
-        <p className="text-sm text-destructive">{(error as Error).message}</p>
+      ) : error || !data || !t ? (
+        <p className="text-sm text-destructive">{(error as Error | null)?.message ?? "No se pudieron cargar los costos"}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { titulo: "Costo total de IA", valor: usd(data!.totalUsd), nota: pen(data!.totalPen) },
-              { titulo: "En tiendas", valor: usd(costoConTienda), nota: `${conTienda.length} tiendas con gasto` },
-              { titulo: "Productos generados", valor: entero(productos), nota: productos ? `${usd(costoConTienda / productos)} por producto` : "—" },
-              { titulo: "Sin tienda asignada", valor: usd(sinTienda?.costoUsd ?? 0), nota: sinTienda ? `${entero(sinTienda.llamadas)} llamadas` : "nada" },
+              { titulo: "Ingreso (sin IGV)", valor: usd(t.ingresoUsd), nota: `${t.tiendasConPlan} tiendas con plan de cobro` },
+              { titulo: "IA", valor: usd(t.iaUsd), nota: t.iaSinTiendaUsd > 0 ? `${usd(t.iaSinTiendaUsd)} sin tienda asignada` : "toda asignada a tiendas" },
+              { titulo: "Servidor (estimado)", valor: usd(t.servidorUsd), nota: data.servidorUsdMes ? `${usd(data.servidorUsdMes)} al mes` : "escribe el costo mensual arriba" },
+              { titulo: "Margen", valor: usd(margenGlobal), nota: "ingreso − IA − servidor", clase: claseDeMargen(margenGlobal) },
             ].map((c) => (
               <div key={c.titulo} className="glass rounded-2xl border border-border dark:border-white/10 p-4">
                 <p className="text-xs text-muted-foreground">{c.titulo}</p>
-                <p className="text-xl font-semibold mt-1">{c.valor}</p>
+                <p className={cn("text-xl font-semibold mt-1", c.clase)}>{c.valor}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{c.nota}</p>
               </div>
             ))}
@@ -126,49 +162,55 @@ export function CostosModule() {
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground border-b border-border">
                     <th className="font-normal p-3">Tienda</th>
-                    <th className="font-normal p-3 text-right">Llamadas</th>
-                    <th className="font-normal p-3 text-right hidden md:table-cell">Tokens (entrada / salida)</th>
-                    <th className="font-normal p-3 text-right">Costo</th>
-                    <th className="font-normal p-3 text-right hidden sm:table-cell">Productos</th>
-                    <th className="font-normal p-3 text-right hidden sm:table-cell">Por producto</th>
+                    <th className="font-normal p-3 text-right">Ingreso</th>
+                    <th className="font-normal p-3 text-right">IA</th>
+                    <th className="font-normal p-3 text-right hidden sm:table-cell">Servidor (est.)</th>
+                    <th className="font-normal p-3 text-right">Margen</th>
+                    <th className="font-normal p-3 text-right hidden md:table-cell">Productos con IA</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tiendas.length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No hay consumo de IA en este rango.</td></tr>
+                  {tiendas.length === 0 && !sinTienda && (
+                    <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">No hay datos en este rango.</td></tr>
                   )}
-                  {tiendas.map((t) => {
-                    const clave = t.storeId ?? "none";
-                    const abiertaAhora = abierta === clave;
+                  {tiendas.map((f) => {
+                    const abiertaAhora = abierta === f.storeId;
                     return (
-                      <Fragment key={clave}>
-                        <tr className="border-b border-border/50 hover:bg-muted/30 cursor-pointer" onClick={() => setAbierta(abiertaAhora ? null : clave)}>
+                      <Fragment key={f.storeId}>
+                        <tr className="border-b border-border/50 hover:bg-muted/30 cursor-pointer" onClick={() => setAbierta(abiertaAhora ? null : f.storeId)}>
                           <td className="p-3">
                             <span className="flex items-center gap-2">
                               {abiertaAhora ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
                               <span className="min-w-0">
-                                <span className={cn("block font-medium truncate", !t.storeId && "text-muted-foreground italic")}>{t.tienda ?? "Sin tienda asignada"}</span>
-                                {t.duenoEmail && <span className="block text-xs text-muted-foreground truncate">{t.duenoNombre || t.duenoEmail}</span>}
+                                <span className="block font-medium truncate">{f.tienda ?? "Tienda"}</span>
+                                {f.duenoEmail && <span className="block text-xs text-muted-foreground truncate">{f.duenoNombre || f.duenoEmail}</span>}
                               </span>
                             </span>
                           </td>
-                          <td className="p-3 text-right">{entero(t.llamadas)}</td>
-                          <td className="p-3 text-right hidden md:table-cell text-muted-foreground">{entero(t.tokensEntrada)} / {entero(t.tokensSalida)}</td>
-                          <td className="p-3 text-right">
-                            <span className="font-medium">{usd(t.costoUsd)}</span>
-                            <span className="block text-xs text-muted-foreground">{pen(t.costoPen)}</span>
-                          </td>
-                          <td className="p-3 text-right hidden sm:table-cell">{entero(t.productosGenerados)}</td>
-                          <td className="p-3 text-right hidden sm:table-cell">{t.costoPorProductoUsd === null ? "—" : usd(t.costoPorProductoUsd)}</td>
+                          <td className="p-3 text-right">{f.ingresoUsd === null ? <span className="text-muted-foreground">sin plan</span> : usd(f.ingresoUsd)}</td>
+                          <td className="p-3 text-right">{usd(f.costoUsd)}</td>
+                          <td className="p-3 text-right hidden sm:table-cell">{usd(f.servidorUsd)}</td>
+                          <td className={cn("p-3 text-right font-medium", claseDeMargen(f.margenUsd))}>{f.margenUsd === null ? "—" : usd(f.margenUsd)}</td>
+                          <td className="p-3 text-right hidden md:table-cell">{entero(f.productosGenerados)}{f.costoPorProductoUsd !== null && <span className="block text-xs text-muted-foreground">{usd(f.costoPorProductoUsd)} c/u</span>}</td>
                         </tr>
                         {abiertaAhora && (
                           <tr className="border-b border-border/50 bg-muted/20">
-                            <td colSpan={6} className="p-3"><Detalle fila={t} rango={rango} /></td>
+                            <td colSpan={6} className="p-3"><Detalle fila={f} rango={rango} /></td>
                           </tr>
                         )}
                       </Fragment>
                     );
                   })}
+                  {sinTienda && (
+                    <tr className="border-b border-border/50">
+                      <td className="p-3 italic text-muted-foreground">Sin tienda asignada</td>
+                      <td className="p-3 text-right text-muted-foreground">—</td>
+                      <td className="p-3 text-right">{usd(sinTienda.costoUsd)}</td>
+                      <td className="p-3 text-right hidden sm:table-cell text-muted-foreground">—</td>
+                      <td className="p-3 text-right text-muted-foreground">—</td>
+                      <td className="p-3 text-right hidden md:table-cell text-muted-foreground">{entero(sinTienda.llamadas)} llamadas</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -177,9 +219,9 @@ export function CostosModule() {
           <div className="flex items-start gap-2 text-xs text-muted-foreground max-w-3xl">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
-              Cada llamada de IA se anota a la tienda desde que se activó este registro. Lo anterior se asigna a la única tienda de su dueño; si el
-              dueño tiene varias y no se sabe cuál, queda en «Sin tienda asignada». Los soles usan un tipo de cambio de referencia ({data!.tipoDeCambioPen}).
-              {incompletos && " Algunas llamadas son de modelos sin tarifa conocida y figuran con costo 0."} No incluye todavía el almacenamiento de fotos ni el servidor.
+              <strong>Ingreso:</strong> la cuota fija llevada a los días del rango más la comisión sobre lo vendido, sin IGV; los soles se pasan a dólares con un tipo de cambio de
+              referencia ({data.tipoDeCambioPen}). <strong>IA:</strong> costo real de cada llamada. <strong>Servidor:</strong> el costo mensual que escribiste arriba, repartido entre las tiendas según
+              sus publicaciones activas: es una estimación, no un cobro. El margen del total descuenta también la IA sin tienda asignada. No incluye todavía el almacenamiento de fotos ni las fotos con IA.
             </p>
           </div>
         </>
