@@ -6,7 +6,7 @@ export interface BotonDeSynkrito {
   pestana?: 'canales' | 'tablero' | 'ventas' | 'revision';
 }
 
-export type EstadoDePropuesta = 'pendiente' | 'haciendo' | 'hecha' | 'fallida' | 'descartada';
+export type EstadoDePropuesta = 'pendiente' | 'haciendo' | 'hecha' | 'fallida' | 'descartada' | 'caducada';
 
 /** Un cambio que Synkrito preparó y espera el clic de la persona. */
 export interface PropuestaDeSynkrito {
@@ -28,6 +28,30 @@ export interface MensajeDelChat {
   fotos?: string[];
   /** La respuesta falló: se muestra, pero no se manda como parte de la conversación. */
   error?: boolean;
+}
+
+export interface ConversacionGuardada {
+  id: string;
+  titulo: string;
+  actualizada: string;
+  mensajes: MensajeDelChat[];
+}
+
+/** Una respuesta tarda como mucho esto: pasado, la pregunta se quedó sin respuesta. */
+export const ESPERA_MAXIMA = 120_000;
+
+/** Se recargó la página mientras Synkrito respondía: la respuesta todavía puede llegar. */
+export const sigueRespondiendo = (c: Pick<ConversacionGuardada, 'mensajes' | 'actualizada'>, ahora: number): boolean =>
+  c.mensajes[c.mensajes.length - 1]?.de === 'persona' && ahora - Date.parse(c.actualizada) < ESPERA_MAXIMA;
+
+/** Un identificador nuevo. `randomUUID` no existe fuera de https (por ejemplo, al probar en la red local). */
+export function idNuevo(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /** En el celular el chat va pegado abajo y la persona elige su alto (parte de la pantalla, de 0 a 1). */

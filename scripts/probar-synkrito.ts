@@ -1,5 +1,5 @@
 // Prueba del chat de Synkrito (qué se manda y cómo se muestra). Se ejecuta con: node scripts/probar-synkrito.ts
-import { altoValido, conEstado, enBloques, resumenDeRespuesta, MAX_MENSAJES, MAX_TEXTO, paraEnviar, sugerenciasPara } from '../src/lib/synkrito-logic.ts';
+import { altoValido, conEstado, enBloques, ESPERA_MAXIMA, idNuevo, sigueRespondiendo, resumenDeRespuesta, MAX_MENSAJES, MAX_TEXTO, paraEnviar, sugerenciasPara } from '../src/lib/synkrito-logic.ts';
 import type { MensajeDelChat } from '../src/lib/synkrito-logic.ts';
 import { CADA_TANTO, ENTRE_SALUDOS, MAX_SALUDOS_AL_DIA, motivoParaSaludar, QUIETO, SALTOS_PERDIDO, saludoPara, VENTANA_DE_SALTOS } from '../src/lib/synkrito-saludos.ts';
 
@@ -34,6 +34,10 @@ igual('cambiar el estado de una tarjeta no toca las demás', conEstado([{ ...s('
 
 igual('resumen de una respuesta para el aviso', [resumenDeRespuesta('Hola **Ana**.\n\n1. Uno\n2. Dos'), resumenDeRespuesta('palabra '.repeat(40), 20)], ['Hola Ana. Uno · Dos', 'palabra palabra…']);
 igual('el alto del chat no se pasa ni desaparece', [altoValido(0.4, 800), altoValido(2, 800), altoValido(0, 750), altoValido(NaN, 800), altoValido(0.1, 100)], [0.4, 0.85, 0.2, 0.5, 0.85]);
+
+const hace = (ms: number, ...mensajes: MensajeDelChat[]) => sigueRespondiendo({ mensajes, actualizada: new Date(5e11 - ms).toISOString() }, 5e11);
+igual('recargar a mitad: espera la respuesta solo si aún puede llegar', [hace(5000, p('a')), hace(5000, p('a'), s('b')), hace(ESPERA_MAXIMA, p('a')), hace(0)], [true, false, false, false]);
+igual('el identificador sirve para el servidor', [/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(idNuevo()), idNuevo() !== idNuevo()], [true, true]);
 
 const T = 1_000_000_000;
 const base = { ahora: T, inicio: T - 60_000, ultimaActividad: T, ultimaEscritura: 0, saltos: [], ultimoSaludo: 0, calladoHasta: 0, saludosDeHoy: 0, ocupado: false };

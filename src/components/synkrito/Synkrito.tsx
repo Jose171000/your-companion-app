@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, ChevronDown, ChevronUp, Loader2, Paperclip, RotateCcw, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, History, Loader2, Paperclip, SquarePen, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStores } from "@/contexts/StoreContext";
 import { ACEPTAR_FOTOS, prepararFotos, resumenDeErrores } from "@/lib/fotos";
 import type { Permiso } from "@/lib/store-permissions";
 import { synkritoApi } from "@/lib/synkrito-api";
-import { ALTO_COMPACTO_PX, ALTO_INICIAL, altoValido, BotonDeSynkrito, conEstado, enBloques, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, resumenDeRespuesta, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
+import { ALTO_COMPACTO_PX, ALTO_INICIAL, altoValido, BotonDeSynkrito, conEstado, enBloques, idNuevo, MAX_FOTOS, MAX_TEXTO, MensajeDelChat, resumenDeRespuesta, sigueRespondiendo, sugerenciasPara, Trozo } from "@/lib/synkrito-logic";
 import { cn } from "@/lib/utils";
 import { AvisoDeRespuesta, type RespuestaSinLeer } from "./AvisoDeRespuesta";
+import { ConversacionesDeSynkrito } from "./ConversacionesDeSynkrito";
 import { SaludoDeSynkrito } from "./SaludoDeSynkrito";
 import { TarjetaDePropuesta } from "./TarjetaDePropuesta";
 
@@ -43,6 +44,13 @@ function TextoDeRespuesta({ texto }: { texto: string }) {
   );
 }
 
+/** Cuál conversación está abierta en cada tienda. Solo su identificador: lo hablado está en el servidor. */
+const CLAVE_ABIERTAS = "synkrito_conversaciones";
+const abiertasGuardadas = (): Record<string, string> => {
+  try { return JSON.parse(localStorage.getItem(CLAVE_ABIERTAS) ?? "{}") ?? {}; } catch { return {}; }
+};
+const CADA_CUANTO_MIRAR = 3000;
+
 const CLAVE_ALTO = "synkrito_alto";
 /** Pegado abajo, a todo lo ancho: solo en pantallas angostas (el corte «sm» de los estilos). */
 const pegadoAbajo = () => window.matchMedia("(max-width: 639px)").matches;
@@ -59,13 +67,17 @@ interface Props {
 }
 
 /**
- * Synkrito: el chat que flota sobre toda la app. La conversación es de una tienda y vive solo en memoria: se borra al recargar o
- * al cerrar sesión, porque puede traer cifras del negocio.
+ * Synkrito: el chat que flota sobre toda la app. La conversación es de una persona en una tienda y se guarda en el servidor: al
+ * recargar sigue ahí. El navegador solo recuerda cuál estaba abierta, porque lo hablado puede traer cifras del negocio.
  */
 export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const { activeStore, can } = useStores();
   const storeId = activeStore?.id;
   const [charlas, setCharlas] = useState<Record<string, MensajeDelChat[]>>({});
+  /** La conversación abierta en cada tienda; sin ella, la próxima pregunta empieza una. */
+  const [abiertas, setAbiertas] = useState(abiertasGuardadas);
+  const [trayendo, setTrayendo] = useState<Record<string, "si" | "fallo" | undefined>>({});
+  const [viendoLista, setViendoLista] = useState(false);
   /** Pregunta en curso de cada tienda. El número evita que una respuesta llegue a una conversación que ya se reinició. */
   const [pensando, setPensando] = useState<Record<string, number>>({});
   /** Lo que respondió en cada tienda con el chat cerrado: se avisa en su logo hasta que se lea. */
@@ -92,6 +104,58 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const espera = !!storeId && !!pensando[storeId];
   const haciendo = mensajes.some((m) => m.propuestas?.some((p) => p.estado === "haciendo"));
   const fotos = (storeId && adjuntas[storeId]) || [];
+  const cargando = !!storeId && trayendo[storeId] === "si";
+  /** Sin lo anterior a la vista no se pregunta: Synkrito no sabría de qué se hablaba. */
+  const sinTraer = !!storeId && !!trayendo[storeId];
+
+  const recordar = (id: string, conversacion: string | undefined) => setAbiertas((a) => {
+    const { [id]: _anterior, ...resto } = a;
+    const nuevas = conversacion ? { ...resto, [id]: conversacion } : resto;
+    try { localStorage.setItem(CLAVE_ABIERTAS, JSON.stringify(nuevas)); } catch { /* no es indispensable */ }
+    return nuevas;
+  });
+
+  const marcar = (id: string, n: number) => {
+    enCurso.current[id] = n;
+    setPensando((p) => ({ ...p, [id]: n }));
+  };
+
+  /** Trae una conversación guardada. Si se recargó mientras respondía, espera a que la respuesta aparezca. */
+  const traer = async (id: string, conversacion: string) => {
+    const n = ++vez.current;
+    marcar(id, 0);
+    enCurso.current[id] = n;
+    setTrayendo((t) => ({ ...t, [id]: "si" }));
+    recordar(id, conversacion);
+    let r = await synkritoApi.conversacion(id, conversacion);
+    if (enCurso.current[id] !== n) return;
+    setTrayendo((t) => ({ ...t, [id]: r.data || /ya no existe/i.test(r.error ?? "") ? undefined : "fallo" }));
+    if (!r.data) {
+      // Se borró en otro lado, o es de quien usó antes este navegador.
+      if (/ya no existe/i.test(r.error ?? "")) { recordar(id, undefined); setCharlas((c) => ({ ...c, [id]: [] })); }
+      marcar(id, 0);
+      return;
+    }
+    setCharlas((c) => ({ ...c, [id]: r.data!.mensajes }));
+    while (r.data && sigueRespondiendo(r.data, Date.now())) {
+      marcar(id, n);
+      await new Promise((listo) => setTimeout(listo, CADA_CUANTO_MIRAR));
+      if (enCurso.current[id] !== n) return;
+      const otra = await synkritoApi.conversacion(id, conversacion);
+      if (enCurso.current[id] !== n) return;
+      if (otra.data) { r = otra; setCharlas((c) => ({ ...c, [id]: otra.data!.mensajes })); }
+      else if (!/conexión/i.test(otra.error ?? "")) break;
+    }
+    marcar(id, 0);
+  };
+
+  // Al abrir el chat después de recargar, se sigue donde se quedó.
+  const porTraer = abierto && storeId && !charlas[storeId] && !trayendo[storeId] ? abiertas[storeId] : undefined;
+  useEffect(() => {
+    if (storeId && porTraer) void traer(storeId, porTraer);
+  }, [storeId, porTraer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => setViendoLista(false), [storeId]);
 
   useEffect(() => {
     if (abierto && storeId) setSinLeer((s) => (s[storeId] ? { ...s, [storeId]: undefined } : s));
@@ -107,7 +171,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     const ultimo = el?.lastElementChild as HTMLElement | null | undefined;
     // Se muestra desde el comienzo de lo último: una respuesta larga se lee de arriba hacia abajo.
     if (abierto && el && ultimo) el.scrollTop += ultimo.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
-  }, [abierto, mensajes.length, espera]);
+  }, [abierto, mensajes.length, espera, viendoLista]);
 
   // El campo crece con lo que se escribe, hasta un tope (2 px son sus bordes, que scrollHeight no cuenta).
   useEffect(() => {
@@ -115,7 +179,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight + 2, 120)}px`;
-  }, [borrador, abierto, compacto]);
+  }, [borrador, abierto, compacto, viendoLista]);
 
   // La pantalla y las ventanas se acomodan al espacio que deja el chat (ver «Synkrito» en index.css).
   const visible = abierto && !!storeId;
@@ -165,11 +229,6 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     onIr(b);
   };
 
-  const marcar = (id: string, n: number) => {
-    enCurso.current[id] = n;
-    setPensando((p) => ({ ...p, [id]: n }));
-  };
-
   const agregar = (id: string, m: MensajeDelChat) => setCharlas((c) => ({ ...c, [id]: [...(c[id] ?? []), m] }));
 
   /** Si la persona no tiene a la vista esa conversación, su logo se lo dice. */
@@ -180,13 +239,15 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
 
   const preguntar = async (texto: string, conFotos: string[] = []) => {
     const limpio = texto.trim().slice(0, MAX_TEXTO) || (conFotos.length ? "Te adjunto fotos." : "");
-    if (!limpio || enCurso.current[storeId] || haciendo) return;
+    if (!limpio || sinTraer || enCurso.current[storeId] || haciendo) return;
     const id = storeId;
     const n = ++vez.current;
+    const conversacion = abiertas[id] ?? idNuevo();
+    if (!abiertas[id]) recordar(id, conversacion);
     const conPregunta: MensajeDelChat[] = [...mensajes, { de: "persona", texto: limpio, ...(conFotos.length ? { fotos: conFotos } : {}) }];
     setCharlas((c) => ({ ...c, [id]: conPregunta }));
     marcar(id, n);
-    const r = await synkritoApi.preguntar(id, conPregunta, pantalla);
+    const r = await synkritoApi.preguntar(id, conversacion, conPregunta, pantalla);
     if (enCurso.current[id] !== n) return;
     marcar(id, 0);
     const respuesta: MensajeDelChat = r.data
@@ -203,7 +264,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     if (haciendo || espera) return;
     const id = storeId;
     ponerEstado(id, propuesta, "haciendo");
-    const r = await synkritoApi.confirmar(id, propuesta);
+    const r = await synkritoApi.confirmar(id, abiertas[id], propuesta);
     ponerEstado(id, propuesta, r.data?.bien ? "hecha" : "fallida");
     // Sin respuesta no se sabe si llegó a hacerse: se dice, para que no lo repita a ciegas.
     const sinConexion = !r.data && /conexión/i.test(r.error ?? "");
@@ -213,6 +274,11 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     agregar(id, resultado);
     avisar(id, r.data?.bien ? "Terminé lo que me pediste" : "No pude hacer el cambio", resultado.texto);
     CONSULTAS_QUE_CAMBIAN.forEach((k) => void queryClient.invalidateQueries({ queryKey: [k] }));
+  };
+
+  const descartar = (propuesta: string) => {
+    ponerEstado(storeId, propuesta, "descartada");
+    if (abiertas[storeId]) void synkritoApi.descartar(storeId, abiertas[storeId], propuesta);
   };
 
   const adjuntar = async (lista: FileList | null) => {
@@ -233,18 +299,31 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   };
 
   const enviar = () => {
-    if ((!borrador.trim() && !fotos.length) || espera || haciendo || subiendo) return;
+    if ((!borrador.trim() && !fotos.length) || espera || sinTraer || haciendo || subiendo) return;
     void preguntar(borrador, fotos);
     setBorrador("");
     setAdjuntas((a) => ({ ...a, [storeId]: [] }));
   };
 
-  const reiniciar = () => {
+  /** Deja la actual guardada y empieza otra. Si estaba respondiendo, su respuesta queda en la anterior. */
+  const empezarOtra = () => {
     marcar(storeId, 0);
+    recordar(storeId, undefined);
+    setTrayendo((t) => ({ ...t, [storeId]: undefined }));
+    setViendoLista(false);
     setSinLeer((s) => ({ ...s, [storeId]: undefined }));
     setCharlas((c) => ({ ...c, [storeId]: [] }));
     setAdjuntas((a) => ({ ...a, [storeId]: [] }));
     campo.current?.focus();
+  };
+
+  const abrirConversacion = (id: string) => {
+    setViendoLista(false);
+    if (id === abiertas[storeId] && charlas[storeId]) return;
+    setSinLeer((s) => ({ ...s, [storeId]: undefined }));
+    setAdjuntas((a) => ({ ...a, [storeId]: [] }));
+    setCharlas((c) => ({ ...c, [storeId]: [] }));
+    void traer(storeId, id);
   };
 
   const cerrar = () => {
@@ -332,17 +411,39 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
             {compacto ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
           </Button>
           {mensajes.length > 0 && (
-            <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={reiniciar} disabled={haciendo} aria-label="Empezar de nuevo" title="Empezar de nuevo">
-              <RotateCcw className="h-4 w-4" />
+            <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={empezarOtra} disabled={haciendo} aria-label="Nueva conversación" title="Nueva conversación">
+              <SquarePen className="h-4 w-4" />
             </Button>
           )}
+          <Button variant="ghost" size="icon" className={cn("h-9 w-9 text-white hover:bg-white/15 hover:text-white", viendoLista && "bg-white/15")} onClick={() => { if (compacto && !viendoLista) ponerAlto(ALTO_INICIAL); setViendoLista(!viendoLista); }} disabled={haciendo} aria-pressed={viendoLista} aria-label="Conversaciones" title="Conversaciones">
+            <History className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-white hover:bg-white/15 hover:text-white" onClick={cerrar} aria-label="Cerrar">
             <X className="h-5 w-5" />
           </Button>
         </header>
 
+        {viendoLista ? (
+          <ConversacionesDeSynkrito
+            storeId={storeId}
+            actual={abiertas[storeId]}
+            onAbrir={abrirConversacion}
+            onNueva={empezarOtra}
+            onBorrada={(id) => { if (id === abiertas[storeId]) { marcar(storeId, 0); recordar(storeId, undefined); setTrayendo((t) => ({ ...t, [storeId]: undefined })); setCharlas((c) => ({ ...c, [storeId]: [] })); } }}
+          />
+        ) : <>
         <div ref={lista} className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm scrollbar-thin" aria-live="polite">
-          {mensajes.length === 0 && (
+          {cargando && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Trayendo tu conversación…</p>}
+          {trayendo[storeId] === "fallo" && (
+            <div className="space-y-2">
+              <p className="text-muted-foreground">No pude traer tu conversación.</p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => abiertas[storeId] && void traer(storeId, abiertas[storeId])}>Reintentar</Button>
+                <Button size="sm" variant="outline" onClick={empezarOtra}>Nueva conversación</Button>
+              </div>
+            </div>
+          )}
+          {mensajes.length === 0 && !trayendo[storeId] && (
             <div className="space-y-4">
               <p className="w-fit max-w-[88%] rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5">
                 Hola, soy Synkrito. Te explico cómo hacer las cosas, busco los datos de tu tienda y preparo cambios para que los confirmes. ¿Qué necesitas?
@@ -361,7 +462,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
             <div key={i} className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-[#FFD21E] px-3.5 py-2.5 text-[#111111]">
               {!!m.fotos?.length && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
-                  {m.fotos.map((f, j) => <img key={f} src={f} alt={`Foto adjunta ${j + 1}`} className="h-14 w-14 rounded-lg object-cover" />)}
+                  {m.fotos.map((f, j) => <img key={f} src={f} alt={`Foto adjunta ${j + 1}`} onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-14 w-14 rounded-lg object-cover" />)}
                 </div>
               )}
               <p className="whitespace-pre-wrap break-words">{m.texto}</p>
@@ -372,7 +473,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
                 <TextoDeRespuesta texto={m.texto} />
               </div>
               {m.propuestas?.map((p) => (
-                <TarjetaDePropuesta key={p.id} propuesta={p} bloqueada={haciendo || espera} onConfirmar={() => void confirmar(p.id)} onDescartar={() => ponerEstado(storeId, p.id, "descartada")} />
+                <TarjetaDePropuesta key={p.id} propuesta={p} bloqueada={haciendo || espera} onConfirmar={() => void confirmar(p.id)} onDescartar={() => descartar(p.id)} />
               ))}
               {!!m.botones?.length && (
                 <div className="flex flex-wrap gap-2">
@@ -426,12 +527,13 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
               // 16 px en el celular: con menos, el iPhone acerca la pantalla al escribir.
               className="max-h-[120px] min-h-[42px] flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
-            <Button type="submit" size="icon" disabled={(!borrador.trim() && !fotos.length) || espera || haciendo || subiendo} aria-label="Enviar" className="h-10 w-10 shrink-0 rounded-xl bg-[#FFD21E] text-[#111111] hover:bg-[#FFD21E]/85">
+            <Button type="submit" size="icon" disabled={(!borrador.trim() && !fotos.length) || espera || sinTraer || haciendo || subiendo} aria-label="Enviar" className="h-10 w-10 shrink-0 rounded-xl bg-[#FFD21E] text-[#111111] hover:bg-[#FFD21E]/85">
               <ArrowUp className="h-5 w-5" />
             </Button>
           </div>
           <p className="mt-2 text-center text-[11px] text-muted-foreground">Usa IA y puede equivocarse. Nada cambia hasta que lo confirmes.</p>
         </form>
+        </>}
       </section>
     </>
   );

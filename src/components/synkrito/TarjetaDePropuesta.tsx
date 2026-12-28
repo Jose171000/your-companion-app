@@ -2,7 +2,7 @@ import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PropuestaDeSynkrito } from "@/lib/synkrito-logic";
 
-const CIERRE = { hecha: "Hecho", fallida: "No se hizo", descartada: "Descartado" } as const;
+const CIERRE = { hecha: "Hecho", fallida: "No se hizo", descartada: "Descartado", caducada: "Caducó sin confirmarse: pídelo de nuevo" } as const;
 
 /** Lo que va a cambiar, dicho por el servidor con los datos reales. Nada ocurre hasta que la persona pulsa el botón. */
 export function TarjetaDePropuesta({ propuesta: p, bloqueada, onConfirmar, onDescartar }: { propuesta: PropuestaDeSynkrito; bloqueada: boolean; onConfirmar: () => void; onDescartar: () => void }) {
