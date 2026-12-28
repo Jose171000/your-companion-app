@@ -148,9 +148,9 @@ export const PESTANAS_DE_TIENDA: { id: PestanaDeEstrategia; titulo: string; solo
   { id: 'vista', titulo: 'Vista del cliente', soloGestionada: true, para: 'agencia' },
 ];
 
-/** Las pestañas de una tienda según quién mira: la agencia tiene Objetivos y «Vista del cliente»; el cliente, su Resumen. */
-export const pestanasDe = (managed: boolean, esAgencia: boolean) =>
-  PESTANAS_DE_TIENDA.filter((p) => (managed || !p.soloGestionada) && (p.para === 'todos' || p.para === (esAgencia ? 'agencia' : 'cliente')));
+/** Las pestañas de una tienda según quién mira: la agencia tiene Objetivos y «Vista del cliente»; el cliente, su Resumen (y Objetivos si su rol lo edita). */
+export const pestanasDe = (managed: boolean, esAgencia: boolean, editaObjetivo = false) =>
+  PESTANAS_DE_TIENDA.filter((p) => (managed || !p.soloGestionada) && (p.para === 'todos' || p.para === (esAgencia ? 'agencia' : 'cliente') || (editaObjetivo && p.id === 'objetivos')));
 
 /** Cuántos pendientes hay en cada estado (y cuántos vencidos), para las cifras de un proyecto. */
 export function contarPorEstado(tareas: readonly Pick<Tarea, 'status' | 'vencida'>[]) {

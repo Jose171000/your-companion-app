@@ -61,6 +61,7 @@ export function armarMenu(q: QuienVeElMenu): GrupoDeMenu[] {
           ...(q.tienda && susCuentas
             ? [...(q.tienda.managed ? [enEstrategia('objetivos', 'Objetivos'), enEstrategia('proyectos', 'Tareas y proyectos')] : []), enEstrategia('reuniones', 'Reuniones'), enEstrategia('solicitudes', 'Solicitudes')]
             : []),
+          ...(q.rol === 'superadmin' ? [enEstrategia('roles', 'Roles y permisos')] : []),
         ]
       : q.tienda?.managed
         ? [enEstrategia('resumen', 'Resumen'), enEstrategia('proyectos', 'Tareas y proyectos'), enEstrategia('reuniones', 'Reuniones'), enEstrategia('solicitudes', 'Solicitudes')]

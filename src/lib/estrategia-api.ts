@@ -1,4 +1,16 @@
 import { apiDownload, apiRequest, apiRequestMultipart } from './api';
+import type { AccionDeEstrategia, ColumnaDeRol, Matriz, PermisosDeEstrategia, TipoDeCliente } from './roles-estrategia-logic';
+
+/** «Roles y permisos» de Estrategia (solo superadmin). */
+export interface TablaDeRoles {
+  acciones: { id: AccionDeEstrategia; titulo: string; ayuda?: string }[];
+  tipos: { id: TipoDeCliente; nombre: string; ayuda: string; tiendas: number; matriz: Matriz; aplica: Matriz; cambiado: { por: string | null; cuando: string } | null }[];
+  tiendas: { id: string; name: string; cuenta: string; tipo: TipoDeCliente }[];
+}
+export interface PersonaDeTienda {
+  id: string; name: string; email: string; lado: 'synkro' | 'cliente'; area: string | null;
+  columna: ColumnaDeRol | 'superadmin'; role: 'owner' | 'editor' | 'viewer' | null; roleName: string; customRoleId: string | null;
+}
 
 export type EstadoDeTarea = 'por_hacer' | 'en_curso' | 'revision_cliente' | 'listo';
 
@@ -76,6 +88,8 @@ export interface PersonaDelCliente {
 
 export interface Tablero {
   agencia: boolean;
+  /** Lo que su rol le permite en esta tienda. */
+  puede?: PermisosDeEstrategia;
   /** Puede dar por buenas las entregas: el cliente o el responsable de la tienda. */
   revisa?: boolean;
   resumen: ResumenDeTareas;
@@ -136,6 +150,7 @@ export interface DetalleDeReunion {
   keyPoints: string[];
   hasTranscript: boolean;
   agencia: boolean;
+  puede?: PermisosDeEstrategia;
   participantes: { nombre: string; lado: 'synkro' | 'cliente' | null }[];
   acuerdos: AcuerdoDeReunion[];
 }
@@ -331,6 +346,7 @@ export interface ObjetivoEntendido {
 
 export interface Plan {
   agencia: boolean;
+  puede?: PermisosDeEstrategia;
   objetivo: { title: string; dueDate: string | null; avance: number | null; results: ResultadoEnVivo[] } | null;
   propuesta: PropuestaDeObjetivo | null;
   proyectos: ProyectoDelPlan[];
@@ -367,13 +383,17 @@ export interface TareaDto {
 const en = (storeId: string, opciones: RequestInit) => ({ ...opciones, headers: { 'X-Store-Id': storeId } });
 
 export const estrategiaApi = {
+  rolesDeEstrategia: () => apiRequest<TablaDeRoles>('/admin/estrategia/roles', { method: 'GET' }),
+  guardarRoles: (tipo: TipoDeCliente, matriz: Matriz) => apiRequest<TablaDeRoles>(`/admin/estrategia/roles/${tipo}`, { method: 'PUT', body: JSON.stringify({ matriz }) }),
+  restaurarRoles: (tipo: TipoDeCliente) => apiRequest<TablaDeRoles>(`/admin/estrategia/roles/${tipo}`, { method: 'DELETE' }),
+  personasDeEstrategia: (storeId: string) => apiRequest<{ id: string; name: string; tipo: TipoDeCliente; personas: PersonaDeTienda[] }>(`/admin/estrategia/roles/tiendas/${storeId}`, { method: 'GET' }),
   realizadas: (storeId: string) => apiRequest<ReunionRealizada[]>('/estrategia/reuniones/realizadas', en(storeId, { method: 'GET' })),
   detalleDeReunion: (storeId: string, id: string) => apiRequest<DetalleDeReunion>(`/estrategia/reuniones/${id}/detalle`, en(storeId, { method: 'GET' })),
   transcripcion: (storeId: string, id: string) => apiRequest<{ transcript: string }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'GET' })),
   buscarTranscripcion: (storeId: string, id: string) =>
     apiRequest<{ status: ReunionRealizada['status'] }>(`/estrategia/reuniones/${id}/transcripcion`, en(storeId, { method: 'POST' })),
   reuniones: (storeId: string) =>
-    apiRequest<{ disponible: boolean; motivos: Record<string, string>; duracion: number; duraciones: number[]; equipo: { id: string; name: string; principal: boolean }[]; tareas: { id: string; title: string }[]; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
+    apiRequest<{ disponible: boolean; puedeBuscar?: boolean; motivos: Record<string, string>; duracion: number; duraciones: number[]; equipo: { id: string; name: string; principal: boolean }[]; tareas: { id: string; title: string }[]; reuniones: Reunion[] }>('/estrategia/reuniones', en(storeId, { method: 'GET' })),
   horarios: (storeId: string, minutos?: number) => apiRequest<string[]>(`/estrategia/reuniones/horarios${minutos ? `?minutos=${minutos}` : ''}`, en(storeId, { method: 'GET' })),
   reservar: (storeId: string, start: string, reason: string, opciones: OpcionesDeReserva = {}) => apiRequest<Reunion>('/estrategia/reuniones', en(storeId, { method: 'POST', body: JSON.stringify({ start, reason, ...opciones }) })),
   espacio: (storeId: string, proyectoId: string) => apiRequest<EspacioDeProyecto>(`/estrategia/espacio/${proyectoId}`, en(storeId, { method: 'GET' })),

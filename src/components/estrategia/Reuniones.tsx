@@ -186,7 +186,7 @@ export function ReunionesDeTienda({ storeId, puedeReservar, esAgencia = false }:
   const query = useQuery({ queryKey: clave, queryFn: () => exigir(estrategiaApi.reuniones(storeId)) });
   const [reservando, setReservando] = useState(false);
   const [porCancelar, setPorCancelar] = useState<string | null>(null);
-  // Si la reunión se tuvo antes de la hora reservada, la agencia pide el resumen sin esperar.
+  // Si la reunión se tuvo antes de la hora reservada, quien puede (de inicio, la agencia) pide el resumen sin esperar.
   const buscar = useMutation({
     mutationFn: (id: string) => exigir(estrategiaApi.buscarTranscripcion(storeId, id)),
     onSuccess: ({ status }) => {
@@ -240,7 +240,7 @@ export function ReunionesDeTienda({ storeId, puedeReservar, esAgencia = false }:
             {r.topic && <p className="text-xs text-muted-foreground">Quiere tratar: {r.topic}</p>}
           </div>
           {!r.transcriptionOn && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Sin transcripción automática</Badge>}
-          {esAgencia && (
+          {(datos.puedeBuscar ?? esAgencia) && (
             <Button size="sm" variant="ghost" className="gap-1.5" disabled={buscar.isPending} onClick={() => buscar.mutate(r.id)}>
               {buscar.isPending && buscar.variables === r.id && <Loader2 className="w-4 h-4 animate-spin" />}
               Ya la tuvimos: buscar resumen

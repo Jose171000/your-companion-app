@@ -92,7 +92,7 @@ export function DetalleDeReunion({ storeId, id, esAgencia, puedeReservar = false
                 <ul className="list-disc pl-5 text-sm space-y-0.5">{d.keyPoints.map((p, i) => <li key={i} className="break-words">{p}</li>)}</ul>
               </div>
             )}
-            {esAgencia && d.status !== "lista" && (
+            {(d.puede?.reuniones ?? esAgencia) && d.status !== "lista" && (
               <Button size="sm" variant="outline" className="gap-1.5" disabled={buscar.isPending} onClick={() => buscar.mutate()}>
                 {buscar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Buscar ahora
               </Button>
@@ -115,7 +115,7 @@ export function DetalleDeReunion({ storeId, id, esAgencia, puedeReservar = false
                     {a.dueDate && <Badge variant="outline" className="font-normal">Vence {fechaCorta(a.dueDate)}</Badge>}
                     {a.projectName && <Badge variant="outline" className="font-normal">{a.projectName}</Badge>}
                     {a.needsConfirmation && a.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
-                    {esAgencia && a.needsConfirmation && a.status !== "listo" && (
+                    {(d.puede?.confirmar ?? esAgencia) && a.needsConfirmation && a.status !== "listo" && (
                       <Button size="sm" variant="outline" className="h-7" disabled={confirmar.isPending} onClick={() => confirmar.mutate(a.id)}>Confirmar</Button>
                     )}
                   </div>

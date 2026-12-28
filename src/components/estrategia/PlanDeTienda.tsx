@@ -109,9 +109,11 @@ function ObjetivoDialog({ objetivo, guardando, onClose, onGuardar }: { objetivo:
   );
 }
 
-function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onEliminar }: {
+function ProyectoDialog({ proyecto, personas, agencia, guardando, onClose, onGuardar, onEliminar }: {
   proyecto: ProyectoDelPlan | null;
   personas: { id: string; name: string }[];
+  /** Quién lo lleva por Synkro lo elige solo la agencia. */
+  agencia: boolean;
   guardando: boolean;
   onClose: () => void;
   onGuardar: (dto: ProyectoDto) => void;
@@ -128,14 +130,14 @@ function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onE
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{proyecto ? "Editar proyecto" : "Nuevo proyecto"}</DialogTitle>
-          <DialogDescription>Su avance sale de los pendientes que pongas dentro. Al eliminarlo, los pendientes no se borran.</DialogDescription>
+          <DialogDescription>Su avance sale de los pendientes que pongas dentro.{onEliminar ? " Al eliminarlo, los pendientes no se borran." : ""}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="p-nombre">Nombre</Label>
             <Input id="p-nombre" maxLength={160} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div className="space-y-1">
+          {agencia && <div className="space-y-1">
             <Label>Responsable</Label>
             <Select value={owner} onValueChange={setOwner}>
               <SelectTrigger aria-label="Responsable"><SelectValue /></SelectTrigger>
@@ -144,7 +146,7 @@ function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onE
                 {personas.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="p-inicio">Inicio</Label>
@@ -176,10 +178,13 @@ function ProyectoDialog({ proyecto, personas, guardando, onClose, onGuardar, onE
 }
 
 /** El objetivo de la tienda y sus proyectos. Elegir un proyecto filtra el tablero de abajo. */
-export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir, puedeEscribir = false }: {
+export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir, puedeEscribir = false, puedeObjetivo, puedeProyectos }: {
   storeId: string;
   /** Puede escribir el objetivo: la agencia, o el cliente con permiso de aprobar (queda como propuesta). */
   puedeEscribir?: boolean;
+  /** Su rol edita el objetivo (queda en vigor al guardar) y los proyectos. */
+  puedeObjetivo: boolean;
+  puedeProyectos: boolean;
   vista: "objetivos" | "proyectos";
   plan: Plan;
   personas: { id: string; name: string }[];
@@ -221,22 +226,22 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
 
   return (
     <div className="space-y-4">
-      {vista === "objetivos" && !o && !agencia && !puedeEscribir && <p className="text-sm text-muted-foreground">Todavía no hay un objetivo definido.</p>}
-      {vista === "objetivos" && (o || agencia || puedeEscribir) && (
+      {vista === "objetivos" && !o && !agencia && !puedeEscribir && !puedeObjetivo && <p className="text-sm text-muted-foreground">Todavía no hay un objetivo definido.</p>}
+      {vista === "objetivos" && (o || agencia || puedeEscribir || puedeObjetivo) && (
         <section className="glass rounded-2xl p-4 space-y-3" aria-label="Objetivo">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Objetivo{o?.dueDate ? ` · hasta el ${fechaCorta(o.dueDate)}` : ""}</p>
               <h3 className="text-lg font-semibold break-words">{o?.title ?? "Todavía no hay un objetivo"}</h3>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
               {o && o.avance !== null && <span className="text-3xl font-bold">{o.avance}%</span>}
               {puedeEscribir && (
                 <Button size="sm" className="gap-1.5" onClick={() => setEscribiendo("nuevo")}>
                   <Sparkles className="w-4 h-4" /> {o ? "Escribir otro objetivo" : "Escribir objetivo"}
                 </Button>
               )}
-              {agencia && (
+              {puedeObjetivo && (
                 <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditandoObjetivo(true)}>
                   <Pencil className="w-4 h-4" /> {o ? "Editar a mano" : "Definir a mano"}
                 </Button>
@@ -280,7 +285,7 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
               <span className="w-12 text-right text-sm font-semibold">{r.avance}%</span>
             </div>
           ))}
-          {agencia && pr.status === "pendiente" && (
+          {agencia && puedeObjetivo && pr.status === "pendiente" && (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={decidir.isPending} onClick={() => decidir.mutate({ aprobar: true })}>Aprobar</Button>
               <Button size="sm" variant="outline" disabled={decidir.isPending} onClick={() => setDevolviendo(true)}>Pedir cambios</Button>
@@ -305,17 +310,17 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
                   {(p.startDate || p.endDate) && <Badge variant="outline" className="font-normal">{p.startDate ? fechaCorta(p.startDate) : "—"} → {p.endDate ? fechaCorta(p.endDate) : "—"}</Badge>}
                 </div>
               </div>
-              {agencia && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando(p)}><Pencil className="w-4 h-4" /> Editar proyecto</Button>}
+              {puedeProyectos && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando(p)}><Pencil className="w-4 h-4" /> Editar proyecto</Button>}
             </div>
           </section>
         );
       })()}
 
-      {vista === "proyectos" && !elegido && (plan.proyectos.length > 0 || agencia) && (
+      {vista === "proyectos" && !elegido && (plan.proyectos.length > 0 || agencia || puedeProyectos) && (
         <section className="space-y-2" aria-label="Proyectos">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Proyectos</h3>
-            {agencia && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando("nuevo")}><Plus className="w-4 h-4" /> Nuevo proyecto</Button>}
+            {puedeProyectos && <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando("nuevo")}><Plus className="w-4 h-4" /> Nuevo proyecto</Button>}
           </div>
           {plan.proyectos.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay proyectos.</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -325,7 +330,7 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
                   <button type="button" className="text-left text-sm font-semibold hover:underline break-words" onClick={() => onElegir(p.id)}>
                     {p.name}
                   </button>
-                  {agencia && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Editar ${p.name}`} onClick={() => setEditando(p)}><Pencil className="w-3.5 h-3.5" /></Button>}
+                  {puedeProyectos && <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Editar ${p.name}`} onClick={() => setEditando(p)}><Pencil className="w-3.5 h-3.5" /></Button>}
                 </div>
                 <div className="flex items-center gap-2">
                   <Progress value={p.avance ?? 0} aria-label={`Avance de ${p.name}`} />
@@ -348,10 +353,10 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
       {escribiendo && (
         <ObjetivoConIaDialog
           storeId={storeId}
-          esAgencia={agencia}
+          esAgencia={puedeObjetivo}
           inicial={escribiendo === "corregir" && pr ? { title: pr.title, dueDate: pr.dueDate, results: pr.results } : null}
           onClose={() => setEscribiendo(null)}
-          onManual={agencia ? () => { setEscribiendo(null); setEditandoObjetivo(true); } : undefined}
+          onManual={puedeObjetivo ? () => { setEscribiendo(null); setEditandoObjetivo(true); } : undefined}
         />
       )}
       <Dialog open={devolviendo} onOpenChange={(o) => !o && setDevolviendo(false)}>
@@ -373,10 +378,11 @@ export function PlanDeTienda({ storeId, vista, plan, personas, elegido, onElegir
           key={editando === "nuevo" ? "nuevo" : editando.id}
           proyecto={editando === "nuevo" ? null : editando}
           personas={personas}
+          agencia={agencia}
           guardando={guardar.isPending || eliminar.isPending}
           onClose={() => setEditando(null)}
           onGuardar={(dto) => guardar.mutate(dto)}
-          onEliminar={editando === "nuevo" ? undefined : () => eliminar.mutate(editando.id)}
+          onEliminar={editando === "nuevo" || !agencia ? undefined : () => eliminar.mutate(editando.id)}
         />
       )}
     </div>

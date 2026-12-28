@@ -29,7 +29,8 @@ const item = (id: string) => menu.flatMap((g) => g.items).find((i) => i.id === i
 assert.equal(item('cartera').contador?.texto, '6');
 assert.equal(item('products').contador?.texto, '999+');
 assert.equal(item('superadmin').hijos.find((h) => h.id === 'solicitudes')!.contador, undefined);
-assert.deepEqual(item('estrategia').hijos.map((h) => h.id), ['cuentas', 'objetivos', 'proyectos', 'reuniones', 'solicitudes']);
+assert.deepEqual(item('estrategia').hijos.map((h) => h.id), ['cuentas', 'objetivos', 'proyectos', 'reuniones', 'solicitudes', 'roles']);
+assert.ok(!JSON.stringify(armarMenu({ ...base, agencia: true, tienda: { managed: true, responsable: true } })).includes('Roles y permisos'), 'solo el superadmin cambia los roles');
 
 assert.deepEqual(lugarActual(menu, 'admin', { admin: 'finanzas' }), { item: 'finanzas', hijo: null });
 assert.deepEqual(lugarActual(menu, 'admin', { admin: 'gestion' }), { item: 'superadmin', hijo: 'gestion' });

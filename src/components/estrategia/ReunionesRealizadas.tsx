@@ -23,7 +23,7 @@ const ESTADOS: Record<ReunionRealizada["status"], string> = {
   sin_resumen: "Sin resumen",
 };
 
-function Reunion({ storeId, r, esAgencia, onAbrir }: { storeId: string; r: ReunionRealizada; esAgencia: boolean; onAbrir: () => void }) {
+function Reunion({ storeId, r, puedeBuscar, onAbrir }: { storeId: string; r: ReunionRealizada; puedeBuscar: boolean; onAbrir: () => void }) {
   const queryClient = useQueryClient();
   const [abierta, setAbierta] = useState(false);
   // Los resúmenes largos (de reuniones anteriores) se leen en cuatro líneas y se despliegan.
@@ -59,7 +59,7 @@ function Reunion({ storeId, r, esAgencia, onAbrir }: { storeId: string; r: Reuni
         {r.hasTranscript && (
           <Button size="sm" variant="outline" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>{abierta ? "Ocultar transcripción" : "Ver transcripción"}</Button>
         )}
-        {esAgencia && r.status !== "lista" && (
+        {puedeBuscar && r.status !== "lista" && (
           <Button size="sm" variant="ghost" className="gap-1.5" disabled={buscar.isPending} onClick={() => buscar.mutate()}>
             {buscar.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Buscar ahora
           </Button>
@@ -77,13 +77,15 @@ function Reunion({ storeId, r, esAgencia, onAbrir }: { storeId: string; r: Reuni
 /** Las reuniones que ya pasaron: primero el resumen y los puntos importantes; la transcripción, plegada. */
 export function ReunionesRealizadas({ storeId, esAgencia, puedeReservar = false, abierta, onAbrir }: { storeId: string; esAgencia: boolean; puedeReservar?: boolean; abierta: string | null; onAbrir: (id: string | null) => void }) {
   const query = useQuery({ queryKey: ["estrategia-realizadas", storeId], queryFn: () => exigir(estrategiaApi.realizadas(storeId)) });
+  // Va en la misma lista de reuniones por venir de esta pestaña: no hace otra petición.
+  const porVenir = useQuery({ queryKey: ["estrategia-reuniones", storeId], queryFn: () => exigir(estrategiaApi.reuniones(storeId)) });
   const filas = query.data ?? [];
   if (abierta) return <DetalleDeReunion storeId={storeId} id={abierta} esAgencia={esAgencia} puedeReservar={puedeReservar} anteriores={filas} onVolver={() => onAbrir(null)} onAbrir={onAbrir} />;
   if (!filas.length) return null;
   return (
     <section className="glass rounded-2xl p-4 space-y-3" aria-label="Reuniones realizadas">
       <h3 className="font-semibold">Reuniones realizadas</h3>
-      {filas.map((r) => <Reunion key={r.id} storeId={storeId} r={r} esAgencia={esAgencia} onAbrir={() => onAbrir(r.id)} />)}
+      {filas.map((r) => <Reunion key={r.id} storeId={storeId} r={r} puedeBuscar={porVenir.data?.puedeBuscar ?? esAgencia} onAbrir={() => onAbrir(r.id)} />)}
     </section>
   );
 }

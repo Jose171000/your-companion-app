@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { CuentaDelPortafolio, TareaIa, TiendaDeCuenta } from "@/lib/estrategia-api";
+import { estrategiaApi, CuentaDelPortafolio, TareaIa, TiendaDeCuenta } from "@/lib/estrategia-api";
 import { PestanaDeEstrategia, pestanasDe } from "@/lib/estrategia-logic";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStores } from "@/contexts/StoreContext";
@@ -14,6 +15,7 @@ import { TableroDeTienda } from "./TableroDeTienda";
 import { ReunionesDeTienda } from "./Reuniones";
 import { ReunionesRealizadas } from "./ReunionesRealizadas";
 import { SolicitudesDeTienda } from "./Solicitudes";
+import { RolesDeEstrategia } from "./RolesDeEstrategia";
 import { Destino, ResumenDelCliente } from "./ResumenDelCliente";
 
 interface TiendaAbierta {
@@ -41,7 +43,13 @@ function PestanasDeTienda({ tienda, esAgencia, puedeAprobar, puedeReservar, pued
   // El proyecto y la reunión abiertos viven aquí para poder llegar a ellos desde la portada.
   const [proyecto, setProyecto] = useState<string | null>(null);
   const [reunion, setReunion] = useState<string | null>(null);
-  const visibles = pestanasDe(tienda.managed, esAgencia);
+  // El mismo tablero que usan las pestañas: trae lo que su rol le permite.
+  const tablero = useQuery({
+    queryKey: ["estrategia-tablero", tienda.id, false],
+    queryFn: async () => { const r = await estrategiaApi.tablero(tienda.id, false); if (r.error) throw new Error(r.error); return r.data!; },
+    enabled: tienda.managed && !esAgencia,
+  });
+  const visibles = pestanasDe(tienda.managed, esAgencia, !!tablero.data?.puede?.objetivo);
   const actual = visibles.some((p) => p.id === pestana) ? pestana : visibles[0].id;
   const ir = (d: Destino) => {
     if (d.proyecto !== undefined) setProyecto(d.proyecto);
@@ -97,7 +105,8 @@ function VistaDeAgencia() {
   useEffect(() => setElegida(null), [activeStore?.id]);
   useDestinoPendiente("estrategia", (d) => { setElegida(d.tienda); setPestana(d.pestana); });
   const suya = activeStore && (user?.role === "admin" || activeStore.responsable);
-  const abierta = pestana === "cuentas" ? null : elegida ?? (suya ? { id: activeStore.id, name: activeStore.name, managed: !!activeStore.managed } : null);
+  if (pestana === "roles" && user?.role === "admin") return <RolesDeEstrategia />;
+  const abierta = pestana === "cuentas" || pestana === "roles" ? null : elegida ?? (suya ? { id: activeStore.id, name: activeStore.name, managed: !!activeStore.managed } : null);
 
   if (!abierta) {
     return (

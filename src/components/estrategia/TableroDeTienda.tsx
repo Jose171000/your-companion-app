@@ -89,6 +89,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
     },
     ...opciones,
   });
+  const confirmar = useMutation({ mutationFn: (id: string) => exigir(estrategiaApi.actualizar(storeId, id, { needsConfirmation: false })), onSuccess: () => toast.success("Pendiente confirmado"), ...opciones });
   // Arrastrar una tarjeta a otra columna (con el ratón; en el celular se usa el selector de estado de cada tarjeta).
   const [arrastrando, setArrastrando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Tarea["status"] | null>(null);
@@ -103,7 +104,10 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" />;
   if (query.isError || !query.data) return <p className="text-sm text-destructive">No se pudieron cargar los pendientes: {(query.error as Error)?.message}</p>;
   const { agencia, revisa, resumen, tareas, personas, equipo } = query.data;
-  const clienteActivo = !agencia && puedeCrearTareas && !comoCliente;
+  // Lo que permite su rol. Un servidor anterior no lo manda: rige la regla de siempre.
+  const puede = query.data.puede ?? { objetivo: agencia, proyectos: agencia, confirmar: agencia, pendientes: agencia || puedeCrearTareas, mover: agencia || puedeCrearTareas };
+  const editaComoAgencia = agencia && !comoCliente && puede.pendientes;
+  const clienteActivo = !agencia && puede.pendientes && !comoCliente;
   // El responsable aprueba por ser quien está a cargo; el cliente, además, necesita el permiso en su rol.
   const aprueba = !comoCliente && !!revisa && (agencia || puedeAprobar);
   const delProyecto = proyecto ? tareas.filter((t) => t.projectId === proyecto) : tareas;
@@ -113,11 +117,11 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
   const esperan = resumen.porEstado.revision_cliente;
   const verEspacio = vista === "proyectos" && !!proyecto && modo === "espacio";
   const puedeSoltarEn = (estado: Tarea["status"]) => agencia || estado !== "revision_cliente";
-  const puedeMoverDesdeLista = (t: Tarea) => (agencia && !moverBloqueado) || (clienteActivo && (t.mia || t.side === "cliente") && t.status !== "revision_cliente");
+  const puedeMoverDesdeLista = (t: Tarea) => !moverBloqueado && puede.mover && (agencia || (t.mia || t.side === "cliente") && t.status !== "revision_cliente");
 
   return (
     <div className="space-y-4 min-w-0">
-      {agencia && !comoCliente && vista === "proyectos" && (
+      {editaComoAgencia && vista === "proyectos" && (
         <div className="flex justify-end">
           <Button className="gap-1.5" onClick={() => setEditando("nueva")}><Plus className="w-4 h-4" /> Nuevo pendiente</Button>
         </div>
@@ -147,7 +151,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
         )
       )}
 
-      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={onProyecto} puedeEscribir={!comoCliente && (agencia || puedeAprobar)} />}
+      {plan.data && <PlanDeTienda storeId={storeId} vista={vista} plan={plan.data} personas={personas?.synkro ?? []} elegido={proyecto} onElegir={onProyecto} puedeEscribir={!comoCliente && (agencia || puedeAprobar)} puedeObjetivo={!comoCliente && puede.objetivo} puedeProyectos={!comoCliente && puede.proyectos} />}
       {plan.isError && <p className="text-sm text-destructive">No se pudieron cargar el objetivo y los proyectos: {(plan.error as Error).message}</p>}
 
       {vista === "proyectos" && proyecto && (
@@ -239,7 +243,7 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
                   onDragEnd={() => { setArrastrando(null); setSobre(null); }}
                   className={cn("rounded-xl border border-border/60 bg-card p-3 space-y-2", t.status === "revision_cliente" && "border-[#FCCB34]/60", puedeMoverDesdeLista(t) && "cursor-grab active:cursor-grabbing", arrastrando === t.id && "opacity-50")}
                 >
-                  {agencia && !comoCliente ? (
+                  {editaComoAgencia ? (
                     <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditando(t)}>{t.title}</button>
                   ) : clienteActivo && t.mia && t.status !== "revision_cliente" ? (
                     <button type="button" className="text-left text-sm font-medium hover:underline break-words" onClick={() => setEditandoCliente(t)}>{t.title}</button>
@@ -263,7 +267,10 @@ export function TableroDeTienda({ storeId, vista, puedeAprobar, puedeCrearTareas
                     {t.needsConfirmation && t.status !== "listo" && <Badge variant="outline" className="font-normal border-yellow-500/40 text-yellow-600 dark:text-yellow-400">Por confirmar</Badge>}
                     {agencia && t.visibleToClient === false && <Badge variant="outline" className="gap-1 font-normal"><EyeOff className="w-3 h-3" /> Interno</Badge>}
                   </div>
-                  {((agencia && !moverBloqueado) || (clienteActivo && (t.mia || t.side === "cliente") && t.status !== "revision_cliente")) && (
+                  {!editaComoAgencia && !comoCliente && puede.confirmar && t.needsConfirmation && t.status !== "listo" && (
+                    <Button size="sm" variant="outline" className="h-8" disabled={confirmar.isPending} onClick={() => confirmar.mutate(t.id)}>Confirmar</Button>
+                  )}
+                  {puedeMoverDesdeLista(t) && (
                     <Select value={t.status} onValueChange={(v) => mover.mutate({ id: t.id, status: v as Tarea["status"] })} disabled={mover.isPending}>
                       <SelectTrigger className="h-8 text-xs" aria-label={`Estado de ${t.title}`}><SelectValue /></SelectTrigger>
                       <SelectContent>{COLUMNAS.filter((x) => agencia || x.estado !== "revision_cliente").map((x) => <SelectItem key={x.estado} value={x.estado}>{agencia ? x.agencia : x.cliente}</SelectItem>)}</SelectContent>
