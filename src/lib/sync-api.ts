@@ -41,12 +41,12 @@ export type ChannelActionType = 'pause' | 'resume' | 'remove';
 /** Lo que pasó con Ripley al guardar la ficha: Ripley admite un envío de productos cada 15 minutos, así que el cambio se programa. */
 export type ProgramacionDeRipley = { estado: 'programado'; saldraA: string; esperando: number } | { estado: 'omitido'; motivo: string };
 
-export type AccionDeRetiro = 'pause' | 'remove';
+export type AccionDeRetiro = 'pause' | 'remove' | 'resume';
 
 export interface VistaDeRetiro {
   tienda: string;
   cuentas: { connectionId: string; marketplace: string; cuenta: string | null; controlable: boolean }[];
-  productos: { productId: string; sku: string; nombre: string; importado: boolean; publicaciones: { connectionId: string; estado: string }[] }[];
+  productos: { productId: string; sku: string; nombre: string; importado: boolean; publicaciones: { connectionId: string; estado: string; porSynkro?: boolean }[] }[];
 }
 
 export interface EstadoDeRetiro {
