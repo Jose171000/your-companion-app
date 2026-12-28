@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Briefcase, CheckCircle2, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { dashboardApi, moneyIn, ProyectoDeTienda, StoreProjectDto } from "@/lib/dashboard-api";
-import { Badge } from "@/components/ui/badge";
+import { Chip, type Tono } from "@/components/common/Chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,13 +15,10 @@ const hoyEnLima = () => new Date(Date.now() - 5 * 3600_000).toISOString().slice(
 
 const dias = (n: number) => `${n} ${n === 1 ? "día hábil" : "días hábiles"}`;
 
-const VERDE = "bg-green-500/10 text-green-500 border-green-500/30";
-const AMBAR = "bg-amber-500/10 text-amber-500 border-amber-500/30";
-const ROJO = "bg-destructive/10 text-destructive border-destructive/30";
-const GRIS = "bg-secondary text-muted-foreground border-border";
+const VERDE = "verde", AMBAR = "ambar", ROJO = "rojo", GRIS = "gris";
 
 /** Cómo va la entrega, en pocas palabras. */
-export function etiquetaDeEntrega(p: ProyectoDeTienda): { texto: string; tono: string } {
+export function etiquetaDeEntrega(p: ProyectoDeTienda): { texto: string; tono: Tono } {
   switch (p.entrega) {
     case "esperando_pago": return { texto: "Esperando pago", tono: GRIS };
     case "en_curso": return { texto: `Quedan ${dias(p.diasHabiles ?? 0)}`, tono: VERDE };
@@ -39,10 +36,10 @@ const textoDeSaldo = (p: ProyectoDeTienda) =>
 export function ResumenDeProyecto({ p, children }: { p: ProyectoDeTienda; children?: React.ReactNode }) {
   const e = etiquetaDeEntrega(p);
   return (
-    <div className="rounded-xl border border-border p-3 space-y-2">
+    <div className="rounded-xl border border-border dark:border-white/10 p-3 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium break-words min-w-0">{p.nombre}</p>
-        <Badge className={cn("text-[10px] shrink-0", e.tono)}>{e.texto}</Badge>
+        <Chip tono={e.tono} className="shrink-0">{e.texto}</Chip>
       </div>
       <p className="text-xs text-muted-foreground">
         {p.entrega === "entregado" && p.entregadoEl

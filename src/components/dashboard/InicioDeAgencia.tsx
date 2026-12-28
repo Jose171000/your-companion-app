@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStores } from "@/contexts/StoreContext";
 import { AccionDeHoy, dashboardApi, HoyDeLaAgencia, moneyIn, PendienteDeHoy } from "@/lib/dashboard-api";
+import { avisoDeCobro } from "@/lib/cartera-logic";
 import { pedirDestino } from "@/lib/aviso-destino";
 import { abrirPestana } from "@/lib/pestanas";
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,7 @@ function useAccion() {
           : pedirDestino({ seccion: "cartera", partes: { cartera: { storeId: accion.storeId } } });
       case "cobro":
         abrirPestana("admin", "notificaciones");
-        return pedirDestino({ seccion: "admin", partes: { aviso: {
-          kind: "cobranza", storeIds: [accion.storeId], title: "Tienes un cobro pendiente",
-          body: "Hola {cliente}, tu cobro de {monto} venció el {fecha_cobro}. Si ya lo pagaste, envíanos tu comprobante para registrarlo.",
-        } } });
+        return pedirDestino({ seccion: "admin", partes: { aviso: avisoDeCobro(accion.storeId, "vencido") } });
       case "reponer":
         abrirPestana("admin", "notificaciones");
         return pedirDestino({ seccion: "admin", partes: { aviso: {

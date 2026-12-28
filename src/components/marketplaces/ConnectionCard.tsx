@@ -1,152 +1,120 @@
-import { MarketplaceConnection } from "@/lib/sync-api";
-import { MarketplaceDef } from "./MarketplacesModule";
+import { MarketplaceConnection, UserListing } from "@/lib/sync-api";
+import { estadoDeCuenta } from "@/lib/canales-logic";
+import { tiempoRelativo } from "@/lib/notifications-api";
+import type { MarketplaceDef } from "./MarketplacesModule";
+import { Chip } from "@/components/common/Chip";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Link2, Loader2, Plus, Unlink } from "lucide-react";
+import { Download, Loader2, MoreHorizontal, Plus, Unlink } from "lucide-react";
 
-interface ConnectionCardProps {
+const CAJA = "rounded-2xl border border-border bg-card dark:border-white/10";
+
+function Logo({ marketplace, className }: { marketplace: MarketplaceDef; className?: string }) {
+  return (
+    <div className={cn("flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl px-1.5 py-1 dark:bg-[#EAEAEA]", className)}>
+      {marketplace.logo
+        ? <img src={marketplace.logo} alt="" className={cn("h-full w-full object-contain", marketplace.imgClass)} />
+        // Canales sin logo PNG: se dibuja el nombre corto en su lugar.
+        : <span className="text-[13px] font-bold tracking-tight text-foreground dark:text-[#111111]">{marketplace.logoText ?? marketplace.name}</span>}
+    </div>
+  );
+}
+
+const nombreDeCuenta = (c: MarketplaceConnection) => c.label || c.externalNickname || c.externalUserId;
+
+interface ConectadoProps {
   marketplace: MarketplaceDef;
   /** Las cuentas de este canal que la tienda tiene conectadas (hasta `maxAccounts`) */
   connections: MarketplaceConnection[];
+  listings: UserListing[];
   maxAccounts: number;
-  /** Solo el dueño de la tienda conecta y desconecta cuentas */
+  /** Solo quien puede conectar canales agrega, importa y desconecta */
   canManage: boolean;
-  isLoading: boolean;
   isConnecting: boolean;
   onConnect: () => void;
+  onImport: () => void;
   onDisconnect: (connection: MarketplaceConnection) => void;
 }
 
-export function ConnectionCard({
-  marketplace,
-  connections,
-  maxAccounts,
-  canManage,
-  isLoading,
-  isConnecting,
-  onConnect,
-  onDisconnect,
-}: ConnectionCardProps) {
-  const total = connections.length;
-  const isConnected = connections.some((c) => c.status === "active");
-  const full = total >= maxAccounts;
-
+/** Un canal conectado: una fila por cuenta, con lo que tiene publicado en ella. */
+export function CanalConectado({ marketplace, connections, listings, maxAccounts, canManage, isConnecting, onConnect, onImport, onDisconnect }: ConectadoProps) {
+  const lleno = connections.length >= maxAccounts;
+  const hayActiva = connections.some((c) => c.status === "active");
   return (
-    <div
-      className={cn(
-        "glass rounded-2xl p-4 md:p-5 border transition-all duration-200",
-        isConnected ? "border-primary/40" : "border-border",
-        !marketplace.available && "opacity-60"
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-16 h-11 md:w-20 md:h-12 rounded-[8px] flex items-center justify-center bg-transparent dark:bg-[#EAEAEA] px-2 py-1 shrink-0 overflow-hidden">
-            {marketplace.logo ? (
-              <img
-                src={marketplace.logo}
-                alt={marketplace.name}
-                className={cn("w-full h-full object-contain", marketplace.imgClass)}
-              />
-            ) : (
-              // Canales sin logo PNG: se dibuja el nombre corto en su lugar.
-              <span className="text-[13px] md:text-sm font-bold tracking-tight text-[#111]">
-                {marketplace.logoText ?? marketplace.name}
-              </span>
-            )}
-          </div>
-          <div>
-            <p className="font-semibold text-sm md:text-base">{marketplace.name}</p>
-            {isLoading ? (
-              <Skeleton className="h-3 w-24 mt-1" />
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                {!marketplace.available
-                  ? "Próximamente"
-                  : total === 0
-                    ? "No conectado"
-                    : `${total} de ${maxAccounts} cuentas`}
-              </p>
-            )}
-          </div>
+    <article className={cn(CAJA, "min-w-0 p-4 md:p-5")} aria-label={marketplace.name}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Logo marketplace={marketplace} />
+        <div className="min-w-0 flex-1">
+          <h4 className="font-bold leading-tight">{marketplace.name}</h4>
+          <p className="text-xs text-muted-foreground">{connections.length} {connections.length === 1 ? "cuenta" : "cuentas"} de {maxAccounts}</p>
         </div>
-
-        {isConnected && (
-          <Badge className="bg-green-500/10 text-green-400 border-green-500/30 text-[10px] shrink-0">
-            Conectado
-          </Badge>
-        )}
-      </div>
-
-      {total > 0 && (
-        <ul className="mt-4 space-y-2">
-          {connections.map((c) => (
-            <li
-              key={c.id}
-              className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/20 px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{c.label || c.externalNickname || c.externalUserId}</p>
-                {c.label && (c.externalNickname || c.externalUserId) && (
-                  <p className="text-[11px] text-muted-foreground truncate">{c.externalNickname || c.externalUserId}</p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {c.status === "error" && (
-                  <Badge className="bg-red-500/10 text-red-400 border-red-500/30 text-[10px]">Reconectar</Badge>
-                )}
-                {canManage && (
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-7 w-7 hover:text-destructive hover:border-destructive/50"
-                    aria-label={`Desconectar ${c.label || c.externalNickname || c.externalUserId}`}
-                    onClick={() => onDisconnect(c)}
-                  >
-                    <Unlink className="w-3.5 h-3.5" />
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-4">
-        {!marketplace.available ? (
-          <Button size="sm" className="w-full" disabled>
-            <Link2 className="w-3.5 h-3.5 mr-2" />
-            Próximamente
-          </Button>
-        ) : !canManage ? (
-          total === 0 && (
-            <p className="text-xs text-muted-foreground">Solo el dueño de la tienda puede conectar cuentas.</p>
-          )
-        ) : full ? (
-          <p className="text-xs text-muted-foreground text-center">
-            Máximo {maxAccounts} cuentas. Desconecta una para agregar otra.
-          </p>
-        ) : (
-          <Button
-            size="sm"
-            className="w-full"
-            variant={total === 0 ? "default" : "outline"}
-            disabled={isLoading || isConnecting}
-            onClick={onConnect}
-          >
-            {isConnecting ? (
-              <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
-            ) : total === 0 ? (
-              <Link2 className="w-3.5 h-3.5 mr-2" />
-            ) : (
-              <Plus className="w-3.5 h-3.5 mr-2" />
+        {canManage && (
+          <div className="flex flex-wrap gap-2 max-sm:w-full">
+            {hayActiva && <Button variant="outline" size="sm" className="max-sm:flex-1" onClick={onImport}><Download className="h-3.5 w-3.5" /> Importar</Button>}
+            {!lleno && (
+              <Button variant="outline" size="sm" className="max-sm:flex-1" disabled={isConnecting} onClick={onConnect}>
+                {isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Otra cuenta ({connections.length}/{maxAccounts})
+              </Button>
             )}
-            {total === 0 ? "Conectar" : `Agregar otra cuenta (${total}/${maxAccounts})`}
-          </Button>
+          </div>
         )}
       </div>
-    </div>
+
+      <ul className="mt-3">
+        {connections.map((c) => {
+          const activa = c.status === "active";
+          const e = estadoDeCuenta(c, listings, connections.length);
+          const nombre = nombreDeCuenta(c);
+          const otro = c.label ? c.externalNickname || c.externalUserId : null;
+          return (
+            <li key={c.id} className="flex items-center gap-3 border-t border-[#F0EEE8] py-3 last:pb-0 dark:border-white/10">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 break-words text-sm font-semibold">{nombre}</span>
+                  <Chip tono={activa ? "verde" : "rojo"}>{activa ? "Conectado" : "Caída"}</Chip>
+                </p>
+                {otro && otro !== nombre && <p className="truncate text-xs text-muted-foreground">{otro}</p>}
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {e.activas} {e.activas === 1 ? "publicación activa" : "publicaciones activas"}
+                  {e.enProceso > 0 && ` · ${e.enProceso} en proceso`}
+                  {e.pausadas > 0 && ` · ${e.pausadas} ${e.pausadas === 1 ? "pausada" : "pausadas"}`}
+                  {e.conError > 0 && <> · <span className="font-semibold text-[#A3261A] dark:text-red-300">{e.conError} con error</span></>}
+                  {e.ultima && ` · sincronizado ${tiempoRelativo(e.ultima)}`}
+                </p>
+              </div>
+              {canManage && !activa && <Button size="sm" disabled={isConnecting} onClick={onConnect}>Reconectar</Button>}
+              {canManage && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={`Más opciones de ${nombre}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem className="text-destructive focus:text-destructive dark:text-red-300" onSelect={() => onDisconnect(c)}><Unlink className="mr-2 h-3.5 w-3.5" /> Desconectar</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </article>
+  );
+}
+
+export function CanalDisponible({ marketplace, canManage, isConnecting, onConnect }: { marketplace: MarketplaceDef; canManage: boolean; isConnecting: boolean; onConnect: () => void }) {
+  return (
+    <article className={cn(CAJA, "flex min-w-0 items-center gap-3 p-4", !marketplace.available && "opacity-60")} aria-label={marketplace.name}>
+      <Logo marketplace={marketplace} className="w-14" />
+      <div className="min-w-0 flex-1">
+        <h4 className="text-sm font-bold leading-tight">{marketplace.name}</h4>
+        <p className="text-xs text-muted-foreground">{marketplace.available ? marketplace.tipo : "Próximamente"}</p>
+      </div>
+      {marketplace.available && canManage && (
+        <Button size="sm" className="shrink-0" disabled={isConnecting} onClick={onConnect} aria-label={`Conectar ${marketplace.name}`}>
+          {isConnecting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Conectar
+        </Button>
+      )}
+    </article>
   );
 }

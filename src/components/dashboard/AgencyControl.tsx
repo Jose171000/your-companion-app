@@ -6,7 +6,7 @@ import { useDestinoPendiente } from "@/lib/aviso-destino";
 import { adminApi } from "@/lib/admin-api";
 import { EstadoDelBorrado, RevisionAntesDeEliminar } from "@/components/admin/RevisionAntesDeEliminar";
 import { storesApi } from "@/lib/stores-api";
-import { Badge } from "@/components/ui/badge";
+import { Chip } from "@/components/common/Chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, BadgeDollarSign, CalendarClock, Coins, Copy, HandCoins, Percent, Plus, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { CalendarClock, ChevronDown, Coins, Copy, Percent, Plus, Trash2, Wallet } from "lucide-react";
 import {
   Card,
   desglosarIgv,
@@ -26,30 +26,12 @@ import {
   Kpi,
   LoadingGrid,
   NOMBRE_DE_FRECUENCIA,
-  NOMBRE_DE_MODELO,
-  SectionTitle,
   textoDePago,
   TONO_DE_PAGO,
 } from "./DashboardParts";
-import { NegocioView } from "./NegocioView";
-import { InsightsView } from "./ClientInsights";
-import { etiquetaDeEntrega, ProyectosDelCliente } from "./Proyectos";
-
-const TONO_RECOMENDACION: Record<string, string> = {
-  pasar_a_comision: "bg-green-500/10 text-green-500 border-green-500/30",
-  pasar_a_fijo: "bg-amber-500/10 text-amber-500 border-amber-500/30",
-  definir_plan: "bg-primary/10 text-primary border-primary/30",
-  mantener: "bg-secondary text-muted-foreground border-border",
-  sin_datos: "bg-secondary text-muted-foreground border-border",
-};
-
-const NOMBRE_RECOMENDACION: Record<string, string> = {
-  pasar_a_comision: "Proponer comisión",
-  pasar_a_fijo: "Revisar cuota",
-  definir_plan: "Definir plan",
-  mantener: "Mantener",
-  sin_datos: "Sin datos",
-};
+import { TableroDeTienda } from "./ResumenDeTienda";
+import { ListaDeCartera, NOMBRE_RECOMENDACION, TONO_RECOMENDACION } from "./ListaDeCartera";
+import { ProyectosDelCliente } from "./Proyectos";
 
 // ─── Detalle: el dashboard de la tienda, tal como lo ve su dueño ──────────────
 
@@ -74,8 +56,7 @@ function DetalleDelCliente({ clienteId }: { clienteId: string }) {
 
   return (
     <div className="space-y-5">
-      <NegocioView s={data.data.resumen} />
-      <InsightsView i={data.data.insights} />
+      <TableroDeTienda s={data.data.resumen} i={data.data.insights} />
     </div>
   );
 }
@@ -126,7 +107,7 @@ function RegistrarPago({ cliente }: { cliente: AgencyClient }) {
   const listo = Number(monto) > 0 && !!fecha;
 
   return (
-    <div className="rounded-xl border border-border p-3 space-y-3">
+    <div className="rounded-xl border border-border dark:border-white/10 p-3 space-y-3">
       <p className="text-sm font-medium flex items-center gap-1.5">
         <Wallet className="w-4 h-4" /> Registrar un pago recibido
       </p>
@@ -167,7 +148,7 @@ function PagosDeLaTienda({ clienteId, moneda }: { clienteId: string; moneda: str
   return (
     <div>
       <p className="text-xs font-medium text-muted-foreground mb-2">Pagos recibidos</p>
-      <div className="divide-y divide-border/50 rounded-xl border border-border">
+      <div className="divide-y divide-border dark:divide-white/10 rounded-xl border border-border">
         {pagos.map((p) => (
           <div key={p.id} className="flex justify-between gap-3 px-3 py-2 text-sm">
             <span className="text-muted-foreground truncate">{fechaCorta(p.fecha)} · {p.concepto}</span>
@@ -372,14 +353,14 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
                     </p>
                   </div>
                   {plan.estadoPago && (
-                    <Badge className={cn("text-[10px] shrink-0", TONO_DE_PAGO[plan.estadoPago])}>{textoDePago(plan.estadoPago, plan.diasParaPago)}</Badge>
+                    <Chip tono={TONO_DE_PAGO[plan.estadoPago]} className="shrink-0">{textoDePago(plan.estadoPago, plan.diasParaPago)}</Chip>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-2">
                     {plan.cobro.cuota && (
-                      <div className="rounded-xl bg-secondary/30 p-3 text-sm">
+                      <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3 text-sm">
                         <p className="text-xs text-muted-foreground">Cuota fija ({NOMBRE_DE_FRECUENCIA[plan.frecuencia] ?? ""})</p>
                         <p className="font-semibold">
                           {moneyIn(plan.cobro.cuota.pactado, moneda)}{" "}
@@ -391,7 +372,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
                       </div>
                     )}
                     {plan.cobro.comision && (
-                      <div className="rounded-xl bg-secondary/30 p-3 text-sm">
+                      <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3 text-sm">
                         <p className="text-xs text-muted-foreground">
                           Comisión {plan.tasa}% sobre {moneyIn(plan.ventasCiclo, moneda)} en productos
                         </p>
@@ -415,12 +396,12 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-secondary/30 p-3">
+              <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
                 <p className="text-xs text-muted-foreground">Ventas este mes (solo productos)</p>
                 <p className="text-xl font-bold">{moneyIn(cliente.ventas.mes, moneda)}</p>
                 <p className="text-[11px] text-muted-foreground">{cliente.ventas.pedidosMes} pedidos</p>
               </div>
-              <div className="rounded-xl bg-secondary/30 p-3">
+              <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
                 <p className="text-xs text-muted-foreground">Último pago</p>
                 <p className="text-xl font-bold">{cliente.ultimoPago ? moneyIn(cliente.ultimoPago.monto, moneda) : "—"}</p>
                 <p className="text-[11px] text-muted-foreground">{cliente.ultimoPago ? fechaCorta(cliente.ultimoPago.fecha) : "Sin pagos registrados"}</p>
@@ -429,7 +410,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
 
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-2">Ventas de los meses anteriores</p>
-              <div className="divide-y divide-border/50 rounded-xl border border-border">
+              <div className="divide-y divide-border dark:divide-white/10 rounded-xl border border-border">
                 {cliente.ventas.mesesAnteriores.map((m) => (
                   <div key={m.periodo} className="flex justify-between px-3 py-2 text-sm">
                     <span className="text-muted-foreground">{m.periodo}</span>
@@ -459,13 +440,13 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
                   {propuesta.tendencia === "baja" && " · a la baja"}
                 </p>
               </div>
-              <Badge className={cn("text-[10px] shrink-0", TONO_RECOMENDACION[propuesta.recomendacion])}>{NOMBRE_RECOMENDACION[propuesta.recomendacion]}</Badge>
+              <Chip tono={TONO_RECOMENDACION[propuesta.recomendacion]} className="shrink-0">{NOMBRE_RECOMENDACION[propuesta.recomendacion]}</Chip>
             </div>
 
             {propuesta.escenarios.length > 0 && (
               <div className="grid grid-cols-2 gap-3">
                 {propuesta.escenarios.map((e) => (
-                  <div key={e.modelo} className="rounded-xl bg-secondary/30 p-3">
+                  <div key={e.modelo} className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
                     <p className="text-xs text-muted-foreground">{e.etiqueta}</p>
                     <p className="text-lg font-bold">{moneyIn(e.costoMensual, moneda)}</p>
                     <p className="text-[11px] text-muted-foreground">al mes, sin IGV</p>
@@ -481,7 +462,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
                   <Copy className="w-3.5 h-3.5" /> Copiar
                 </Button>
               </div>
-              <p className="text-sm rounded-xl bg-secondary/30 p-3 leading-relaxed whitespace-pre-wrap">{propuesta.texto}</p>
+              <p className="text-sm rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3 leading-relaxed whitespace-pre-wrap">{propuesta.texto}</p>
               <p className="text-[11px] text-muted-foreground">
                 Se calcula con lo que vende y con el plan pactado, siempre sobre el precio de los productos y sin IGV. Es una referencia: ajústala antes de enviarla.
               </p>
@@ -510,7 +491,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
             </div>
 
             {conPlan && (
-              <div className="rounded-xl border border-border p-3 space-y-3">
+              <div className="rounded-xl border border-border dark:border-white/10 p-3 space-y-3">
                 <p className="text-sm font-medium flex items-center gap-1.5"><CalendarClock className="w-4 h-4" /> Cuándo se cobra</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
@@ -540,7 +521,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
             )}
 
             {cobraCuota && (
-              <div className="rounded-xl border border-border p-3 space-y-3">
+              <div className="rounded-xl border border-border dark:border-white/10 p-3 space-y-3">
                 <p className="text-sm font-medium flex items-center gap-1.5"><Coins className="w-4 h-4" /> Cuota fija</p>
                 <div className="space-y-1.5">
                   <Label htmlFor="plan-cuota">Monto de la cuota ({moneda})</Label>
@@ -551,7 +532,7 @@ function FichaDelCliente({ cliente, igv, pestana, onClose }: { cliente: AgencyCl
             )}
 
             {cobraComision && (
-              <div className="rounded-xl border border-border p-3 space-y-3">
+              <div className="rounded-xl border border-border dark:border-white/10 p-3 space-y-3">
                 <p className="text-sm font-medium flex items-center gap-1.5"><Percent className="w-4 h-4" /> Comisión sobre ventas</p>
                 <div className="space-y-1.5">
                   <Label htmlFor="plan-tasa">Porcentaje sobre sus ventas (%)</Label>
@@ -648,98 +629,13 @@ export function NuevaTienda({ className }: { className?: string }) {
   );
 }
 
-// ─── Fila de cliente ──────────────────────────────────────────────────────────
-
-function FilaCliente({ c, onOpen }: { c: AgencyClient; onOpen: () => void }) {
-  const anterior = c.ventas.mesesAnteriores[0]?.importe ?? 0;
-  const variacion = anterior > 0 ? Math.round(((c.ventas.mes - anterior) / anterior) * 100) : null;
-  const conPlan = c.plan.modelo !== "ninguno";
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cn(
-        "w-full grid grid-cols-12 gap-2 items-center px-3 py-3 rounded-xl text-sm text-left hover:bg-secondary/30 transition-colors",
-        c.plan.estadoPago === "vencido" && "bg-destructive/5"
-      )}
-    >
-      <div className="col-span-12 md:col-span-3 min-w-0">
-        <p className="font-medium truncate">{c.nombre}</p>
-        <p className="text-xs text-muted-foreground truncate">
-          {c.canales.length === 0 ? "Sin canales" : `${c.canales.length} ${c.canales.length === 1 ? "canal" : "canales"}${c.canalesCaidos ? ` · ${c.canalesCaidos} caído` : ""}`}
-        </p>
-      </div>
-
-      <div className="col-span-6 md:col-span-2">
-        <Badge variant="outline" className="text-[10px]">{NOMBRE_DE_MODELO[c.plan.modelo]}</Badge>
-        <p className="text-xs text-muted-foreground mt-1">
-          {[
-            c.plan.cuotaFija != null ? `${moneyIn(c.plan.cuotaFija, c.plan.moneda)} ${etiquetaIgv(c.plan.cuotaIncluyeIgv)}` : null,
-            c.plan.tasa != null ? `${c.plan.tasa}% ${etiquetaIgv(c.plan.comisionIncluyeIgv)}` : null,
-          ].filter(Boolean).join(" · ") || "—"}
-        </p>
-        {(c.proyectos ?? []).filter((p) => p.abierto).map((p) => {
-          const e = etiquetaDeEntrega(p);
-          return (
-            <div key={p.id} className="mt-1">
-              <Badge className={cn("text-[10px] max-w-full", e.tono)}>
-                <span className="truncate">Proyecto · {e.texto.charAt(0).toLowerCase() + e.texto.slice(1)}</span>
-              </Badge>
-              {p.saldo > 0 && <p className="text-[11px] text-muted-foreground">Falta {moneyIn(p.saldo, p.moneda)}</p>}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="col-span-6 md:col-span-2">
-        {conPlan && c.plan.proximoPago ? (
-          <>
-            <p className="font-medium">{fechaCorta(c.plan.proximoPago)}</p>
-            {c.plan.estadoPago && (
-              <Badge className={cn("text-[10px] mt-1", TONO_DE_PAGO[c.plan.estadoPago])}>{textoDePago(c.plan.estadoPago, c.plan.diasParaPago)}</Badge>
-            )}
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground">{conPlan ? "Sin fecha de cobro" : "—"}</span>
-        )}
-      </div>
-
-      <div className="col-span-4 md:col-span-2">
-        <p className="font-medium">{moneyIn(c.ventas.mes, c.plan.moneda)}</p>
-        <p className="text-xs text-muted-foreground">
-          {c.ventas.pedidosMes} ped.
-          {variacion !== null && (
-            <span className={cn("ml-1", variacion >= 0 ? "text-green-500" : "text-destructive")}>
-              {variacion >= 0 ? "+" : ""}{variacion}%
-            </span>
-          )}
-        </p>
-      </div>
-
-      <div className="col-span-5 md:col-span-2">
-        {conPlan ? (
-          <>
-            <p className="font-medium">{moneyIn(c.plan.cobro.total, c.plan.moneda)}</p>
-            <p className="text-[11px] text-muted-foreground">IGV incl. {moneyIn(c.plan.cobro.igv, c.plan.moneda)}</p>
-          </>
-        ) : (
-          <span className="text-xs text-muted-foreground">—</span>
-        )}
-      </div>
-
-      <div className="col-span-3 md:col-span-1 text-right">
-        <Badge className={cn("text-[10px]", TONO_RECOMENDACION[c.propuesta.recomendacion])}>{NOMBRE_RECOMENDACION[c.propuesta.recomendacion]}</Badge>
-      </div>
-    </button>
-  );
-}
-
 // ─── Módulo ───────────────────────────────────────────────────────────────────
 
 /** Control de la cartera para superadmins: cuánto vende cada cliente, qué hay que cobrarle y cuándo. */
 export function AgencyControl() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [pestana, setPestana] = useState("resumen");
+  const [totales, setTotales] = useState(false);
   const abrir = (id: string | null, p = "resumen") => { setPestana(p); setAbierto(id); };
   // Desde el inicio se llega a la ficha de un cliente.
   useDestinoPendiente("cartera", (p) => abrir(p.storeId, p.pestana));
@@ -750,100 +646,42 @@ export function AgencyControl() {
   });
 
   if (isLoading) return <LoadingGrid count={8} />;
-  if (isError || !data?.data) return null;
+  if (isError || !data?.data) return <Card><p className="text-sm text-muted-foreground">No se pudo cargar la cartera. Reintenta en unos segundos.</p></Card>;
 
   const a = data.data;
   const t = a.totales;
   const seleccionado = a.clientes.find((c) => c.id === abierto) ?? null;
   const detalleIgv = (x: { subtotal: number; igv: number }) => `Sin IGV ${moneyIn(x.subtotal)} · IGV ${moneyIn(x.igv)}`;
+  const clientes = (n: number) => `${n} ${n === 1 ? "cliente" : "clientes"}`;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <Kpi
-          icon={<HandCoins className="w-5 h-5 text-primary" />}
-          label="Por ingresar hasta su fecha de cobro"
-          value={moneyIn(t.porIngresar.total)}
-          hint={`IGV incluido · ${detalleIgv(t.porIngresar)}${t.porIngresarProyectos?.total ? ` · incluye ${moneyIn(t.porIngresarProyectos.total)} de proyectos` : ""}`}
-        />
-        <Kpi
-          icon={<BadgeDollarSign className="w-5 h-5 text-primary" />}
-          label="En cuotas fijas"
-          value={moneyIn(t.porIngresarCuotas.total)}
-          hint={`IGV incluido · ${detalleIgv(t.porIngresarCuotas)}`}
-        />
-        <Kpi
-          icon={<Percent className="w-5 h-5 text-primary" />}
-          label="En comisiones acumuladas"
-          value={moneyIn(t.porIngresarComisiones.total)}
-          hint={`IGV incluido · ${detalleIgv(t.porIngresarComisiones)}`}
-        />
-        <Kpi icon={<Wallet className="w-5 h-5 text-green-500" />} label="Cobrado este mes" value={moneyIn(t.cobradoEsteMes)} tone="success" />
-        <Kpi
-          icon={<AlertTriangle className={cn("w-5 h-5", t.vencidos.cantidad ? "text-destructive" : "text-primary")} />}
-          label="Cobros vencidos"
-          value={moneyIn(t.vencidos.total)}
-          hint={t.vencidos.cantidad ? `${t.vencidos.cantidad} ${t.vencidos.cantidad === 1 ? "cliente" : "clientes"} · IGV incl.` : "Nadie atrasado"}
-          tone={t.vencidos.cantidad ? "danger" : "default"}
-        />
-        <Kpi
-          icon={<CalendarClock className="w-5 h-5 text-amber-500" />}
-          label="Por cobrar en 7 días"
-          value={moneyIn(t.proximos.total)}
-          hint={t.proximos.cantidad ? `${t.proximos.cantidad} ${t.proximos.cantidad === 1 ? "cliente" : "clientes"} · IGV incl.` : "Nada próximo"}
-          tone={t.proximos.cantidad ? "warning" : "default"}
-        />
-        <Kpi
-          icon={<TrendingUp className="w-5 h-5 text-primary" />}
-          label="Ventas de todas las tiendas este mes"
-          value={moneyIn(t.ventasDelMes)}
-          hint={`Solo productos · ${t.pedidosDelMes} pedidos`}
-        />
-        <Kpi
-          icon={<Coins className="w-5 h-5 text-primary" />}
-          label="Ingreso fijo mensual"
-          value={moneyIn(t.ingresoFijoMensual)}
-          hint={`Sin IGV · ${t.porModelo.fijo + t.porModelo.mixto} clientes con cuota`}
-        />
-      </div>
-
-      {t.sinPlan > 0 && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-          <HandCoins className="w-3.5 h-3.5" />
-          {t.sinPlan} {t.sinPlan === 1 ? "cliente no tiene" : "clientes no tienen"} un plan definido: ábrelos para fijar su cuota o comisión y su fecha de cobro.
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {a.clientes.length} {a.clientes.length === 1 ? "tienda" : "tiendas"} · <span className="font-semibold text-foreground">{moneyIn(t.porIngresar.total)}</span> por cobrar este ciclo
         </p>
-      )}
-
-      <section>
-        <div className="mb-3 flex items-start justify-between gap-3 flex-wrap sm:mb-0">
-          <SectionTitle
-            title="Cartera de clientes (una fila por tienda)"
-            subtitle="Primero quienes tienen un cobro vencido o próximo. Toca un cliente para ver su cobro, el detalle de su negocio, su propuesta y su plan."
-          />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" aria-expanded={totales} onClick={() => setTotales((v) => !v)}>
+            {totales ? "Ocultar totales" : "Ver totales"} <ChevronDown className={cn("w-4 h-4 transition-transform", totales && "rotate-180")} />
+          </Button>
           <NuevaTienda />
         </div>
-        <Card className="p-2 md:p-3">
-          {a.clientes.length === 0 ? (
-            <p className="text-sm text-muted-foreground p-4 text-center">Todavía no hay tiendas registradas.</p>
-          ) : (
-            <>
-              <div className="hidden md:grid grid-cols-12 gap-2 px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <span className="col-span-3">Cliente</span>
-                <span className="col-span-2">Plan</span>
-                <span className="col-span-2">Fecha de cobro</span>
-                <span className="col-span-2">Ventas del mes</span>
-                <span className="col-span-2">Por cobrar (con IGV)</span>
-                <span className="col-span-1 text-right">Propuesta</span>
-              </div>
-              <div className="space-y-1">
-                {a.clientes.map((c) => (
-                  <FilaCliente key={c.id} c={c} onOpen={() => abrir(c.id)} />
-                ))}
-              </div>
-            </>
-          )}
-        </Card>
-      </section>
+      </div>
+
+      {totales && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <Kpi label="Por ingresar hasta su fecha de cobro" value={moneyIn(t.porIngresar.total)} hint={`IGV incluido · ${detalleIgv(t.porIngresar)}${t.porIngresarProyectos?.total ? ` · incluye ${moneyIn(t.porIngresarProyectos.total)} de proyectos` : ""}`} />
+          <Kpi label="En cuotas fijas" value={moneyIn(t.porIngresarCuotas.total)} hint={`IGV incluido · ${detalleIgv(t.porIngresarCuotas)}`} />
+          <Kpi label="En comisiones acumuladas" value={moneyIn(t.porIngresarComisiones.total)} hint={`IGV incluido · ${detalleIgv(t.porIngresarComisiones)}`} />
+          <Kpi label="Cobrado este mes" value={moneyIn(t.cobradoEsteMes)} tone="success" />
+          <Kpi label="Cobros vencidos" value={moneyIn(t.vencidos.total)} hint={t.vencidos.cantidad ? `${clientes(t.vencidos.cantidad)} · IGV incl.` : "Nadie atrasado"} tone={t.vencidos.cantidad ? "danger" : "default"} />
+          <Kpi label="Por cobrar en 7 días" value={moneyIn(t.proximos.total)} hint={t.proximos.cantidad ? `${clientes(t.proximos.cantidad)} · IGV incl.` : "Nada próximo"} tone={t.proximos.cantidad ? "warning" : "default"} />
+          <Kpi label="Ventas de todas las tiendas este mes" value={moneyIn(t.ventasDelMes)} hint={`Solo productos · ${t.pedidosDelMes} pedidos`} />
+          <Kpi label="Ingreso fijo mensual" value={moneyIn(t.ingresoFijoMensual)} hint={`Sin IGV · ${clientes(t.porModelo.fijo + t.porModelo.mixto)} con cuota`} />
+        </div>
+      )}
+
+      <ListaDeCartera clientes={a.clientes} onFicha={abrir} />
 
       <FichaDelCliente cliente={seleccionado} igv={a.igvPorcentaje} pestana={pestana} onClose={() => abrir(null)} />
     </div>

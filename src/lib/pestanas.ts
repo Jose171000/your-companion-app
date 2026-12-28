@@ -29,7 +29,10 @@ export function irAAncla(id: string) {
   const intentar = () => {
     const el = document.getElementById(id);
     // Oculta (otra sección) todavía no tiene lugar en la pantalla.
-    if (el && el.offsetParent !== null) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el && el.offsetParent !== null) {
+      el.querySelector<HTMLElement>('[data-plegar][aria-expanded="false"]')?.click();
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (Date.now() < limite) setTimeout(intentar, 120);
   };
   setTimeout(intentar, 50);

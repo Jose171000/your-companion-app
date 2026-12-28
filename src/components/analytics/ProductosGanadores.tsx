@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Clock, Trophy } from "lucide-react";
+import { Clock } from "lucide-react";
 import { reportsApi, type EstadoDeStock, type OrdenDeGanadores, type ProductoGanador } from "@/lib/admin-api";
 import { ProductThumb } from "@/components/marketplaces/ProductThumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Chip, Opciones, TONOS, type Tono } from "@/components/common/Chip";
+import { SeccionPlegable } from "./SeccionPlegable";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -31,13 +32,7 @@ const ORDENES: { id: OrdenDeGanadores; label: string }[] = [
   { id: "days", label: "Se agota antes" },
 ];
 
-const ESTILO: Record<EstadoDeStock, string> = {
-  agotado: "bg-red-500/15 text-red-400 border-red-500/40",
-  critico: "bg-red-500/10 text-red-400 border-red-500/30",
-  pronto: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30",
-  suficiente: "bg-green-500/10 text-green-500 border-green-500/30",
-  sin_ventas: "bg-secondary text-muted-foreground border-border",
-};
+const TONO: Record<EstadoDeStock, Tono> = { agotado: "rojo", critico: "rojo", pronto: "ambar", suficiente: "verde", sin_ventas: "gris" };
 
 const diasTexto = (g: ProductoGanador) => {
   const e = g.estimate;
@@ -59,7 +54,7 @@ function Fila({ g, puesto }: { g: ProductoGanador; puesto: number }) {
     ? null
     : `Al ritmo de ${e.porDia.toLocaleString("es-PE", { maximumFractionDigits: 1 })} u. por día${e.agotaEl ? `, hacia el ${fechaCorta(e.agotaEl)}` : ""}`;
   return (
-    <div className="grid grid-cols-[28px_minmax(0,1fr)] lg:grid-cols-[28px_minmax(0,2.4fr)_70px_110px_64px_112px_minmax(0,1.4fr)] gap-x-3 gap-y-2 items-center py-3 border-t border-border/60 text-sm">
+    <div className="grid grid-cols-[28px_minmax(0,1fr)] lg:grid-cols-[28px_minmax(0,2.4fr)_70px_110px_64px_112px_minmax(0,1.4fr)] gap-x-3 gap-y-2 items-center py-3 border-t border-border dark:border-white/10 text-sm">
       <span className="text-xs text-muted-foreground tabular-nums text-center">{puesto}</span>
       <div className="min-w-0 flex items-center gap-3">
         <ProductThumb src={g.imageUrl} alt={g.name} className="w-11 h-11" />
@@ -91,10 +86,10 @@ function Fila({ g, puesto }: { g: ProductoGanador; puesto: number }) {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="outline" className={cn("text-[11px] gap-1 font-medium", ESTILO[e.estado])}>
+              <Chip tono={TONO[e.estado]}>
                 {(e.estado === "critico" || e.estado === "pronto") && <Clock className="w-3 h-3" />}
                 {diasTexto(g)}
-              </Badge>
+              </Chip>
             </TooltipTrigger>
             {detalle && <TooltipContent className="text-xs">{detalle}</TooltipContent>}
           </Tooltip>
@@ -102,7 +97,7 @@ function Fila({ g, puesto }: { g: ProductoGanador; puesto: number }) {
       </div>
 
       <div className="col-start-2 lg:col-start-auto min-w-0">
-        <p className={cn("text-xs font-medium", e.estado === "agotado" || e.estado === "critico" ? "text-red-400" : e.estado === "pronto" ? "text-yellow-400" : "text-muted-foreground")}>
+        <p className={cn("text-xs font-medium", e.estado === "agotado" || e.estado === "critico" ? "text-[#A3261A] dark:text-red-300" : e.estado === "pronto" ? "text-[#8A4B06] dark:text-amber-300" : "text-muted-foreground")}>
           {e.recomendacion}
         </p>
         {e.sugerido > 0 && <p className="text-[11px] text-muted-foreground">Reponer ~{entero(e.sugerido)} u. para 30 días</p>}
@@ -137,29 +132,12 @@ export function ProductosGanadores({ storeId, from, to, status, canal, orden, on
   const porReponer = lista.filter((g) => g.estimate.estado === "agotado" || g.estimate.estado === "critico").length;
 
   return (
-    <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-4">
-        <div>
-          <h3 className="font-semibold flex items-center gap-2"><Trophy className="w-4 h-4 text-[#FCCB34]" /> Productos ganadores</h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            Lo más vendido del periodo y cuánto tardaría en agotarse su stock, según lo que vendió en los últimos {informe?.paceWindowDays ?? 30} días.
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-xl bg-secondary/40 p-1 w-fit" role="group" aria-label="Ordenar productos">
-          {ORDENES.map((o) => (
-            <Button
-              key={o.id}
-              size="sm"
-              variant={orden === o.id ? "default" : "ghost"}
-              className={cn("h-7 px-3 text-xs", orden === o.id && "bg-[#FCCB34] text-black hover:bg-[#FCCB34]/90")}
-              onClick={() => onOrdenChange(o.id)}
-            >
-              {o.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-
+    <SeccionPlegable
+      id="ana-ganadores"
+      titulo="Productos ganadores"
+      detalle={`Lo más vendido del periodo y cuánto tardaría en agotarse su stock, según lo que vendió en los últimos ${informe?.paceWindowDays ?? 30} días.`}
+      acciones={<Opciones<OrdenDeGanadores> etiqueta="Ordenar productos" valor={orden} opciones={ORDENES} onChange={onOrdenChange} />}
+    >
       {isLoading ? (
         <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
       ) : isError || !informe ? (
@@ -169,7 +147,7 @@ export function ProductosGanadores({ storeId, from, to, status, canal, orden, on
       ) : (
         <>
           {porReponer > 0 && (
-            <p className="text-xs rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 px-3 py-2 mb-3">
+            <p className={cn("text-xs rounded-xl px-3 py-2 mb-3", TONOS.rojo)}>
               {porReponer} {porReponer === 1 ? "producto está agotado o se agota" : "productos están agotados o se agotan"} en menos de una semana. Revisa su stock.
             </p>
           )}
@@ -184,7 +162,7 @@ export function ProductosGanadores({ storeId, from, to, status, canal, orden, on
           </div>
           {visibles.map((g, i) => <Fila key={g.productId ?? g.sku ?? `${g.name}-${i}`} g={g} puesto={i + 1} />)}
           {lista.length > 10 && (
-            <div className="pt-3 border-t border-border/60">
+            <div className="pt-3 border-t border-border dark:border-white/10">
               <Button variant="ghost" size="sm" className="text-xs" onClick={() => setVerTodos((v) => !v)}>
                 {verTodos ? "Ver solo los 10 primeros" : `Ver los ${lista.length} productos`}
               </Button>
@@ -195,6 +173,6 @@ export function ProductosGanadores({ storeId, from, to, status, canal, orden, on
           </p>
         </>
       )}
-    </div>
+    </SeccionPlegable>
   );
 }

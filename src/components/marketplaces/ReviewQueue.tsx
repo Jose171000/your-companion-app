@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "sonner";
 import { ArrowRight, Check, Search, X } from "lucide-react";
 import { ChangeRequest, syncApi } from "@/lib/sync-api";
+import { Chip, type Tono } from "@/components/common/Chip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,13 +25,13 @@ interface Props {
   titulo?: string;
 }
 
-const RESOLVED_STYLES: Record<string, { label: string; className: string }> = {
-  approved: { label: "Aprobado", className: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
-  sending: { label: "Enviando", className: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
-  sent: { label: "Enviado", className: "bg-green-500/10 text-green-400 border-green-500/30" },
-  error: { label: "Error", className: "bg-red-500/10 text-red-400 border-red-500/30" },
-  skipped: { label: "No enviado", className: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30" },
-  rejected: { label: "Rechazado", className: "bg-secondary text-muted-foreground border-border" },
+export const RESOLVED_STYLES: Record<string, { label: string; tono: Tono }> = {
+  approved: { label: "Aprobado", tono: "azul" },
+  sending: { label: "Enviando", tono: "azul" },
+  sent: { label: "Enviado", tono: "verde" },
+  error: { label: "Error", tono: "rojo" },
+  skipped: { label: "No enviado", tono: "ambar" },
+  rejected: { label: "Rechazado", tono: "gris" },
 };
 
 const fmtFecha = (d: string) => d.split("-").reverse().join("/");
@@ -50,7 +51,7 @@ function fmtDescuento(valor: string | null) {
 const fmtValue = (r: ChangeRequest, v: string | null) =>
   r.field === "promo" ? fmtDescuento(v) : v == null ? "—" : r.field === "price" ? money(v) : `${v} u.`;
 
-function ChangeLine({ r }: { r: ChangeRequest }) {
+export function ChangeLine({ r }: { r: ChangeRequest }) {
   if (r.field === "publish") {
     return (
       <div className="min-w-0">
@@ -276,7 +277,7 @@ function HistorialDeSolicitudes({ canManage }: { canManage: boolean }) {
                 </div>
                 <div className="flex items-center gap-3 shrink-0 text-xs text-muted-foreground">
                   {r.resolvedAt && <span>{new Date(r.resolvedAt).toLocaleString()}</span>}
-                  <Badge className={cn("text-[10px]", style.className)}>{style.label}</Badge>
+                  <Chip tono={style.tono}>{style.label}</Chip>
                   {canManage && r.status === "error" && (
                     <Button variant="outline" size="sm" disabled={reenviar.isPending} onClick={() => reenviar.mutate({ ids: [r.id] })} title="Envía el valor que Synkro tiene ahora">
                       Reenviar
@@ -299,6 +300,39 @@ function HistorialDeSolicitudes({ canManage }: { canManage: boolean }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** «Revisar antes de enviar»: si los cambios esperan aprobación o salen directo a los canales. */
+export function InterruptorDeRevision({ reviewMode, canManage, className }: { reviewMode: boolean; canManage: boolean; className?: string }) {
+  const queryClient = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: (enabled: boolean) => syncApi.setReviewMode(enabled),
+    onSuccess: (res) => {
+      if (res.error) toast.error(res.error);
+      else
+        toast.success(
+          res.data?.reviewMode
+            ? "Modo revisión activado"
+            : "Modo revisión apagado: los cambios se envían directo",
+        );
+      queryClient.invalidateQueries({ queryKey: ["sync-settings"] });
+    },
+    onError: () => toast.error("Error al conectar con el servidor"),
+  });
+  return (
+    <div className={cn("flex items-center justify-between gap-4", className)}>
+      <div>
+        <p className="font-semibold text-sm">Revisar antes de enviar</p>
+        <p className="text-xs text-muted-foreground">
+          {reviewMode
+            ? "Los cambios de precio y stock esperan tu aprobación antes de llegar a los canales."
+            : "Los cambios de precio y stock se envían de inmediato a los canales."}
+          {!canManage && " Solo el dueño de la tienda puede cambiarlo."}
+        </p>
+      </div>
+      <Switch checked={reviewMode} disabled={toggle.isPending || !canManage} onCheckedChange={(v) => toggle.mutate(v)} aria-label="Modo revisión" />
+    </div>
   );
 }
 
@@ -391,21 +425,6 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
     onError: () => toast.error("Error al conectar con el servidor"),
   });
 
-  const toggle = useMutation({
-    mutationFn: (enabled: boolean) => syncApi.setReviewMode(enabled),
-    onSuccess: (res) => {
-      if (res.error) toast.error(res.error);
-      else
-        toast.success(
-          res.data?.reviewMode
-            ? "Modo revisión activado"
-            : "Modo revisión apagado: los cambios se envían directo",
-        );
-      queryClient.invalidateQueries({ queryKey: ["sync-settings"] });
-    },
-    onError: () => toast.error("Error al conectar con el servidor"),
-  });
-
   const pending = requests.filter((r) => r.status === "pending");
   const texto = busca.trim().toLowerCase();
   const visibles = pending.filter((r) =>
@@ -423,23 +442,7 @@ export function ReviewQueue({ requests: todas, reviewMode, canManage, isLoading,
   return (
     <div className="space-y-6">
       {!compacto && (
-      <div className="glass rounded-2xl p-4 flex items-center justify-between gap-4">
-        <div>
-          <p className="font-semibold text-sm">Revisar antes de enviar</p>
-          <p className="text-xs text-muted-foreground">
-            {reviewMode
-              ? "Los cambios de precio y stock esperan tu aprobación antes de llegar a los canales."
-              : "Los cambios de precio y stock se envían de inmediato a los canales."}
-            {!canManage && " Solo el dueño de la tienda puede cambiarlo."}
-          </p>
-        </div>
-        <Switch
-          checked={reviewMode}
-          disabled={toggle.isPending || !canManage}
-          onCheckedChange={(v) => toggle.mutate(v)}
-          aria-label="Modo revisión"
-        />
-      </div>
+      <InterruptorDeRevision reviewMode={reviewMode} canManage={canManage} className="glass rounded-2xl p-4" />
       )}
 
       <section className="space-y-3">

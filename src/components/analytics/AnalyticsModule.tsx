@@ -18,11 +18,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SeccionPlegable } from "./SeccionPlegable";
+import { fechaLarga } from "@/lib/ventas-por-periodo";
+import { PESTANA, PESTANAS } from "@/components/common/Chip";
 import { MapaDeCalor } from "./MapaDeCalor";
 import { EvolucionDeVentas } from "./EvolucionDeVentas";
 import { EnviosYCupones } from "./EnviosYCupones";
 import { cn } from "@/lib/utils";
-import { AlertCircle, ArrowRight, Download, FileSpreadsheet, FileText, ListChecks, Loader2, Package, Receipt, RefreshCw, TrendingUp } from "lucide-react";
+import { AlertCircle, ArrowRight, Download, FileSpreadsheet, FileText, Loader2, RefreshCw, TrendingUp } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -55,27 +58,12 @@ const CHANNEL_NAMES: Record<string, string> = {
 const channelLabel = (id: string) =>
   CHANNEL_NAMES[id] ?? id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-function KpiCard({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-  hint?: string;
-}) {
+function Cifra({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-      <div className="flex items-center gap-3 mb-3">
-        <div className="w-10 h-10 rounded-xl bg-[#FCCB34]/15 flex items-center justify-center shrink-0">
-          <Icon className="w-5 h-5 text-[#FCCB34]" />
-        </div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      </div>
-      <p className="text-2xl md:text-3xl font-bold tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
+    <div className="min-w-0 rounded-xl bg-[#F7F6F2] p-4 dark:bg-white/5">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-1 font-['Space_Grotesk'] text-2xl font-bold leading-tight tabular-nums break-words md:text-[28px]">{value}</p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -211,9 +199,9 @@ export function AnalyticsModule() {
   const nativeReport = (
     <div className="space-y-6">
       {/* Tienda activa y estado de la sincronización de ventas */}
-      <div className="glass rounded-2xl border border-border dark:border-white/10 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="rounded-2xl border border-border bg-card dark:border-white/10 p-4 md:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="font-semibold text-sm">{activeStore?.name ?? "Tu tienda"}</p>
+          <p className="font-bold font-['Space_Grotesk']">{activeStore?.name ?? "Tu tienda"}</p>
           <p className="text-xs text-muted-foreground">
             Última venta registrada: {haceCuanto(report.lastOrderAt)}. Las ventas se traen solas cada pocos minutos.
           </p>
@@ -252,23 +240,25 @@ export function AnalyticsModule() {
 
       {/* Selector de rango */}
       <div className="flex flex-col gap-3">
-        <DateRangeFilter value={rango} onChange={setRango} />
-        {/* Canal: los conectados y también los que el cliente agregó a mano. Salen de las ventas reales. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Canal de venta</span>
-          <Select value={canal} onValueChange={setCanal}>
-            <SelectTrigger className="w-[230px]" aria-label="Filtrar por canal de venta">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los canales</SelectItem>
-              {[...new Set([...(report.availableChannels ?? []), ...(canalElegido ? [canalElegido] : [])])]
-                .sort((a, b) => channelLabel(a).localeCompare(channelLabel(b)))
-                .map((c) => (
-                  <SelectItem key={c} value={c}>{channelLabel(c)}</SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <DateRangeFilter value={rango} onChange={setRango} />
+          {/* Canal: los conectados y también los que el cliente agregó a mano. Salen de las ventas reales. */}
+          <div className="flex flex-wrap items-center gap-2">
+            
+            <Select value={canal} onValueChange={setCanal}>
+              <SelectTrigger className="h-9 w-[200px] rounded-full bg-card" aria-label="Filtrar por canal de venta">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los canales</SelectItem>
+                {[...new Set([...(report.availableChannels ?? []), ...(canalElegido ? [canalElegido] : [])])]
+                  .sort((a, b) => channelLabel(a).localeCompare(channelLabel(b)))
+                  .map((c) => (
+                    <SelectItem key={c} value={c}>{channelLabel(c)}</SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         {nombreCanal && (
           <div className="flex items-start gap-2 rounded-xl border border-[#FCCB34]/40 bg-[#FCCB34]/10 px-3 py-2 text-xs">
@@ -297,29 +287,51 @@ export function AnalyticsModule() {
         )}
       </div>
 
-      {/* KPIs */}
-      <div id="ana-ventas" className="grid grid-cols-1 sm:grid-cols-3 gap-4 scroll-mt-28">
-        <KpiCard icon={TrendingUp} label="Ventas del periodo" value={money(report.totals.sales)} hint={incluirEnvio && !report.costsHidden ? "Lo que pagó el cliente: productos + envío" : "Solo productos, sin envío"} />
-        <KpiCard icon={Package} label="Pedidos" value={`${report.totals.orders}`} />
-        <KpiCard icon={Receipt} label="Ticket promedio" value={money(report.totals.avgTicket)} />
-      </div>
-
-      {!hasData && (
-        <div className="glass rounded-2xl border border-border dark:border-white/10 p-6 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-[#FCCB34] shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-sm mb-1">Aún no hay ventas en este periodo</p>
-            <p className="text-sm text-muted-foreground">
-              Tus ventas aparecerán aquí automáticamente en cuanto se registren en los marketplaces
-              conectados. Si tu operación reporta ventas en una hoja de cálculo, tu ejecutivo de cuenta puede
-              vincularla para que también se sumen a este reporte.
-            </p>
-          </div>
+      <SeccionPlegable id="ana-ventas" titulo="Ventas del periodo" detalle={`Del ${fechaLarga(report.range.from)} al ${fechaLarga(report.range.to)}${nombreCanal ? ` · solo ${nombreCanal}` : ""}`}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Cifra label="Ventas" value={money(report.totals.sales)} hint={incluirEnvio && !report.costsHidden ? "Lo que pagó el cliente: productos + envío" : "Solo productos, sin envío"} />
+          <Cifra label="Pedidos" value={`${report.totals.orders}`} hint={estados.length > 0 ? "Con los estados elegidos" : undefined} />
+          <Cifra label="Ticket promedio" value={money(report.totals.avgTicket)} hint="Lo que se vende en cada pedido" />
         </div>
-      )}
+
+        {!hasData && (
+          <div className="mt-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-[#FCCB34] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-sm mb-1">Aún no hay ventas en este periodo</p>
+              <p className="text-sm text-muted-foreground">
+                Tus ventas aparecerán aquí automáticamente en cuanto se registren en los marketplaces
+                conectados. Si tu operación reporta ventas en una hoja de cálculo, tu ejecutivo de cuenta puede
+                vincularla para que también se sumen a este reporte.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Ventas desglosadas: bajarlas en Excel o revisarlas en Canales › Ventas */}
+        {(can("ventas.descargar") || can("ventas.ver")) && (
+          <div className="mt-4 flex flex-col gap-3 border-t border-[#F0EEE8] pt-4 dark:border-white/10 xl:flex-row xl:items-center xl:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">Ventas desglosadas</p>
+              <p className="text-xs text-muted-foreground">
+                Cada venta con su cliente, producto, SKU, canal, estado y envío{estados.length > 0 ? " (con los estados elegidos)" : ""}{nombreCanal ? `, solo de ${nombreCanal}` : ""}: {report.totals.orders} {report.totals.orders === 1 ? "pedido" : "pedidos"}.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 xl:shrink-0">
+              {can("ventas.descargar") && (
+                <Button variant="outline" size="sm" disabled={descargandoVentas} onClick={descargarVentas}>
+                  {descargandoVentas ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
+                  Descargar en Excel{nombreCanal ? ` · solo ${nombreCanal}` : ""}
+                </Button>
+              )}
+              {can("ventas.ver") && <Button variant="outline" size="sm" onClick={verVentas}>Revisar las ventas <ArrowRight className="w-3.5 h-3.5" /></Button>}
+            </div>
+          </div>
+        )}
+      </SeccionPlegable>
 
       {/* Evolución de ventas: por día, semana, mes o año, con la variación frente al periodo anterior */}
-      <div id="ana-evolucion" className="min-w-0 scroll-mt-28"><EvolucionDeVentas
+      <EvolucionDeVentas
         dias={report.byDay}
         from={from}
         to={to}
@@ -327,10 +339,10 @@ export function AnalyticsModule() {
         estados={estados.join(",")}
         incluirEnvio={incluirEnvio}
         canal={canalElegido}
-      /></div>
+      />
 
       {/* Lo más vendido, con su stock y en cuánto se agota */}
-      <div id="ana-ganadores" className="min-w-0 scroll-mt-28"><ProductosGanadores
+      <ProductosGanadores
         storeId={storeId}
         from={from}
         to={to}
@@ -338,38 +350,7 @@ export function AnalyticsModule() {
         canal={canalElegido}
         orden={ordenGanadores}
         onOrdenChange={setOrdenGanadores}
-      /></div>
-
-      {/* Ventas desglosadas: bajarlas en Excel o revisarlas en Canales › Ventas */}
-      {(can("ventas.descargar") || can("ventas.ver")) && (
-        <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FCCB34]/15 flex items-center justify-center shrink-0">
-              <ListChecks className="w-5 h-5 text-[#FCCB34]" />
-            </div>
-            <div>
-              <h3 className="font-semibold">Ventas desglosadas</h3>
-              <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-                Cada venta con su cliente, producto, SKU, canal, estado y envío, del {report.range.from} al {report.range.to}
-                {estados.length > 0 ? " (con los estados elegidos)" : ""}{nombreCanal ? `, solo de ${nombreCanal}` : ""}: {report.totals.orders} {report.totals.orders === 1 ? "pedido" : "pedidos"}.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {can("ventas.descargar") && (
-              <Button variant="outline" size="sm" className="gap-1.5" disabled={descargandoVentas} onClick={descargarVentas}>
-                {descargandoVentas ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
-                Descargar ventas desglosadas (Excel){nombreCanal ? ` · solo ${nombreCanal}` : ""}
-              </Button>
-            )}
-            {can("ventas.ver") && (
-              <Button variant="ghost" size="sm" className="gap-1.5" onClick={verVentas}>
-                Revisar las ventas desglosadas <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+      />
 
       {/* Cuándo entran más ventas */}
       <MapaDeCalor celdas={report.heatmap ?? []} />
@@ -380,10 +361,7 @@ export function AnalyticsModule() {
       )}
 
       {/* Ventas por canal */}
-      <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-        <h3 className="font-semibold mb-1">Ventas por canal</h3>
-        <p className="text-xs text-muted-foreground mb-6">Comparativo del periodo seleccionado</p>
-
+      <SeccionPlegable titulo="Ventas por canal" detalle="Comparativo del periodo seleccionado">
         {report.byChannel.length === 0 ? (
           <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">
             Sin ventas registradas por canal.
@@ -428,7 +406,7 @@ export function AnalyticsModule() {
               {report.byChannel.map((c) => (
                 <div
                   key={c.channel}
-                  className="flex items-center justify-between gap-3 py-2 border-b border-border/50 last:border-0"
+                  className="flex items-center justify-between gap-3 py-2 border-b border-border dark:border-white/10 last:border-0"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-medium text-sm truncate">
@@ -447,16 +425,14 @@ export function AnalyticsModule() {
             </div>
           </>
         )}
-      </div>
+      </SeccionPlegable>
 
       {/* Por cuenta: solo cuando hay más de una */}
       {(report.byAccount?.length ?? 0) > 1 && (
-        <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-          <h3 className="font-semibold mb-1">Ventas por cuenta</h3>
-          <p className="text-xs text-muted-foreground mb-4">Cada cuenta de marketplace conectada a la tienda</p>
+        <SeccionPlegable titulo="Ventas por cuenta" detalle="Cada cuenta de marketplace conectada a la tienda">
           <div className="space-y-2">
             {report.byAccount!.map((a) => (
-              <div key={`${a.connectionId}-${a.channel}`} className="flex items-center justify-between gap-3 py-2 border-b border-border/50 last:border-0">
+              <div key={`${a.connectionId}-${a.channel}`} className="flex items-center justify-between gap-3 py-2 border-b border-border dark:border-white/10 last:border-0">
                 <div className="min-w-0">
                   <p className="font-medium text-sm truncate">{a.label || "Cuenta sin nombre"}</p>
                   <p className="text-[11px] text-muted-foreground">{channelLabel(a.channel)}</p>
@@ -468,7 +444,7 @@ export function AnalyticsModule() {
               </div>
             ))}
           </div>
-        </div>
+        </SeccionPlegable>
       )}
 
       {/* Origen de los datos */}
@@ -492,9 +468,9 @@ export function AnalyticsModule() {
 
   return (
     <Tabs value={pestana} onValueChange={setPestana} className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="externo">{embedTitle}</TabsTrigger>
-        <TabsTrigger value="plataforma">Ventas en la plataforma</TabsTrigger>
+      <TabsList className={PESTANAS}>
+        <TabsTrigger className={PESTANA} value="externo">{embedTitle}</TabsTrigger>
+        <TabsTrigger className={PESTANA} value="plataforma">Ventas en la plataforma</TabsTrigger>
       </TabsList>
 
       <TabsContent value="externo">

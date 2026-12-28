@@ -1,7 +1,7 @@
 import { UserListing } from "@/lib/sync-api";
+import { Chip, type Tono } from "@/components/common/Chip";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { ProductThumb } from "./ProductThumb";
 import { money } from "./format";
 import { AlertCircle, ExternalLink, Store } from "lucide-react";
@@ -20,20 +20,20 @@ interface ListingsTableProps {
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  published: { label: "Publicado",  className: "bg-green-500/10 text-green-400 border-green-500/30" },
-  pending:   { label: "En proceso", className: "bg-yellow-500/10 text-yellow-400 border-yellow-500/30" },
-  paused:    { label: "Pausado",    className: "bg-blue-500/10 text-blue-400 border-blue-500/30" },
-  error:     { label: "Error",      className: "bg-red-500/10 text-red-400 border-red-500/30" },
+const STATUS_STYLES: Record<string, { label: string; tono: Tono }> = {
+  published: { label: "Publicado",  tono: "verde" },
+  pending:   { label: "En proceso", tono: "ambar" },
+  paused:    { label: "Pausado",    tono: "azul" },
+  error:     { label: "Error",      tono: "rojo" },
 };
 
 function StatusBadge({ listing }: { listing: UserListing }) {
   const style = STATUS_STYLES[listing.syncStatus] ?? STATUS_STYLES.pending;
   const badge = (
-    <Badge className={cn("text-[10px] gap-1", style.className)}>
+    <Chip tono={style.tono} className="shrink-0">
       {listing.syncStatus === "error" && <AlertCircle className="w-3 h-3" />}
       {style.label}
-    </Badge>
+    </Chip>
   );
 
   if (listing.syncStatus === "error" && listing.lastError) {
@@ -54,7 +54,7 @@ function StatusBadge({ listing }: { listing: UserListing }) {
 export function ListingsTable({ listings, isLoading, isError }: ListingsTableProps) {
   if (isLoading) {
     return (
-      <div className="glass rounded-2xl overflow-hidden divide-y divide-border/50">
+      <div className="glass dark:border-white/10 rounded-2xl overflow-hidden divide-y divide-border dark:divide-white/10">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 p-4">
             <div className="flex-1 space-y-2">
@@ -71,7 +71,7 @@ export function ListingsTable({ listings, isLoading, isError }: ListingsTablePro
 
   if (isError) {
     return (
-      <div className="glass rounded-2xl flex flex-col items-center justify-center py-16 text-center">
+      <div className="glass dark:border-white/10 rounded-2xl flex flex-col items-center justify-center py-16 text-center">
         <Store className="w-12 h-12 text-muted-foreground mb-4 opacity-40" />
         <p className="font-semibold text-muted-foreground">Error al cargar las publicaciones</p>
         <p className="text-xs text-muted-foreground mt-1">Revisa tu conexión o vuelve a intentarlo</p>
@@ -81,7 +81,7 @@ export function ListingsTable({ listings, isLoading, isError }: ListingsTablePro
 
   if (!listings.length) {
     return (
-      <div className="glass rounded-2xl flex flex-col items-center justify-center py-16 text-center">
+      <div className="glass dark:border-white/10 rounded-2xl flex flex-col items-center justify-center py-16 text-center">
         <div className="w-16 h-16 rounded-2xl bg-secondary/50 flex items-center justify-center mb-4">
           <Store className="w-8 h-8 text-muted-foreground opacity-50" />
         </div>
@@ -95,12 +95,12 @@ export function ListingsTable({ listings, isLoading, isError }: ListingsTablePro
   }
 
   return (
-    <div className="glass rounded-2xl overflow-hidden">
+    <div className="glass dark:border-white/10 rounded-2xl overflow-hidden">
       {/* Desktop */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border bg-secondary/20">
+            <tr className="border-b border-border dark:border-white/10 bg-secondary/20">
               {["Producto", "Canal", "Estado", "Stock sync", "Precio (regular / descuento)", "Última sync", ""].map((h) => (
                 <th
                   key={h}
@@ -111,7 +111,7 @@ export function ListingsTable({ listings, isLoading, isError }: ListingsTablePro
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/50">
+          <tbody className="divide-y divide-border dark:divide-white/10">
             {listings.map((l) => (
               <tr key={l.id} className="hover:bg-secondary/20 transition-colors">
                 <td className="px-4 py-3">
@@ -174,7 +174,7 @@ export function ListingsTable({ listings, isLoading, isError }: ListingsTablePro
       </div>
 
       {/* Mobile */}
-      <div className="md:hidden divide-y divide-border/50">
+      <div className="md:hidden divide-y divide-border dark:divide-white/10">
         {listings.map((l) => (
           <div key={l.id} className="p-4 space-y-2">
             <div className="flex items-start justify-between gap-2">

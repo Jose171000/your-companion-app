@@ -3,6 +3,7 @@ import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
 import { CalendarDays } from "lucide-react";
+import { Pildora } from "./Chip";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -71,14 +72,7 @@ export function DateRangeFilter({
   return (
     <div className="flex items-center gap-2 flex-wrap">
       {presets.map((p) => (
-        <Button
-          key={p.days}
-          size="sm"
-          variant={value.days === p.days ? "default" : "outline"}
-          onClick={() => onChange(rangoDeUltimosDias(p.days))}
-        >
-          {p.label}
-        </Button>
+        <Pildora key={p.days} activa={value.days === p.days} onClick={() => onChange(rangoDeUltimosDias(p.days))}>{p.label}</Pildora>
       ))}
       <Popover
         open={abierto}
@@ -88,10 +82,10 @@ export function DateRangeFilter({
         }}
       >
         <PopoverTrigger asChild>
-          <Button size="sm" variant={personalizado ? "default" : "outline"} className="gap-1.5" data-track="selector-de-fechas">
+          <Pildora activa={personalizado} data-track="selector-de-fechas">
             <CalendarDays className="w-3.5 h-3.5" />
             {etiqueta}
-          </Button>
+          </Pildora>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar

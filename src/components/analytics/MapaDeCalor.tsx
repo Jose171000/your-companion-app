@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import { Opciones } from "@/components/common/Chip";
+import { SeccionPlegable } from "./SeccionPlegable";
 
 export interface CeldaDeCalor {
   /** 0 = domingo … 6 = sábado, en hora de Lima */
@@ -48,27 +49,11 @@ export function MapaDeCalor({ celdas }: { celdas: CeldaDeCalor[] }) {
   const texto = (v: number) => (metrica === "orders" ? `${v} ${v === 1 ? "pedido" : "pedidos"}` : money(v));
 
   return (
-    <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <div>
-          <h3 className="font-semibold">¿Cuándo entran más ventas?</h3>
-          <p className="text-xs text-muted-foreground">Por día de la semana y hora (hora de Lima), en el periodo y con los filtros elegidos.</p>
-        </div>
-        <div className="inline-flex rounded-lg border border-border overflow-hidden text-xs" role="group" aria-label="Medir por">
-          {([["orders", "Pedidos"], ["sales", "Monto"]] as const).map(([clave, etiqueta]) => (
-            <button
-              key={clave}
-              type="button"
-              aria-pressed={metrica === clave}
-              onClick={() => setMetrica(clave)}
-              className={cn("px-3 py-1.5 transition-colors", metrica === clave ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
-            >
-              {etiqueta}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <SeccionPlegable
+      titulo="¿Cuándo entran más ventas?"
+      detalle="Por día de la semana y hora (hora de Lima), en el periodo y con los filtros elegidos."
+      acciones={<Opciones<"orders" | "sales"> etiqueta="Medir por" valor={metrica} opciones={[{ id: "orders", label: "Pedidos" }, { id: "sales", label: "Monto" }]} onChange={setMetrica} />}
+    >
       {total === 0 ? (
         <div className="h-32 flex items-center justify-center text-sm text-muted-foreground">Sin ventas con hora registrada en este periodo.</div>
       ) : (
@@ -90,7 +75,7 @@ export function MapaDeCalor({ celdas }: { celdas: CeldaDeCalor[] }) {
                       return (
                         <div
                           key={h}
-                          className="h-6 rounded-[4px] border border-border/30"
+                          className="h-6 rounded-[4px] border border-border dark:border-white/10"
                           style={{ backgroundColor: v > 0 ? `rgba(252, 203, 52, ${0.12 + intensidad * 0.88})` : undefined }}
                           title={`${DIAS[d]} ${franja(h)}: ${c ? `${c.orders} ${c.orders === 1 ? "pedido" : "pedidos"} · ${money(c.sales)}` : "sin ventas"}`}
                         />
@@ -108,18 +93,18 @@ export function MapaDeCalor({ celdas }: { celdas: CeldaDeCalor[] }) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-5">
-            <div className="rounded-xl bg-secondary/30 p-3">
+            <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Mejor día</p>
               <p className="font-semibold">{DIAS[mejorDia.d]}</p>
               <p className="text-xs text-muted-foreground tabular-nums">{texto(mejorDia.v)}</p>
             </div>
-            <div className="rounded-xl bg-secondary/30 p-3">
+            <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Mejores horas</p>
               {mejoresHoras.map((x) => (
                 <p key={x.h} className="text-sm tabular-nums">{franja(x.h)} <span className="text-xs text-muted-foreground">· {texto(x.v)}</span></p>
               ))}
             </div>
-            <div className="rounded-xl bg-secondary/30 p-3">
+            <div className="rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Mejores momentos</p>
               {mejoresFranjas.map((c) => (
                 <p key={`${c.dow}-${c.hour}`} className="text-sm">{CORTO[c.dow]} {franja(c.hour)} <span className="text-xs text-muted-foreground tabular-nums">· {texto(c.v)}</span></p>
@@ -128,6 +113,6 @@ export function MapaDeCalor({ celdas }: { celdas: CeldaDeCalor[] }) {
           </div>
         </>
       )}
-    </div>
+    </SeccionPlegable>
   );
 }

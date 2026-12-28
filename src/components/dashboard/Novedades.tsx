@@ -2,14 +2,16 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useStores } from "@/contexts/StoreContext";
 import { AppNotification, notificationsApi, tiempoRelativo } from "@/lib/notifications-api";
-import { tipoDe } from "@/lib/avisos-api";
+import { tipoDe, type TIPOS } from "@/lib/avisos-api";
+import { Info, Sparkles, Wallet, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Card, SectionTitle } from "./DashboardParts";
+import { Tarjeta } from "./DashboardParts";
 
 const A_LA_VISTA = 3;
+const ICONO: Record<(typeof TIPOS)[number]["id"], typeof Info> = { cobranza: Wallet, aviso: Info, novedad: Sparkles, mantenimiento: Wrench };
 
 /** Lo que Synkro le escribió a esta tienda. Sin nada que contar no ocupa lugar. */
-export function Novedades() {
+export function Novedades({ className }: { className?: string }) {
   const { activeStore } = useStores();
   const storeId = activeStore?.id;
   const queryClient = useQueryClient();
@@ -30,35 +32,37 @@ export function Novedades() {
   if (!lista.length) return null;
 
   return (
-    <section>
-      <div className="flex items-start justify-between gap-3">
-        <SectionTitle title="Novedades" subtitle="Lo que Synkro quiere contarte" />
-        {lista.length > A_LA_VISTA && (
-          <button type="button" onClick={() => setTodas((v) => !v)} className="text-sm font-medium underline underline-offset-4 shrink-0">
-            {todas ? "Ver menos" : `Ver todas (${lista.length})`}
-          </button>
-        )}
-      </div>
-      <Card className="p-0 md:p-0 divide-y divide-border">
+    <Tarjeta
+      titulo="Novedades"
+      detalle="Lo que Synkro quiere contarte"
+      className={className}
+      accion={lista.length > A_LA_VISTA && (
+        <button type="button" onClick={() => setTodas((v) => !v)} className="text-xs font-semibold underline underline-offset-4">
+          {todas ? "Ver menos" : `Ver todas (${lista.length})`}
+        </button>
+      )}
+    >
+      <ul className="-mb-2">
         {(todas ? lista : lista.slice(0, A_LA_VISTA)).map((n) => {
           const tipo = tipoDe(n.meta?.kind);
+          const Icono = ICONO[tipo.id];
           return (
-            <div key={n.id} className={cn("p-4", !n.read && "bg-primary/5")}>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", tipo.chip)}>{tipo.nombre}</span>
-                <span className="text-xs text-muted-foreground">Synkro · {tiempoRelativo(n.createdAt)}</span>
-                {!n.read && (
-                  <button type="button" disabled={leer.isPending} onClick={() => leer.mutate(n.id)} className="ml-auto text-xs font-medium underline underline-offset-4">
-                    Marcar como leída
-                  </button>
-                )}
+            <li key={n.id} className="flex gap-3 border-t border-[#F0EEE8] py-3 first:border-t-0 first:pt-1 dark:border-white/10">
+              <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", tipo.chip)} title={tipo.nombre}><Icono className="h-4 w-4" /></span>
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-sm break-words", n.read ? "font-medium" : "font-semibold")}>
+                  {!n.read && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#C8331F] align-middle" aria-label="Sin leer" />}{n.title}
+                </p>
+                <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-muted-foreground break-words">{n.body}</p>
+                <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+                  {tipo.nombre} · {tiempoRelativo(n.createdAt)}
+                  {!n.read && <button type="button" disabled={leer.isPending} onClick={() => leer.mutate(n.id)} className="font-semibold text-foreground underline underline-offset-4">Marcar como leída</button>}
+                </p>
               </div>
-              <p className="mt-1.5 text-sm font-semibold break-words">{n.title}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground whitespace-pre-line break-words">{n.body}</p>
-            </div>
+            </li>
           );
         })}
-      </Card>
-    </section>
+      </ul>
+    </Tarjeta>
   );
 }

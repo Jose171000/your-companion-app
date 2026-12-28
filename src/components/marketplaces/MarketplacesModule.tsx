@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { syncApi, MarketplaceConnection } from "@/lib/sync-api";
-import { ConnectionCard } from "./ConnectionCard";
+import { CanalConectado, CanalDisponible } from "./ConnectionCard";
+import { CambiosEnviados } from "./CambiosEnviados";
+import { PESTANA, PESTANAS } from "@/components/common/Chip";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ConnectYavendioDialog } from "./ConnectYavendioDialog";
 import { ConnectFalabellaDialog } from "./ConnectFalabellaDialog";
 import { ConnectWooCommerceDialog } from "./ConnectWooCommerceDialog";
@@ -16,7 +19,7 @@ import { InventoryBoard } from "./InventoryBoard";
 import { ImportListingsDialog } from "./ImportListingsDialog";
 import { ImportYavendioDialog } from "./ImportYavendioDialog";
 import { Button } from "@/components/ui/button";
-import { Ban, Download, Loader2, PowerOff, RefreshCw } from "lucide-react";
+import { Ban, Loader2, PowerOff, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RetiroMasivoDialog } from "./RetiroMasivoDialog";
 import { CategoriasBloqueadasDialog } from "./CategoriasBloqueadasDialog";
@@ -46,22 +49,26 @@ export interface MarketplaceDef {
   logoText?: string;
   imgClass?: string;
   available: boolean;
+  /** Qué clase de canal es, en pocas palabras */
+  tipo: string;
 }
 
 // Mismos logos PNG de /public que usa MarketplaceSelector
 const MARKETPLACES: MarketplaceDef[] = [
-  { id: "mercadolibre", name: "MercadoLibre", logo: "/mercadolibre.png", available: true },
-  { id: "yavendio",     name: "Yavendió",     logoText: "yavendió",      available: true },
-  { id: "falabella",    name: "Falabella",    logo: "/Falabella.png",    available: true },
-  { id: "woocommerce",  name: "WooCommerce",  logo: "/woocomerce.png",   available: true },
-  { id: "shopify",      name: "Shopify",      logo: "/shopify.png",      available: true },
-  { id: "ripley",       name: "Ripley",       logo: "/Logo_Ripley_com.png", available: true },
-  { id: "intercorp",    name: "Intercorp",    logo: "/intercorp.png",    available: true },
-  { id: "amazon",       name: "Amazon",       logo: "/amazon.png",       imgClass: "scale-[1.7]", available: false },
+  { id: "mercadolibre", tipo: "Marketplace", name: "MercadoLibre", logo: "/mercadolibre.png", available: true },
+  { id: "yavendio", tipo: "Ventas por WhatsApp con IA",     name: "Yavendió",     logoText: "yavendió",      available: true },
+  { id: "falabella", tipo: "Marketplace",    name: "Falabella",    logo: "/Falabella.png",    available: true },
+  { id: "woocommerce", tipo: "Tienda web",  name: "WooCommerce",  logo: "/woocomerce.png",   available: true },
+  { id: "shopify", tipo: "Tienda web",      name: "Shopify",      logo: "/shopify.png",      available: true },
+  { id: "ripley", tipo: "Marketplace",       name: "Ripley",       logo: "/Logo_Ripley_com.png", available: true },
+  { id: "intercorp", tipo: "Marketplace",    name: "Intercorp",    logo: "/intercorp.png",    available: true },
+  { id: "amazon", tipo: "Marketplace",       name: "Amazon",       logo: "/amazon.png",       imgClass: "scale-[1.7]", available: false },
 ];
 
 /** Cuántas cuentas del mismo canal admite una tienda (el servidor lo hace cumplir). */
 const MAX_ACCOUNTS = 3;
+
+const ROTULO = "text-xs font-semibold uppercase tracking-wider text-muted-foreground";
 
 // ─── Módulo principal ─────────────────────────────────────────────────────────
 
@@ -231,6 +238,11 @@ export function MarketplacesModule() {
     if (marketplaceId === "intercorp") setIntercorpOpen(true);
   };
 
+  const importar = (id: string) => (id === "yavendio" ? setYavendioImportOpen(true) : setImportFrom(id as keyof typeof importAccounts));
+
+  const conectados = MARKETPLACES.filter((m) => connections.some((c) => c.marketplace === m.id));
+  const disponibles = MARKETPLACES.filter((m) => !conectados.includes(m)).sort((a, b) => Number(b.available) - Number(a.available));
+
   // El texto del aviso de desconexión depende del canal.
   const disconnectName =
     MARKETPLACES.find((m) => m.id === disconnectTarget?.marketplace)?.name ??
@@ -242,12 +254,12 @@ export function MarketplacesModule() {
     <div className="space-y-8">
       <Tabs value={pestana} onValueChange={setPestana}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList>
-          {verCanales && <TabsTrigger value="canales">Canales</TabsTrigger>}
-          {verCanales && <TabsTrigger value="tablero">Tablero</TabsTrigger>}
-          {verVentas && <TabsTrigger value="ventas">Ventas</TabsTrigger>}
+        <TabsList className={PESTANAS}>
+          {verCanales && <TabsTrigger className={PESTANA} value="canales">Canales</TabsTrigger>}
+          {verCanales && <TabsTrigger className={PESTANA} value="tablero">Tablero</TabsTrigger>}
+          {verVentas && <TabsTrigger className={PESTANA} value="ventas">Ventas</TabsTrigger>}
           {verCanales && (
-            <TabsTrigger value="revision">
+            <TabsTrigger className={PESTANA} value="revision">
               Revisión{pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ""}
             </TabsTrigger>
           )}
@@ -298,82 +310,58 @@ export function MarketplacesModule() {
         </TabsContent>
 
         <TabsContent value="canales" className="pt-6 space-y-8">
-      {/* Conexiones */}
-      <section className="space-y-4">
-        <div>
-          <h3 className="font-semibold text-base md:text-lg">Canales de venta{activeStore ? ` de ${activeStore.name}` : ""}</h3>
-          <p className="text-xs md:text-sm text-muted-foreground">
-            Cada tienda tiene sus propias cuentas: hasta {MAX_ACCOUNTS} por canal. Cambia de tienda en la cabecera para ver las de otra.
-          </p>
-        </div>
+      {loadingConnections ? (
+        <div className="space-y-3"><Skeleton className="h-32 rounded-2xl" /><Skeleton className="h-32 rounded-2xl" /></div>
+      ) : (
+        <>
+          {conectados.length > 0 && (
+            <section className="space-y-3">
+              <h3 className={ROTULO}>Conectados · {conectados.length}</h3>
+              {conectados.map((mp) => (
+                <CanalConectado
+                  key={mp.id}
+                  marketplace={mp}
+                  connections={connections.filter((c) => c.marketplace === mp.id)}
+                  listings={listings}
+                  maxAccounts={MAX_ACCOUNTS}
+                  canManage={puedeConectar}
+                  isConnecting={connectMutation.isPending && mp.id === "mercadolibre"}
+                  onConnect={() => handleConnect(mp.id)}
+                  onImport={() => importar(mp.id)}
+                  onDisconnect={(conn) => setDisconnectTarget(conn)}
+                />
+              ))}
+            </section>
+          )}
+          <section className="space-y-3">
+            <div>
+              <h3 className={ROTULO}>Disponibles para conectar</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {puedeConectar ? `Cada tienda tiene sus propias cuentas: hasta ${MAX_ACCOUNTS} por canal.` : "Solo quien administra la tienda puede conectar cuentas."}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {disponibles.map((mp) => (
+                <CanalDisponible key={mp.id} marketplace={mp} canManage={puedeConectar} isConnecting={connectMutation.isPending && mp.id === "mercadolibre"} onConnect={() => handleConnect(mp.id)} />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-          {MARKETPLACES.map((mp) => (
-            <ConnectionCard
-              key={mp.id}
-              marketplace={mp}
-              connections={connections.filter((c) => c.marketplace === mp.id)}
-              maxAccounts={MAX_ACCOUNTS}
-              canManage={puedeConectar}
-              isLoading={loadingConnections}
-              isConnecting={connectMutation.isPending && mp.id === "mercadolibre"}
-              onConnect={() => handleConnect(mp.id)}
-              onDisconnect={(conn) => setDisconnectTarget(conn)}
-            />
-          ))}
-        </div>
-      </section>
+      <CambiosEnviados storeId={storeId} reviewMode={reviewMode} canManage={can("cambios.aprobar")} pendientes={pendingChanges.length} onVer={() => setPestana("revision")} />
 
       {/* Publicaciones */}
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3">
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-base md:text-lg">Publicaciones sincronizadas</h3>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Productos publicados en tus canales y su estado de sincronización
-            </p>
+            <h3 className="text-lg font-bold">Publicaciones sincronizadas</h3>
+            <p className="text-xs text-muted-foreground">Productos publicados en tus canales y su estado de sincronización</p>
           </div>
-          {puedeConectar && (falabellaAccounts.length > 0 || meliAccounts.length > 0 || wooAccounts.length > 0 || shopifyAccounts.length > 0 || ripleyAccounts.length > 0 || intercorpAccounts.length > 0 || yavendioAccounts.length > 0) && (
-            <div className="flex min-w-0 flex-wrap gap-2">
-              <Button variant="outline" size="sm" className="gap-1.5" disabled={refreshMutation.isPending} onClick={() => refreshMutation.mutate()}>
-                {refreshMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Actualizar ahora
-              </Button>
-              {falabellaAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("falabella")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Falabella
-                </Button>
-              )}
-              {meliAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("mercadolibre")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Mercado Libre
-                </Button>
-              )}
-              {wooAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("woocommerce")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde WooCommerce
-                </Button>
-              )}
-              {shopifyAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("shopify")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Shopify
-                </Button>
-              )}
-              {ripleyAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("ripley")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Ripley
-                </Button>
-              )}
-              {intercorpAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setImportFrom("intercorp")}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Intercorp
-                </Button>
-              )}
-              {yavendioAccounts.length > 0 && (
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setYavendioImportOpen(true)}>
-                  <Download className="w-3.5 h-3.5" /> Importar desde Yavendió
-                </Button>
-              )}
-            </div>
+          {puedeConectar && connections.some((c) => c.status === "active") && (
+            <Button variant="outline" size="sm" disabled={refreshMutation.isPending} onClick={() => refreshMutation.mutate()}>
+              {refreshMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Actualizar ahora
+            </Button>
           )}
         </div>
 

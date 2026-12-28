@@ -3,6 +3,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Loader2, TrendingDown, TrendingUp } from "lucide-react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { reportsApi } from "@/lib/admin-api";
+import { Opciones, TONOS } from "@/components/common/Chip";
+import { SeccionPlegable } from "./SeccionPlegable";
 import { cn } from "@/lib/utils";
 import {
   agruparVentas, compararConAnterior, fechaLarga, mejorPeriodo, periodoAnterior, sumaDeVentas, variacion,
@@ -74,35 +76,16 @@ export function EvolucionDeVentas({ dias, from, to, storeId, estados, incluirEnv
   const mejor = useMemo(() => mejorPeriodo(actual), [actual]);
 
   return (
-    <div className="glass rounded-2xl border border-border dark:border-white/10 p-5 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <div className="min-w-0">
-          <h3 className="font-semibold">Evolución de ventas</h3>
-          <p className="text-xs text-muted-foreground">{fechaLarga(from)} al {fechaLarga(to)} · agrupado por {UNIDAD[modo]}</p>
-        </div>
-        <div className="inline-flex rounded-lg bg-secondary/60 p-1" role="tablist" aria-label="Agrupar por">
-          {OPCIONES.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              role="tab"
-              aria-selected={modo === o.id}
-              onClick={() => setModo(o.id)}
-              className={cn(
-                "px-3 py-1 text-xs rounded-md transition-colors",
-                modo === o.id ? "bg-[#FCCB34] text-[#111] font-semibold" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <SeccionPlegable
+      id="ana-evolucion"
+      titulo="Evolución de ventas"
+      detalle={`${fechaLarga(from)} al ${fechaLarga(to)} · agrupado por ${UNIDAD[modo]}`}
+      acciones={<Opciones<Agrupacion> etiqueta="Agrupar por" valor={modo} opciones={OPCIONES} onChange={setModo} />}
+    >
       {/* Comparación con el periodo anterior de la misma duración */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 min-h-6 text-xs">
         {anterior && pct !== null && (
-          <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold", sube ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-red-500/15 text-red-600 dark:text-red-400")}>
+          <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold", sube ? TONOS.verde : TONOS.rojo)}>
             {sube ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
             {sube ? "+" : ""}{pct.toLocaleString("es-PE")} %
           </span>
@@ -155,6 +138,6 @@ export function EvolucionDeVentas({ dias, from, to, storeId, estados, incluirEnv
           <span className="inline-block w-4 border-t-2 border-dashed border-[#9ca3af] align-middle mx-1 ml-4" /> {anterior.etiqueta}
         </p>
       )}
-    </div>
+    </SeccionPlegable>
   );
 }

@@ -1,3 +1,4 @@
+import { Pildora } from "./Chip";
 import { cn } from "@/lib/utils";
 import { SALE_STATES, SaleState } from "@/lib/sale-status";
 
@@ -13,13 +14,7 @@ export function SaleStatusFilter({ value, onChange, counts }: {
   const toggle = (e: SaleState) => onChange(value.includes(e) ? value.filter((x) => x !== e) : [...value, e]);
   return (
     <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrar por estado de la venta">
-      <button
-        type="button"
-        onClick={() => onChange([])}
-        className={cn("h-8 px-3 rounded-full border text-xs transition-colors", value.length === 0 ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:text-foreground")}
-      >
-        Todas
-      </button>
+      <Pildora activa={value.length === 0} onClick={() => onChange([])}>Todas</Pildora>
       {SALE_STATES.map((e) => {
         const activo = value.includes(e.value);
         return (
@@ -28,7 +23,7 @@ export function SaleStatusFilter({ value, onChange, counts }: {
             type="button"
             aria-pressed={activo}
             onClick={() => toggle(e.value)}
-            className={cn("h-8 px-3 rounded-full border text-xs transition-colors tabular-nums", activo ? e.clase : "border-border text-muted-foreground hover:text-foreground")}
+            className={cn("h-9 px-3.5 rounded-full border text-[13px] font-medium transition-colors tabular-nums", activo ? e.clase : "border-border bg-card hover:border-[#111111]/40 dark:border-white/15 dark:hover:border-white/40")}
           >
             {e.label}{counts?.[e.value] != null ? ` · ${counts[e.value]}` : ""}
           </button>

@@ -1,62 +1,52 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Tono } from "@/components/common/Chip";
 import { cn } from "@/lib/utils";
 import { moneyIn, TotalConIgv } from "@/lib/dashboard-api";
 
 /** Piezas compartidas por los paneles del dashboard (cliente y agencia). */
 
+/** La caja de una tarjeta. */
+export const CAJA = "rounded-2xl border border-border bg-card dark:border-white/10";
+
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("glass rounded-2xl border border-border p-4 md:p-5", className)}>{children}</div>;
+  return <div className={cn(CAJA, "p-4 md:p-5", className)}>{children}</div>;
 }
 
-export function Kpi({
-  icon,
-  label,
-  value,
-  hint,
-  tone = "default",
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  hint?: React.ReactNode;
-  tone?: "default" | "warning" | "danger" | "success";
-}) {
+/** Una tarjeta con su título y, si hace falta, una acción a la derecha. */
+export function Tarjeta({ titulo, detalle, accion, className, children, ...props }: { titulo: string; detalle?: React.ReactNode; accion?: React.ReactNode } & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
+    <section className={cn(CAJA, "min-w-0 p-5", className)} aria-label={titulo} {...props}>
+      <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p
-            className={cn(
-              // El valor se muestra completo (nunca con «…»): si es largo baja de tamaño y, de ser necesario, pasa a otra línea.
-              "font-bold tracking-tight mt-1 break-words leading-tight",
-              value.length > 12 ? "text-lg md:text-xl" : value.length > 9 ? "text-xl md:text-2xl" : "text-2xl md:text-3xl",
-              tone === "warning" && "text-amber-500",
-              tone === "danger" && "text-destructive",
-              tone === "success" && "text-green-500"
-            )}
-          >
-            {value}
-          </p>
-          {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
+          <h3 className="text-lg font-bold leading-tight">{titulo}</h3>
+          {detalle && <p className="mt-0.5 text-xs text-muted-foreground">{detalle}</p>}
         </div>
-        <div
-          className={cn(
-            "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
-            tone === "warning" ? "bg-amber-500/10" : tone === "danger" ? "bg-destructive/10" : tone === "success" ? "bg-green-500/10" : "bg-primary/10"
-          )}
-        >
-          {icon}
-        </div>
+        {accion && <div className="shrink-0">{accion}</div>}
       </div>
-    </Card>
+      {children}
+    </section>
+  );
+}
+
+const TONO_DE_CIFRA = { default: "", warning: "text-[#8A4B06] dark:text-amber-300", danger: "text-[#C8331F] dark:text-red-300", success: "text-[#1A6B43] dark:text-emerald-300" };
+
+export function Kpi({ label, value, hint, tone = "default" }: { label: string; value: string; hint?: React.ReactNode; tone?: keyof typeof TONO_DE_CIFRA }) {
+  return (
+    <div className={cn(CAJA, "min-w-0 p-4 md:p-5")}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      {/* El valor se muestra completo (nunca con «…»): si es largo baja de tamaño y, de ser necesario, pasa a otra línea. */}
+      <p className={cn("mt-1 font-['Space_Grotesk'] font-bold leading-tight tracking-tight tabular-nums break-words", value.length > 12 ? "text-xl" : value.length > 9 ? "text-xl md:text-2xl" : "text-2xl md:text-[28px]", TONO_DE_CIFRA[tone])}>
+        {value}
+      </p>
+      {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+    </div>
   );
 }
 
 export function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-3">
-      <h3 className="font-semibold text-base md:text-lg">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
       {subtitle && <p className="text-xs md:text-sm text-muted-foreground">{subtitle}</p>}
     </div>
   );
@@ -64,7 +54,7 @@ export function SectionTitle({ title, subtitle }: { title: string; subtitle?: st
 
 export function LoadingGrid({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
       {Array.from({ length: count }).map((_, i) => (
         <Card key={i}>
           <Skeleton className="h-4 w-24" />
@@ -90,12 +80,7 @@ export function textoDePago(estado: string | null, dias: number | null): string 
   return `Vence en ${dias} ${dias === 1 ? "día" : "días"}`;
 }
 
-export const TONO_DE_PAGO: Record<string, string> = {
-  al_dia: "bg-green-500/10 text-green-500 border-green-500/30",
-  por_vencer: "bg-amber-500/10 text-amber-500 border-amber-500/30",
-  vence_hoy: "bg-amber-500/10 text-amber-500 border-amber-500/30",
-  vencido: "bg-destructive/10 text-destructive border-destructive/30",
-};
+export const TONO_DE_PAGO: Record<string, Tono> = { al_dia: "verde", por_vencer: "ambar", vence_hoy: "ambar", vencido: "rojo" };
 
 export const NOMBRE_DE_MODELO: Record<string, string> = {
   ninguno: "Sin plan",
@@ -138,7 +123,7 @@ export function DesgloseIgv({
   className?: string;
 }) {
   return (
-    <div className={cn("rounded-xl bg-secondary/30 p-3 text-sm space-y-1", className)}>
+    <div className={cn("rounded-xl bg-[#F7F6F2] dark:bg-white/5 p-3 text-sm space-y-1", className)}>
       <div className="flex justify-between gap-3">
         <span className="text-muted-foreground">Subtotal (sin IGV)</span>
         <span className="font-medium tabular-nums">{moneyIn(importe.subtotal, moneda)}</span>
@@ -147,7 +132,7 @@ export function DesgloseIgv({
         <span className="text-muted-foreground">IGV ({porcentaje}%)</span>
         <span className="font-medium tabular-nums">{moneyIn(importe.igv, moneda)}</span>
       </div>
-      <div className="flex justify-between gap-3 border-t border-border/60 pt-1">
+      <div className="flex justify-between gap-3 border-t border-border dark:border-white/10 pt-1">
         <span className="font-semibold">Total (IGV incluido)</span>
         <span className="font-bold tabular-nums">{moneyIn(importe.total, moneda)}</span>
       </div>
