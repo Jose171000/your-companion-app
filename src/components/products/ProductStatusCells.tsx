@@ -26,7 +26,7 @@ export function CategoryCell({ overview, loading }: { overview?: ProductOverview
       {falabella && (
         <p className="truncate" title={falabella.path ?? `Categoría ${falabella.id}`}>
           <span className="text-muted-foreground">Falabella: </span>
-          {falabella.path ?? `ID ${falabella.id}`}
+          {falabella.path ?? (overview.pending ? "…" : `ID ${falabella.id}`)}
         </p>
       )}
       {ripley && (
@@ -95,7 +95,7 @@ export function ChannelsCell({ overview, intended, loading }: { overview?: Produ
 
 /** «Listo» o «Faltan N datos»; al hacer clic muestra qué falta, en general y por canal. */
 export function CompletenessCell({ overview, loading }: { overview?: ProductOverview; loading?: boolean }) {
-  if (!overview) return <span className="text-sm text-muted-foreground">{loading ? "…" : "—"}</span>;
+  if (!overview || overview.pending) return <span className="text-sm text-muted-foreground">{loading || overview ? "…" : "—"}</span>;
   const { ready, missing, byChannel } = overview.completeness;
   if (ready) {
     return (
@@ -172,7 +172,8 @@ export function GroupChannelsCell({ overviews, total, loading }: { overviews: Pr
 
 /** «Listo» si todas las variantes lo están; si no, cuántas tienen datos pendientes. El detalle está en cada variante. */
 export function GroupCompletenessCell({ overviews, total, loading }: { overviews: ProductOverview[]; total: number; loading?: boolean }) {
-  if (!overviews.length) return <span className="text-sm text-muted-foreground">{loading ? "…" : "—"}</span>;
+  const comprobando = overviews.some((o) => o.pending);
+  if (!overviews.length || comprobando) return <span className="text-sm text-muted-foreground">{loading || comprobando ? "…" : "—"}</span>;
   const pendientes = overviews.filter((o) => !o.completeness.ready).length;
   if (!pendientes) {
     return (

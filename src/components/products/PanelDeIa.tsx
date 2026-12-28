@@ -24,7 +24,7 @@ export function PanelDeIa({ seleccionados, resumen, lote, onCombo, onFechas, onF
     <section aria-label="Mejorar con IA" className="space-y-3 rounded-2xl bg-[#111111] p-4 text-white dark:bg-[#1A1A1A] sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <CaraDeSynkrito className="h-11 w-11" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
           <h2 className="text-base font-bold leading-tight">Mejorar con IA</h2>
           <p className="text-xs text-white/75 sm:text-[13px]">Marca productos de tu catálogo y elige qué hace Synkrito con ellos.</p>
         </div>

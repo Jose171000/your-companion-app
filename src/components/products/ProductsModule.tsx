@@ -138,13 +138,22 @@ export function ProductsModule() {
   const resumenDelDescuento = seleccionados.size > 0
     ? `${seleccionados.size} producto(s) seleccionado(s)${idsDelDescuento.length !== seleccionados.size ? ` (${idsDelDescuento.length} con sus variantes)` : ""}`
     : `Ningún producto seleccionado: se aplicará a los ${products.length} de esta página${idsDelDescuento.length !== products.length ? ` (${idsDelDescuento.length} con sus variantes)` : ""}${search ? ` · búsqueda «${search}»` : ""}`;
-  const { data: overviewResult, isLoading: overviewLoading } = useQuery({
+  const { data: completo, isLoading: cargandoCompleto } = useQuery({
     // Bajo «products»: todo lo que refresca la lista (eliminar, crear, editar, publicar, importar…) refresca también esto.
     queryKey: ["products", "overview", storeId, ids],
     queryFn: () => productsApi.overview(ids),
     enabled: ids.length > 0,
     staleTime: 30_000,
   });
+  // La completa a veces espera a Falabella unos 10 s: mientras tanto, los canales se muestran con la rápida.
+  const { data: rapido, isLoading: cargandoRapido } = useQuery({
+    queryKey: ["products", "overview-rapido", storeId, ids],
+    queryFn: () => productsApi.overview(ids, true),
+    enabled: ids.length > 0 && cargandoCompleto,
+    staleTime: 30_000,
+  });
+  const overviewResult = completo?.data ? completo : rapido;
+  const overviewLoading = !overviewResult?.data && (cargandoCompleto || cargandoRapido);
   const { data: summaryResult } = useQuery({
     queryKey: ["products", "summary", storeId],
     queryFn: () => productsApi.summary(),

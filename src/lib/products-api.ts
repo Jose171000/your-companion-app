@@ -83,6 +83,8 @@ export interface ProductOverview {
   };
   channels: { linkId: string; marketplace: string; channel: string; account: string | null; status: string; statusLabel: string; error: string | null; permalink: string | null }[];
   completeness: { ready: boolean; missing: string[]; byChannel: Record<string, { ready: boolean; missing: string[] }> };
+  /** Consulta rápida: aún falta preguntarle a Falabella el nombre de la categoría y los datos que exige. */
+  pending?: boolean;
 }
 
 export interface ProductsSummary {
@@ -334,7 +336,8 @@ export const productsApi = {
   /** Categoría real, estado en cada canal y qué falta, de los productos indicados */
   // Los ids van en la dirección y el servidor acepta un máximo por consulta: con muchas filas (o grupos con muchas
   // variantes) una sola consulta fallaba y las columnas «Canales» y «Datos» quedaban vacías. Se piden en tandas.
-  overview: (ids: string[]) => porTandas(ids, (t) => apiRequest<Record<string, ProductOverview>>(`/products/overview?ids=${t.join(',')}`, { method: 'GET' })),
+  /** `rapido`: responde sin esperar a Falabella; lo que falte comprobar llega marcado con `pending`. */
+  overview: (ids: string[], rapido = false) => porTandas(ids, (t) => apiRequest<Record<string, ProductOverview>>(`/products/overview?ids=${t.join(',')}${rapido ? '&rapido=1' : ''}`, { method: 'GET' })),
 
   /** Obtener un producto por ID */
   findOne: (id: string) =>
