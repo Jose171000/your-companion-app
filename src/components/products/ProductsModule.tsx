@@ -6,6 +6,11 @@ import { productsApi, Product, ProductsQueryParams } from "@/lib/products-api";
 import { syncApi } from "@/lib/sync-api";
 import { ProductsToolbar } from "./ProductsToolbar";
 import { ProductsTable } from "./ProductsTable";
+import { ProductsGrid } from "./ProductsGrid";
+import { PanelDeIa } from "./PanelDeIa";
+import { BarraDeSeleccion } from "./BarraDeSeleccion";
+import { FotosConIaDialog } from "./fotos-ia/FotosConIaDialog";
+import { leerVista, recordarVista, TAMANOS, tamanoAlCambiar, type Vista } from "@/lib/cuadricula-logic";
 import { ProductsPagination } from "./ProductsPagination";
 import { EstadoFiltro, ProductsSummaryBar } from "./ProductsSummaryBar";
 import { ProductFormDialog } from "./ProductFormDialog";
@@ -28,11 +33,9 @@ import { useMejoras } from "./mejoras/useMejoras";
 import { PublicacionMasivaDialog } from "./PublicacionMasivaDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CalendarHeart, ImagePlus, Loader2, PackagePlus, Rocket, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-
-const TAMANOS_DE_PAGINA = [10, 25, 50, 100];
 
 export function ProductsModule() {
   const queryClient = useQueryClient();
@@ -41,7 +44,8 @@ export function ProductsModule() {
 
   // ── Filter state ──────────────────────────────────────────────────────────
   const [page, setPage]             = useState(1);
-  const [pageSize, setPageSize]     = useState(10);
+  const [vista, setVista]           = useState<Vista>(leerVista);
+  const [pageSize, setPageSize]     = useState(TAMANOS[vista][0]);
   const [search, setSearch]         = useState("");
   const [marketplace, setMarketplace] = useState("");
   const [inStock, setInStock]       = useState(false);
@@ -209,6 +213,7 @@ export function ProductsModule() {
   const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
   const handleMarketplaceChange = (v: string) => { setMarketplace(v); setPage(1); };
   const handlePageSizeChange = (n: number) => { setPageSize(n); setPage(1); };
+  const cambiarVista = (v: Vista) => { if (v === vista) return; setVista(v); recordarVista(v); setPageSize(tamanoAlCambiar(v, pageSize)); setPage(1); };
   const handleInStockChange = (v: boolean) => { setInStock(v); setPage(1); };
   const handleEstadoChange = (v: EstadoFiltro) => { setEstado(v); setPage(1); };
 
@@ -249,6 +254,11 @@ export function ProductsModule() {
     const res = await productsApi.findOne(productId);
     if (res.data) setSheetTarget(res.data);
   };
+  // Fotos con IA va producto por producto.
+  const [conFotos, setConFotos] = useState<Product | null>(null);
+  const unico = seleccionados.size === 1 ? [...seleccionados.values()][0] : null;
+  const abrirFechas = () => setFechas({ open: true, iniciales: [...seleccionados.values()] });
+  const comboPosible = paraCombo.length > 0 && paraCombo.length <= MAX_PRODUCTOS && paraCombo.length === seleccionados.size;
   const openCreate = () => setNewOpen(true);
   const openEdit   = (p: Product) => { setFormProduct(p); setFormOpen(true); };
   const closeForm  = () => setFormOpen(false);
@@ -291,16 +301,33 @@ export function ProductsModule() {
         inStock={inStock}
         onInStockChange={handleInStockChange}
         onNewProduct={openCreate}
-        onCrearCombo={() => setCombo({ open: true, iniciales: [] })}
-        onFechas={() => setFechas({ open: true, iniciales: [] })}
+        vista={vista}
+        onVista={cambiarVista}
         onExport={handleExport}
         onExportFichas={handleExportFichas}
         onDescuento={products.length > 0 ? () => setDescuentoOpen(true) : undefined}
       />
 
-      <OptimizacionBanner resumen={mejoras.resumen} lote={mejoras.lote} onMejorar={mejoras.abrir} onVerPropuestas={() => mejoras.abrir?.([])} />
-
       <ProductsSummaryBar summary={summaryResult?.data} porMejorar={mejoras.resumen?.porMejorar} value={estado} onChange={handleEstadoChange} />
+
+      {mejoras.abrir ? (
+        <PanelDeIa
+          seleccionados={seleccionados.size}
+          resumen={mejoras.resumen}
+          lote={mejoras.lote}
+          onCombo={() => setCombo({ open: true, iniciales: comboPosible ? paraCombo : [] })}
+          onFechas={abrirFechas}
+          onFotos={() => (unico ? setConFotos(unico) : toast.info(seleccionados.size ? "Las fotos con IA se piden de un producto a la vez: deja marcado solo uno." : "Marca primero el producto al que quieres hacerle fotos."))}
+          onMejorar={() => {
+            const pedidas = seleccionados.size ? idsSeleccionados : mejoras.resumen?.siguientes ?? [];
+            if (pedidas.length) mejoras.abrir?.(pedidas);
+            else toast.info("Todas tus fichas están completas.");
+          }}
+          onVerPropuestas={() => mejoras.abrir?.([])}
+        />
+      ) : (
+        <OptimizacionBanner resumen={mejoras.resumen} lote={mejoras.lote} onVerPropuestas={() => undefined} />
+      )}
 
       {/* Solo en el filtro «Falta imagen en Falabella»: ahí están únicamente los que Falabella rechazó por sus imágenes. */}
       {estado === "falta-imagen" && can("canales.publicar") && products.length > 0 && (
@@ -330,68 +357,47 @@ export function ProductsModule() {
             />
             <span className="text-muted-foreground">Seleccionar esta página</span>
           </label>
-          {(seleccionados.size > 0 || loteActivo) && (
-            <>
-              <span className="text-muted-foreground">{seleccionados.size} seleccionado(s) (máx. {MAX_REGENERACION})</span>
-              {seleccionados.size > 0 && (
-                <Button size="sm" className="gradient-primary" onClick={() => mejoras.abrir?.(idsSeleccionados)}>
-                  <Wand2 className="w-3.5 h-3.5 mr-1.5" /> Mejorar fichas ({seleccionados.size})
-                </Button>
-              )}
-              <Button size="sm" variant="outline" onClick={() => setRegenOpen(true)}>
-                <Sparkles className="w-3.5 h-3.5 mr-1.5" /> {loteActivo ? "Ver avance de la IA" : `Generar con IA (${seleccionados.size})`}
-              </Button>
-              {paraCombo.length > 0 && paraCombo.length <= MAX_PRODUCTOS && paraCombo.length === seleccionados.size && (
-                <Button size="sm" variant="outline" onClick={() => setCombo({ open: true, iniciales: paraCombo })}>
-                  <PackagePlus className="w-3.5 h-3.5 mr-1.5" /> {paraCombo.length === 1 ? "Crear pack" : `Crear combo (${paraCombo.length})`}
-                </Button>
-              )}
-              {seleccionados.size > 0 && (
-                <Button size="sm" variant="outline" onClick={() => setFechas({ open: true, iniciales: [...seleccionados.values()] })}>
-                  <CalendarHeart className="w-3.5 h-3.5 mr-1.5" /> Fecha comercial ({seleccionados.size})
-                </Button>
-              )}
-              {seleccionados.size > 0 && can("canales.publicar") && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!faltaPublicar}
-                  onClick={() => setPublicarOpen(true)}
-                  title={vistaPublicar.isLoading ? "Revisando en qué canales falta publicar…" : faltaPublicar ? "Publica en los canales conectados donde aún no están" : "Los productos seleccionados ya están publicados en todos los canales conectados"}
-                >
-                  {vistaPublicar.isLoading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Rocket className="w-3.5 h-3.5 mr-1.5" />} Publicar en canales ({seleccionados.size})
-                </Button>
-              )}
-              {seleccionados.size > 0 && can("productos.eliminar") && (
-                <Button size="sm" variant="outline" className="text-destructive hover:text-destructive border-destructive/40" onClick={() => setEliminarVariosOpen(true)}>
-                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Eliminar ({seleccionados.size})
-                </Button>
-              )}
-              {seleccionados.size > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => setSeleccionados(new Map())}><X className="w-3.5 h-3.5 mr-1" /> Quitar selección</Button>
-              )}
-            </>
+          {seleccionados.size > 0 && <span className="text-muted-foreground">Máximo {MAX_REGENERACION} por tanda</span>}
+          {loteActivo && (
+            <Button size="sm" variant="outline" onClick={() => setRegenOpen(true)}><Sparkles className="w-3.5 h-3.5 mr-1.5" /> Ver avance de la IA</Button>
           )}
         </div>
       )}
 
-      {/* Table */}
       <OptimizacionContext.Provider value={mejoras.contexto}>
-      <ProductsTable
-        products={products}
-        overview={overviewResult?.data}
-        overviewLoading={overviewLoading}
-        isLoading={isLoading}
-        isError={isError}
-        seleccion={can("productos.editar") ? { ids: new Set(seleccionados.keys()), alternar: alternarSeleccion } : undefined}
-        onEdit={openEdit}
-        onDelete={(p) => setDeleteTarget(p)}
-        onRegenerate={(p) => setRegenTarget(p)}
-        onPublish={(p) => setPublishTarget(p)}
-        onPrepareFalabella={(p) => setFalabellaTarget(p)}
-        onPrepareRipley={(p) => setRipleyTarget(p)}
-        onSheet={(p) => setSheetTarget(p)}
-      />
+      {vista === "cuadricula" ? (
+        <ProductsGrid
+          products={products}
+          overview={overviewResult?.data}
+          overviewLoading={overviewLoading}
+          isLoading={isLoading}
+          isError={isError}
+          seleccion={can("productos.editar") ? { ids: new Set(seleccionados.keys()), alternar: alternarSeleccion } : undefined}
+          onEdit={openEdit}
+          onDelete={(p) => setDeleteTarget(p)}
+          onRegenerate={(p) => setRegenTarget(p)}
+          onPublish={(p) => setPublishTarget(p)}
+          onPrepareFalabella={(p) => setFalabellaTarget(p)}
+          onPrepareRipley={(p) => setRipleyTarget(p)}
+          onSheet={(p) => setSheetTarget(p)}
+        />
+      ) : (
+        <ProductsTable
+          products={products}
+          overview={overviewResult?.data}
+          overviewLoading={overviewLoading}
+          isLoading={isLoading}
+          isError={isError}
+          seleccion={can("productos.editar") ? { ids: new Set(seleccionados.keys()), alternar: alternarSeleccion } : undefined}
+          onEdit={openEdit}
+          onDelete={(p) => setDeleteTarget(p)}
+          onRegenerate={(p) => setRegenTarget(p)}
+          onPublish={(p) => setPublishTarget(p)}
+          onPrepareFalabella={(p) => setFalabellaTarget(p)}
+          onPrepareRipley={(p) => setRipleyTarget(p)}
+          onSheet={(p) => setSheetTarget(p)}
+        />
+      )}
       </OptimizacionContext.Provider>
 
       {/* Pagination */}
@@ -402,10 +408,29 @@ export function ProductsModule() {
           total={total}
           onPageChange={setPage}
           pageSize={pageSize}
-          pageSizes={TAMANOS_DE_PAGINA}
+          pageSizes={TAMANOS[vista]}
           onPageSizeChange={handlePageSizeChange}
         />
       )}
+
+      {seleccionados.size > 0 && (
+        <BarraDeSeleccion
+          cuantos={seleccionados.size}
+          onMejorar={mejoras.abrir && (() => mejoras.abrir?.(idsSeleccionados))}
+          onPublicar={can("canales.publicar") ? () => setPublicarOpen(true) : undefined}
+          publicar={{ cargando: vistaPublicar.isLoading, falta: faltaPublicar }}
+          onCombo={comboPosible ? () => setCombo({ open: true, iniciales: paraCombo }) : undefined}
+          textoDeCombo={paraCombo.length === 1 ? "Crear pack" : "Crear combo"}
+          onFechas={abrirFechas}
+          onFotos={unico ? () => setConFotos(unico) : undefined}
+          onGenerar={() => setRegenOpen(true)}
+          onDescuento={can("inventario.editar") ? () => setDescuentoOpen(true) : undefined}
+          onEliminar={can("productos.eliminar") ? () => setEliminarVariosOpen(true) : undefined}
+          onQuitar={() => setSeleccionados(new Map())}
+        />
+      )}
+
+      {conFotos && <FotosConIaDialog open producto={conFotos} onClose={() => setConFotos(null)} />}
 
       <CrearComboDialog open={combo.open} iniciales={combo.iniciales} onClose={() => setCombo({ open: false, iniciales: [] })} onCreado={comboCreado} />
 

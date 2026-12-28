@@ -11,8 +11,16 @@ export const OptimizacionContext = createContext<{ fichas: Record<string, Revisi
 const BARRA = { bien: "bg-green-500", regular: "bg-yellow-500", bajo: "bg-red-500" };
 const TEXTO = { bien: "text-green-700 dark:text-green-400", regular: "text-yellow-700 dark:text-yellow-400", bajo: "text-red-600 dark:text-red-400" };
 
-export function BarraDePuntaje({ puntaje, className }: { puntaje: number; className?: string }) {
+export function BarraDePuntaje({ puntaje, className, ancha }: { puntaje: number; className?: string; ancha?: boolean }) {
   const nivel = nivelDe(puntaje);
+  if (ancha) {
+    return (
+      <span className={cn("block space-y-1", className)}>
+        <span className="flex justify-between gap-2 text-xs"><span className="text-muted-foreground">Optimización</span><span className={cn("font-bold tabular-nums", TEXTO[nivel])}>{puntaje}%</span></span>
+        <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10" aria-hidden><span className={cn("block h-full rounded-full", BARRA[nivel])} style={{ width: `${puntaje}%` }} /></span>
+      </span>
+    );
+  }
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <span className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
@@ -43,7 +51,7 @@ export function ListaDeRevision({ revision, className }: { revision: PuntoDeRevi
 }
 
 /** Qué tan completa está la ficha; al tocarla dice qué le falta y permite pedir las mejoras. */
-export function OptimizacionCell({ productId }: { productId: string }) {
+export function OptimizacionCell({ productId, ancha }: { productId: string; ancha?: boolean }) {
   const { fichas, mejorar } = useContext(OptimizacionContext);
   const ficha = fichas[productId];
   if (!ficha) return null;
@@ -51,11 +59,11 @@ export function OptimizacionCell({ productId }: { productId: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="mt-1.5 block rounded" onClick={(e) => e.stopPropagation()} aria-label={`Ficha completa al ${ficha.puntaje} %: ver qué falta`} title="Qué tan completa está la ficha">
-          <BarraDePuntaje puntaje={ficha.puntaje} />
+        <button type="button" className={ancha ? "block w-full rounded text-left" : "mt-1.5 block rounded"} onClick={(e) => e.stopPropagation()} aria-label={`Ficha completa al ${ficha.puntaje} %: ver qué falta`} title="Qué tan completa está la ficha">
+          <BarraDePuntaje puntaje={ficha.puntaje} ancha={ancha} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-3" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-3" onClick={(e) => e.stopPropagation()}>
         <p className="text-sm font-semibold">Ficha completa al {ficha.puntaje}%</p>
         <ListaDeRevision revision={ficha.revision} />
         {mejorar && conIA && (

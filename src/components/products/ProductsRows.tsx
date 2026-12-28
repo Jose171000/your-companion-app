@@ -48,7 +48,7 @@ function Casilla({ product, seleccion }: { product: Product; seleccion?: Selecci
 
 const etiquetaDeVariante = (p: Product) => (p.variantValues ? Object.values(p.variantValues).join(" / ") : p.name);
 
-const precio = (v?: number | string | null) => (v != null ? `$${Number(v).toFixed(2)}` : "—");
+const precio = (v?: number | string | null) => (v != null ? `S/ ${Number(v).toFixed(2)}` : "—");
 
 function StockBadge({ stock }: { stock?: number | null }) {
   if (stock == null) return <span className="text-muted-foreground text-sm">—</span>;

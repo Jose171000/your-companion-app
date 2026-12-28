@@ -65,7 +65,7 @@ export function ProductCard({ product, overview, overviewLoading, onEdit, onDele
         <div className="flex items-center gap-3 mt-1.5">
           {product.price != null && (
             <span className="text-sm font-bold text-primary">
-              ${Number(product.price).toFixed(2)}
+              S/ {Number(product.price).toFixed(2)}
             </span>
           )}
           {product.stock != null && (
