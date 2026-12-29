@@ -201,3 +201,20 @@
     overflow-y: auto;
   }
 }
+
+/* El chat de Synkrito se despliega desde su botón, abajo a la derecha. Al terminar no queda ninguna transformación. */
+@keyframes synkrito-despliega {
+  from { opacity: 0; transform: scale(0.08); }
+  35% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+.synkrito-despliega {
+  transform-origin: calc(100% - 2.75rem) calc(100% - 2.75rem - var(--barra, 0px));
+  animation: synkrito-despliega 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+@media (min-width: 640px) {
+  .synkrito-despliega { transform-origin: calc(100% - 1.75rem) calc(100% - 1.75rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .synkrito-despliega { animation: none; }
+}

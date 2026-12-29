@@ -170,7 +170,8 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
     const el = lista.current;
     const ultimo = el?.lastElementChild as HTMLElement | null | undefined;
     // Se muestra desde el comienzo de lo último: una respuesta larga se lee de arriba hacia abajo.
-    if (abierto && el && ultimo) el.scrollTop += ultimo.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+    // Con `offsetTop`, que no cambia mientras el chat se despliega (al abrirse está encogido).
+    if (abierto && el && ultimo) el.scrollTop = ultimo.offsetTop - el.offsetTop - 12;
   }, [abierto, mensajes.length, espera, viendoLista]);
 
   // El campo crece con lo que se escribe, hasta un tope (2 px son sus bordes, que scrollHeight no cuenta).
@@ -376,7 +377,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
         onTouchMove={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }}
-        className="fixed inset-x-0 bottom-0 z-40 pointer-events-auto flex h-[var(--synkrito-alto)] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
+        className="synkrito-despliega fixed inset-x-0 bottom-0 z-40 pointer-events-auto flex h-[var(--synkrito-alto)] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
       >
         <header
           onPointerDown={agarrar}
