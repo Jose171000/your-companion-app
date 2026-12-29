@@ -10,7 +10,8 @@ export interface PagoPendiente {
   instrucciones?: string | null;
 }
 
-export type TipoDeRegistro = 'antes' | 'hoy' | 'atraso' | 'ultimo' | 'suspender' | 'reactivada' | 'activada' | 'desactivada' | 'prorroga';
+export type TipoDeRegistro = 'antes' | 'hoy' | 'atraso' | 'ultimo' | 'suspender' | 'reactivada' | 'activada' | 'desactivada' | 'prorroga'
+  | 'pago' | 'rechazo' | 'retirada' | 'en_revision' | 'sin_mp';
 
 export interface TiendaConPlazo {
   id: string;
@@ -22,7 +23,11 @@ export interface TiendaConPlazo {
   prorroga: string | null;
   suspendida: boolean;
   fueraDePlazo: boolean;
+  /** Su tarjeta en Mercado Pago; nulo si paga de otra forma. */
+  tarjeta?: 'activa' | 'pausada' | 'retirada' | null;
 }
+
+export const TARJETA = { activa: 'se cobra a su tarjeta', pausada: 'cobro automático en pausa', retirada: 'quitó su tarjeta' } as const;
 
 export interface RegistroDeSuspension {
   id: string;
@@ -48,6 +53,11 @@ export const QUE_PASO: Record<TipoDeRegistro, [real: string, simulado: string]> 
   activada: ['Incluida en la suspensión', 'Incluida en la suspensión'],
   desactivada: ['Sacada de la suspensión', 'Sacada de la suspensión'],
   prorroga: ['Prórroga', 'Prórroga'],
+  pago: ['Pago recibido', 'Pago recibido'],
+  rechazo: ['Aviso de cobro rechazado', 'Se avisaría el cobro rechazado'],
+  retirada: ['Aviso de tarjeta retirada', 'Se avisaría que quitó su tarjeta'],
+  en_revision: ['No se suspendió todavía', 'No se suspendería todavía'],
+  sin_mp: ['No se suspendió: no se pudo confirmar su pago', 'No se suspendería: no se pudo confirmar su pago'],
 };
 
 export type EstadoDePlazo = { texto: string; tono: 'neutro' | 'bien' | 'aviso' | 'mal' };

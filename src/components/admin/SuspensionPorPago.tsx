@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { diaCorto } from "@/lib/dinero-logic";
-import { EstadoDePlazo, estadoDePlazo, PanelDeSuspension, QUE_PASO, suspensionApi, TiendaConPlazo } from "@/lib/suspension-api";
+import { EstadoDePlazo, estadoDePlazo, PanelDeSuspension, QUE_PASO, suspensionApi, TARJETA, TiendaConPlazo } from "@/lib/suspension-api";
 import { cn } from "@/lib/utils";
 
 const TONOS: Record<EstadoDePlazo["tono"], string> = {
@@ -88,7 +88,7 @@ function Panel({ data }: { data: PanelDeSuspension }) {
             <Switch checked={data.active} disabled={cambiar.isPending} aria-label="Suspensión activa"
               onCheckedChange={(v) => (v ? setActivar(true) : cambiar.mutate(() => suspensionApi.ajustes({ active: false })))} />
           </label>
-          <p className="text-xs text-muted-foreground">Avisos: 5 días antes, el día del vencimiento, a los 3 y a los 6 días. Se suspende al octavo día. Desde las 8:00 a. m. (hora de Perú).</p>
+          <p className="text-xs text-muted-foreground">Avisos: 5 días antes, el día del vencimiento, a los 3 y a los 6 días. Se suspende al octavo día; quien quita su tarjeta, al terminar lo que ya pagó. Antes de suspender se confirma en Mercado Pago. Desde las 8:00 a. m. (hora de Perú).</p>
         </div>
         <div className="rounded-2xl border dark:border-white/10 bg-card p-5"><ComoPagar key={data.instructions ?? ""} guardadas={data.instructions} /></div>
       </div>
@@ -107,6 +107,7 @@ function Panel({ data }: { data: PanelDeSuspension }) {
                     {t.vence ? `Vence el ${diaCorto(t.vence)}` : "Sin fecha de cobro"}
                     {t.limite && ` · puede pagar hasta el ${diaCorto(t.limite)}`}
                     {t.prorroga && " (con prórroga)"}
+                    {t.tarjeta && ` · ${TARJETA[t.tarjeta]}`}
                   </p>
                 </div>
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap", TONOS[e.tono])}>{e.texto}</span>
