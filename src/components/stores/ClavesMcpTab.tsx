@@ -58,6 +58,21 @@ const ACCIONES: Record<string, string> = {
   programar_fecha_comercial: "Programó una fecha comercial",
   terminar_fecha_comercial: "Terminó una fecha comercial",
   marcar_notificaciones_leidas: "Marcó avisos como leídos",
+  guardar_objetivo: "Escribió el objetivo",
+  crear_proyecto: "Creó un proyecto",
+  editar_proyecto: "Editó un proyecto",
+  crear_pendiente: "Creó un pendiente",
+  editar_pendiente: "Cambió un pendiente",
+  escribir_en_proyecto: "Escribió en un proyecto",
+  agregar_documento_a_proyecto: "Agregó un documento a un proyecto",
+  crear_pregunta_semanal: "Creó una pregunta semanal",
+  responder_pregunta_semanal: "Respondió una pregunta semanal",
+  mover_colina: "Movió la colina de un proyecto",
+  enviar_solicitud: "Envió una solicitud a Synkro",
+  pasar_solicitud_a_proyecto: "Pasó una solicitud a un proyecto",
+  reservar_reunion: "Reservó una reunión",
+  cancelar_reunion: "Canceló una reunión",
+  buscar_transcripcion: "Buscó la transcripción de una reunión",
 };
 
 const CADUCIDADES = [
@@ -229,7 +244,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
 
       <p className="text-xs text-muted-foreground">
         <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede registrar ventas, crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede registrar ventas, trabajar la estrategia, crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (

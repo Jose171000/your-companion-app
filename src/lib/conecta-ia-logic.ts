@@ -95,6 +95,14 @@ export const EJEMPLOS: readonly { titulo: string; ejemplos: readonly Ejemplo[] }
     ],
   },
   {
+    titulo: 'Tu estrategia',
+    ejemplos: [
+      { texto: '¿Cómo va mi objetivo y qué pendientes están vencidos?', permiso: 'estrategia.ver' },
+      { texto: 'Pídele a Synkro 4 publicaciones para la campaña de verano', permiso: 'solicitudes.crear' },
+      { texto: 'Reserva una reunión con mi equipo de Synkro esta semana', permiso: 'reuniones.reservar' },
+    ],
+  },
+  {
     titulo: 'Pídele que trabaje por ti',
     ejemplos: [
       { texto: 'Crea un producto nuevo y dame un enlace para subir sus fotos', permiso: 'productos.editar' },
