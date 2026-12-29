@@ -31,6 +31,10 @@ Pildora.displayName = "Pildora";
 export const PESTANAS = "h-auto gap-2 rounded-none bg-transparent p-0";
 export const PESTANA = cn(base, "h-9", libre, "data-[state=active]:border-[#111111] data-[state=active]:bg-[#111111] data-[state=active]:text-white data-[state=active]:shadow-none dark:data-[state=active]:border-white dark:data-[state=active]:bg-white dark:data-[state=active]:text-[#111111]");
 
+/** Pestañas subrayadas, en una fila que se desliza si no caben: para las secciones de una pantalla que además tiene filtros en píldora. */
+export const PESTANAS_EN_LINEA = "h-auto min-w-0 flex-1 justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0 sin-barra";
+export const PESTANA_EN_LINEA = "h-11 shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 text-sm font-medium text-muted-foreground shadow-none hover:text-foreground focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-[#FCCB34] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none sm:px-4";
+
 /** Un interruptor de pocas opciones dentro de una tarjeta. */
 export function Opciones<T extends string>({ valor, opciones, onChange, etiqueta }: { valor: T; opciones: readonly { id: T; label: string }[]; onChange: (v: T) => void; etiqueta: string }) {
   return (

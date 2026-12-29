@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { syncApi, MarketplaceConnection } from "@/lib/sync-api";
 import { CanalConectado, CanalDisponible } from "./ConnectionCard";
 import { CambiosEnviados } from "./CambiosEnviados";
-import { PESTANA, PESTANAS } from "@/components/common/Chip";
+import { PESTANA_EN_LINEA, PESTANAS_EN_LINEA } from "@/components/common/Chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConnectYavendioDialog } from "./ConnectYavendioDialog";
 import { ConnectFalabellaDialog } from "./ConnectFalabellaDialog";
@@ -19,7 +19,8 @@ import { InventoryBoard } from "./InventoryBoard";
 import { ImportListingsDialog } from "./ImportListingsDialog";
 import { ImportYavendioDialog } from "./ImportYavendioDialog";
 import { Button } from "@/components/ui/button";
-import { Ban, Loader2, PowerOff, RefreshCw } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Ban, Loader2, MoreHorizontal, PowerOff, RefreshCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RetiroMasivoDialog } from "./RetiroMasivoDialog";
 import { CategoriasBloqueadasDialog } from "./CategoriasBloqueadasDialog";
@@ -253,28 +254,31 @@ export function MarketplacesModule() {
   return (
     <div className="space-y-8">
       <Tabs value={pestana} onValueChange={setPestana}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList className={PESTANAS}>
-          {verCanales && <TabsTrigger className={PESTANA} value="canales">Canales</TabsTrigger>}
-          {verCanales && <TabsTrigger className={PESTANA} value="tablero">Tablero</TabsTrigger>}
-          {verVentas && <TabsTrigger className={PESTANA} value="ventas">Ventas</TabsTrigger>}
-          {verCanales && (
-            <TabsTrigger className={PESTANA} value="revision">
-              Revisión{pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ""}
-            </TabsTrigger>
+        <div className="flex items-center gap-2 border-b border-border">
+          <TabsList className={PESTANAS_EN_LINEA}>
+            {verCanales && <TabsTrigger className={PESTANA_EN_LINEA} value="canales">Canales</TabsTrigger>}
+            {verCanales && <TabsTrigger className={PESTANA_EN_LINEA} value="tablero">Tablero</TabsTrigger>}
+            {verVentas && <TabsTrigger className={PESTANA_EN_LINEA} value="ventas">Ventas</TabsTrigger>}
+            {verCanales && (
+              <TabsTrigger className={PESTANA_EN_LINEA} value="revision">
+                Revisión{pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ""}
+              </TabsTrigger>
+            )}
+          </TabsList>
+          {pestana === "canales" && storeId && (user?.role === "admin" || (puedeConectar && falabellaAccounts.length > 0)) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Más opciones de los canales" title="Más opciones"><MoreHorizontal className="h-4 w-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {/* Las categorías bloqueadas son de esta tienda: las ve y gestiona quien puede conectar sus canales. */}
+                <DropdownMenuItem className="gap-2" onSelect={() => setBloqueadasOpen(true)}><Ban className="h-4 w-4" /> Categorías bloqueadas</DropdownMenuItem>
+                {user?.role === "admin" && (
+                  <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive" onSelect={() => setRetiroOpen(true)}><PowerOff className="h-4 w-4" /> Retirar en masa</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-        </TabsList>
-        {storeId && (user?.role === "admin" || (puedeConectar && falabellaAccounts.length > 0)) && (
-          <div className="flex flex-wrap gap-2">
-            {/* Las categorías bloqueadas son de esta tienda: las ve y gestiona quien puede conectar sus canales. */}
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setBloqueadasOpen(true)}>
-              <Ban className="w-3.5 h-3.5" /> Categorías bloqueadas
-            </Button>
-            {user?.role === "admin" && <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setRetiroOpen(true)}>
-              <PowerOff className="w-3.5 h-3.5" /> Retirar en masa
-            </Button>}
-          </div>
-        )}
         </div>
 
         <TabsContent value="tablero" className="pt-6">

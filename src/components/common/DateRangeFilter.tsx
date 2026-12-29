@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { format, parse } from "date-fns";
 import { es } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
@@ -34,6 +34,14 @@ export function rangoDeUltimosDias(days: number): RangoDeFechas {
   return { days, from: aIso(new Date(hoy.getTime() - (days - 1) * DIA_MS)), to: aIso(hoy) };
 }
 
+/** «Últimos 30 días» o «3 dic – 9 dic 2026». */
+export function textoDeRango(r: RangoDeFechas): string {
+  if (r.days !== null) return `Últimos ${r.days} días`;
+  const d = deIso(r.from);
+  const h = deIso(r.to);
+  return r.from === r.to ? format(d, "d MMM yyyy", { locale: es }) : `${format(d, "d MMM", { locale: es })} – ${format(h, "d MMM yyyy", { locale: es })}`;
+}
+
 /** Rango de fechas con atajos (7/30/90 días) y un calendario para elegir días exactos. */
 export function useRangoDeFechas(diasIniciales = 30) {
   const [rango, setRango] = useState<RangoDeFechas>(() => rangoDeUltimosDias(diasIniciales));
@@ -53,14 +61,7 @@ export function DateRangeFilter({
   const [borrador, setBorrador] = useState<DateRange | undefined>(undefined);
 
   const personalizado = value.days === null;
-  const etiqueta = useMemo(() => {
-    if (!personalizado) return "Personalizado";
-    const d = deIso(value.from);
-    const h = deIso(value.to);
-    return value.from === value.to
-      ? format(d, "d MMM yyyy", { locale: es })
-      : `${format(d, "d MMM", { locale: es })} – ${format(h, "d MMM yyyy", { locale: es })}`;
-  }, [personalizado, value.from, value.to]);
+  const etiqueta = personalizado ? textoDeRango(value) : "Personalizado";
 
   const aplicar = (r: DateRange | undefined) => {
     if (!r?.from) return;

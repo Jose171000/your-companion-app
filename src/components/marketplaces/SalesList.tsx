@@ -2,25 +2,27 @@ import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useDestinoPendiente } from "@/lib/aviso-destino";
-import { Download, History, Loader2, Plus, Search, ShoppingBag } from "lucide-react";
+import { Download, History, Loader2, MoreHorizontal, Plus, Search, ShoppingBag } from "lucide-react";
 import { MarketplaceConnection, Sale, SaleLine, syncApi } from "@/lib/sync-api";
 import { useStores } from "@/contexts/StoreContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ENVIOS, FiltrosDeVentas, nombreDeCuenta } from "./FiltrosDeVentas";
 import { channelName, money } from "./format";
 import { ProductThumb } from "./ProductThumb";
 import { OrderDetailSheet } from "./OrderDetailSheet";
 import { ImportHistoryDialog } from "./ImportHistoryDialog";
 import { ManualSaleDialog } from "./ManualSaleDialog";
-import { DateRangeFilter, useRangoDeFechas } from "@/components/common/DateRangeFilter";
+import { rangoDeUltimosDias, textoDeRango, useRangoDeFechas } from "@/components/common/DateRangeFilter";
 import { SaleStatusFilter } from "@/components/common/SaleStatusFilter";
-import type { SaleState } from "@/lib/sale-status";
+import { saleStateInfo, type SaleState } from "@/lib/sale-status";
 import { EstadoDeLaVenta, ShipByBadge, StockCell, fmtDate } from "./SaleParts";
 
 const PAGE = 50;
+const DIAS_INICIALES = 30;
 /** Canales de los que se leen ventas. */
 const VENTA_CHANNELS = ["falabella", "mercadolibre", "woocommerce", "shopify", "ripley", "intercorp"];
 
@@ -49,7 +51,7 @@ export function SalesList({ accounts, canImport, canDownload, canImportHistory }
   const { activeStore, can } = useStores();
   const storeId = activeStore?.id;
 
-  const [rango, setRango] = useRangoDeFechas(30);
+  const [rango, setRango] = useRangoDeFechas(DIAS_INICIALES);
   const [marketplace, setMarketplace] = useState("all");
   const [connectionId, setConnectionId] = useState("all");
   const [searchInput, setSearchInput] = useState("");
@@ -153,79 +155,82 @@ export function SalesList({ accounts, canImport, canDownload, canImportHistory }
   // Canales registrados a mano (Ripley, WhatsApp…): no tienen cuenta conectada, así que salen de las ventas mismas.
   const manuales = [...new Set([...sales.map((s) => s.marketplace), ...(marketplace !== "all" ? [marketplace] : [])])].filter((m) => !conectados.includes(m) && !VENTA_CHANNELS.includes(m));
   const channels = [...conectados, ...manuales];
+  const cuentaElegida = accounts.find((a) => a.id === connectionId);
+  const activos = [rango.days !== DIAS_INICIALES, marketplace !== "all", connectionId !== "all", envio !== "all"].filter(Boolean).length;
+  const viendo = [
+    textoDeRango(rango),
+    marketplace !== "all" && channelName(marketplace),
+    cuentaElegida && nombreDeCuenta(cuentaElegida),
+    envio !== "all" && ENVIOS[envio],
+    ...estados.map((e) => saleStateInfo(e)?.label),
+  ];
 
   return (
     <div className="space-y-4">
-      {/* Filtros */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <DateRangeFilter value={rango} onChange={setRango} />
-          <Select value={marketplace} onValueChange={(v) => { setMarketplace(v); setConnectionId("all"); }}>
-            <SelectTrigger className="h-9 w-48 text-sm"><SelectValue placeholder="Canal" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los canales</SelectItem>
-              {channels.map((c) => <SelectItem key={c} value={c}>{channelName(c)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          {accountsOfChannel.length > 1 && (
-            <Select value={connectionId} onValueChange={setConnectionId}>
-              <SelectTrigger className="h-9 w-44 text-sm"><SelectValue placeholder="Cuenta" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas las cuentas</SelectItem>
-                {accountsOfChannel.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{a.label || a.externalNickname || a.externalUserId}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {/* Filtrar por cómo se pagó el envío es ver costos: solo con «costos.ver» */}
-          {can("costos.ver") && (
-            <Select value={envio} onValueChange={setEnvio}>
-              <SelectTrigger className="h-9 w-48 text-sm"><SelectValue placeholder="Envío" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los envíos</SelectItem>
-                <SelectItem value="comprador">Pagado por el cliente</SelectItem>
-                <SelectItem value="gratis">Envío gratis para el cliente</SelectItem>
-                <SelectItem value="retiro">Retiro en tienda</SelectItem>
-                <SelectItem value="sin_dato">Sin dato de envío</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-        <div className="flex items-center gap-2 flex-wrap lg:order-2">
-          {canDownload && (
-            <Button size="sm" variant="outline" className="gap-1.5" disabled={descargando || total === 0} onClick={descargar}>
-              {descargando ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />} Descargar
-            </Button>
-          )}
-        {canImport && (
-          <>
-            <Button size="sm" className="gap-1.5" onClick={() => setManualOpen(true)}>
-              <Plus className="w-3.5 h-3.5" /> Registrar ventas
-            </Button>
-            {canImportHistory && (
-              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setHistoryOpen(true)}>
-                <History className="w-3.5 h-3.5" /> Importar historial
+      {/* Buscar y filtrar a la izquierda; lo que se puede hacer, a la derecha (en el celular, arriba). */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {(canImport || canDownload) && (
+          <div className="flex items-center gap-2 lg:order-2">
+            {canImport && (
+              <Button className="h-10 flex-1 gap-1.5 sm:flex-none" onClick={() => setManualOpen(true)}>
+                <Plus className="h-4 w-4" /> Registrar ventas
               </Button>
             )}
-          </>
+            {canImport && (canDownload || canImportHistory) ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Más opciones de las ventas" title="Más opciones">
+                    {descargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {canDownload && <DropdownMenuItem className="gap-2" disabled={descargando || total === 0} onSelect={() => void descargar()}><Download className="h-4 w-4" /> Descargar en Excel</DropdownMenuItem>}
+                  {canImportHistory && <DropdownMenuItem className="gap-2" onSelect={() => setHistoryOpen(true)}><History className="h-4 w-4" /> Importar historial</DropdownMenuItem>}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : canDownload && (
+              <Button variant="outline" className="h-10 gap-1.5" disabled={descargando || total === 0} onClick={() => void descargar()}>
+                {descargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Descargar en Excel
+              </Button>
+            )}
+          </div>
         )}
-        </div>
-        <div className="relative w-full lg:max-w-sm lg:order-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Buscar cliente, pedido, SKU o producto…"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+        <div className="flex min-w-0 items-center gap-2 lg:order-1 lg:w-full lg:max-w-lg">
+          <div className="relative min-w-0 flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              placeholder="Cliente, pedido, SKU o producto"
+              aria-label="Buscar ventas por cliente, pedido, SKU o producto"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
+          <FiltrosDeVentas
+            rango={rango}
+            onRango={setRango}
+            canal={marketplace}
+            canales={channels}
+            onCanal={(v) => { setMarketplace(v); setConnectionId("all"); }}
+            cuenta={connectionId}
+            cuentas={accountsOfChannel}
+            onCuenta={setConnectionId}
+            envio={envio}
+            // Filtrar por cómo se pagó el envío es ver costos: solo con «costos.ver».
+            onEnvio={can("costos.ver") ? setEnvio : undefined}
+            activos={activos}
+            onLimpiar={() => { setRango(rangoDeUltimosDias(DIAS_INICIALES)); setMarketplace("all"); setConnectionId("all"); setEnvio("all"); }}
           />
-        </div>
         </div>
       </div>
 
       {/* Estado de la venta: pendientes, enviadas, entregadas, canceladas o devueltas */}
-      <SaleStatusFilter value={estados} onChange={setEstados} counts={porEstado} />
+      <SaleStatusFilter value={estados} onChange={setEstados} counts={porEstado} enFila />
+
+      {/* Qué se está viendo, siempre a la vista aunque los filtros estén cerrados. */}
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {[query.data && `${total} ${total === 1 ? "venta" : "ventas"}`, ...viendo].filter(Boolean).join(" · ")}
+      </p>
 
       {query.isLoading ? (
         <div className="glass rounded-2xl divide-y divide-border/50 overflow-hidden">
@@ -255,10 +260,6 @@ export function SalesList({ accounts, canImport, canDownload, canImportHistory }
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
-            {total} {total === 1 ? "venta" : "ventas"} · toca una fila para ver todo el detalle
-          </p>
-
           {/* Escritorio */}
           <div className="hidden lg:block glass rounded-2xl overflow-x-auto">
             <table className="w-full">
