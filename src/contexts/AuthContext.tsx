@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { prepararTiendaActivaDe } from '@/lib/sesion-de-tienda';
 import { EVENTO_SESION_VENCIDA } from '@/lib/api';
-import { INACTIVIDAD_MINUTOS, estaInactiva, olvidarActividad, registrarActividad } from '@/lib/inactividad';
+import { INACTIVIDAD_MINUTOS, estaInactiva, msSinActividad, olvidarActividad, registrarActividad } from '@/lib/inactividad';
 import { authApi, User, AuthResponse, LoginCredentials, RegisterCredentials, ForgotPasswordCredentials, ResetPasswordCredentials } from '@/lib/api';
 
 interface AuthContextType {
@@ -87,6 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const revisar = window.setInterval(() => { if (estaInactiva()) cerrarPorInactividad(); }, 30_000);
     registrarActividad();
 
+    // Sesión única: mientras la persona hace algo (en cualquier pestaña de este navegador) se avisa al servidor cada minuto.
+    const latido = window.setInterval(() => { if (document.visibilityState === 'visible' && msSinActividad() < 90_000) void authApi.latido(); }, 60_000);
+    void authApi.latido();
+
     // El servidor ya no acepta ni el token ni su renovación (sesión realmente vencida).
     const alVencer = () => {
       limpiarSesion();
@@ -99,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', alVolver);
       window.removeEventListener(EVENTO_SESION_VENCIDA, alVencer);
       window.clearInterval(revisar);
+      window.clearInterval(latido);
     };
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -1,3 +1,5 @@
+import { CODIGO_SESION_OCUPADA, EVENTO_SESION_OCUPADA, obtenerDispositivo } from './dispositivo';
+
 // API Configuration
 // In development, use localhost. In production, this will be your deployed backend URL.
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -16,6 +18,12 @@ export interface ApiResponse<T = unknown> {
 const RUTAS_SIN_RENOVAR = /\/auth\/(login|register|refresh|forgot-password|reset-password)/;
 
 export const EVENTO_SESION_VENCIDA = 'synkro:sesion-vencida';
+
+/** Si el servidor dice que la cuenta se usa en otro dispositivo (409 con su código), la app muestra el aviso de bloqueo. */
+function avisarSiSesionOcupada(r: Response): void {
+  if (r.status !== 409) return;
+  r.clone().json().then((j) => { if (j?.code === CODIGO_SESION_OCUPADA) window.dispatchEvent(new Event(EVENTO_SESION_OCUPADA)); }).catch(() => undefined);
+}
 
 type ResultadoDeRenovar = 'ok' | 'vencida' | 'temporal';
 let renovando: Promise<ResultadoDeRenovar> | null = null;
@@ -64,8 +72,11 @@ function renovarSesion(tokenUsado: string | null): Promise<ResultadoDeRenovar> {
  * fetch con sesión: si el servidor responde 401 por token vencido, renueva la sesión y repite la petición una vez.
  * Solo si la renovación también falla (sesión realmente vencida) avisa a la aplicación para volver al inicio de sesión.
  */
-async function fetchConSesion(url: string, init: RequestInit): Promise<Response> {
+async function fetchConSesion(url: string, init0: RequestInit): Promise<Response> {
+  // Cada petición dice desde qué navegador sale (sesión única por cuenta).
+  const init: RequestInit = { ...init0, headers: { ...((init0.headers ?? {}) as Record<string, string>), 'X-Dispositivo': obtenerDispositivo() } };
   const respuesta = await fetch(url, init);
+  avisarSiSesionOcupada(respuesta);
   if (respuesta.status !== 401 || RUTAS_SIN_RENOVAR.test(url)) return respuesta;
 
   const cabeceras = (init.headers ?? {}) as Record<string, string>;
@@ -78,7 +89,9 @@ async function fetchConSesion(url: string, init: RequestInit): Promise<Response>
   if (resultado === 'temporal') return respuesta;
 
   const nuevo = localStorage.getItem('auth_token');
-  return fetch(url, { ...init, headers: { ...cabeceras, ...(nuevo ? { Authorization: `Bearer ${nuevo}` } : {}) } });
+  const segunda = await fetch(url, { ...init, headers: { ...cabeceras, ...(nuevo ? { Authorization: `Bearer ${nuevo}` } : {}) } });
+  avisarSiSesionOcupada(segunda);
+  return segunda;
 }
 
 async function apiRequest<T>(
@@ -321,7 +334,22 @@ export interface MessageResponse {
 // Auth API functions
 // ─────────────────────────────────────────────
 
+/** Latido de actividad (sesión única): true si esta cuenta está libre para este dispositivo, false si otro la tiene en uso. */
+export async function enviarLatido(): Promise<boolean> {
+  try {
+    const token = localStorage.getItem('auth_token');
+    const r = await fetchConSesion(`${API_BASE_URL}${API_PREFIX}/auth/sesion/latido`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Latido': '1', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    return r.status !== 409;
+  } catch {
+    return true; // sin conexión no es un bloqueo
+  }
+}
+
 export const authApi = {
+  latido: enviarLatido,
   login: (credentials: LoginCredentials) =>
     apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
