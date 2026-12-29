@@ -8,6 +8,7 @@ import { pedirDestino } from "@/lib/aviso-destino";
 import { abrirPestana } from "@/lib/pestanas";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TarjetaConectaIa } from "@/components/conecta-ia/TarjetaConectaIa";
 import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
 import { cn } from "@/lib/utils";
 import { NuevaTienda } from "./AgencyControl";
@@ -242,6 +243,8 @@ export function InicioDeAgencia() {
         {/* En el celular se crea desde «Cartera», para que la lista quede a la vista. */}
         <NuevaTienda className="max-sm:hidden" />
       </div>
+
+      <TarjetaConectaIa />
 
       {isLoading && (
         <div className="space-y-4">

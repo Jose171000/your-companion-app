@@ -16,7 +16,7 @@ export const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.public
 
 export const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
   "canales.publicar": "Prepara y PUBLICA productos en los canales (como el botón Publicar de la app, tras tu confirmación en el chat; hasta 50 al día), pausa y reanuda publicaciones al momento y revisa qué falta. No aprueba cambios ni borra nada de un canal.",
-  "productos.editar": "Crea productos y variantes, y edita o completa con IA los que no están en ningún canal. No publica ni cambia precio o stock de lo que ya existe.",
+  "productos.editar": "Crea productos y variantes, los completa con IA y edita sus fichas: título, descripción, marca, medidas y los atributos de cada canal. Si el producto ya está publicado, te muestra el cambio en el chat y espera tu confirmación. No cambia precio ni stock.",
   "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
 };
 

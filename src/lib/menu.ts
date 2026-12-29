@@ -73,6 +73,7 @@ export function armarMenu(q: QuienVeElMenu): GrupoDeMenu[] {
   const enCanales = (id: string, etiqueta: string): Hijo => ({ id, etiqueta, lugar: { seccion: 'marketplaces', pestana: ['marketplaces', id] } });
   const deLaTienda: ItemDeMenu[] = [
     q.rol === 'superadmin' ? suelto('resumen', 'Resumen') : suelto('dashboard', q.rol === 'contador' ? 'Inicio' : 'Resumen'),
+    suelto('conecta-ia', 'Conecta tu IA', { contador: { texto: 'Nuevo', tono: 'nuevo' } }),
     ...(q.agencia && q.rol !== 'cliente' ? [] : [estrategia]),
     suelto('products', 'Productos', { contador: contador(c.errores, 'aviso', 'productos con error en algún canal') }),
     suelto('ai-products', 'IA Productos'),
@@ -150,7 +151,7 @@ export const coincide = (texto: string, busqueda: string) => { const t = plano(t
 const TAMBIEN: Record<string, string> = {
   dashboard: 'dashboard portada', resumen: 'dashboard', cartera: 'clientes planes cuotas comisiones pagos', marketplaces: 'marketplaces conectar mercado libre falabella ripley',
   tablero: 'precio stock publicaciones errores', revision: 'aprobar cambios', ventas: 'pedidos', analytics: 'reportes', 'ai-products': 'crear producto carga masiva inteligencia artificial',
-  linea: 'logo colores marca', referidos: 'comision recomendar', settings: 'perfil contraseña equipo sesiones notificaciones', finanzas: 'dinero caja', estrategia: 'gestion',
+  linea: 'logo colores marca', referidos: 'comision recomendar', 'conecta-ia': 'claude chatgpt mcp conector asistente inteligencia artificial', settings: 'perfil contraseña equipo sesiones notificaciones', finanzas: 'dinero caja', estrategia: 'gestion',
 };
 
 export interface Resultado { clave: string; etiqueta: string; dentroDe: string | null; lugar: Lugar }

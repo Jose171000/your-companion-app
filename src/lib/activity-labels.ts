@@ -11,6 +11,7 @@ const SECCIONES: Record<string, string> = {
   analytics: 'Analíticas',
   crm: 'CRM',
   estrategia: 'Estrategia',
+  'conecta-ia': 'Conecta tu IA',
   referidos: 'Referidos',
   admin: 'Superadmin',
   settings: 'Configuración',

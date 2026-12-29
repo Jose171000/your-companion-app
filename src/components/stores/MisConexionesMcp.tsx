@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, Plus, Trash2, X } from "lucide-react";
+import { conexionesActivas, nombreDeConexion } from "@/lib/conecta-ia-logic";
 import { storesApi } from "@/lib/stores-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function MisConexionesMcp() {
   if (consulta.isLoading) return <Skeleton className="h-24 w-full" />;
   const datos = consulta.data?.data;
   if (!datos) return null;
-  const activas = datos.connections.filter((c) => !c.revokedAt && !(c.expiresAt && new Date(c.expiresAt).getTime() <= Date.now()));
+  const activas = conexionesActivas(datos.connections);
   if (!activas.length) return null;
 
   return (
@@ -56,7 +57,7 @@ export function MisConexionesMcp() {
           <div key={c.id} className="space-y-2 rounded-xl border border-border p-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{c.name}</p>
+                <p className="truncate text-sm font-medium">{nombreDeConexion(c.name)}</p>
                 <p className="text-xs text-muted-foreground">
                   Conectado {fecha(c.createdAt)} · {c.lastUsedAt ? `último uso ${fecha(c.lastUsedAt)}` : "sin usar"}
                   {c.expiresAt && ` · pide permiso de nuevo el ${fecha(c.expiresAt)}`}

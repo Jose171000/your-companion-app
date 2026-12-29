@@ -32,6 +32,7 @@ import { Synkrito } from "@/components/synkrito/Synkrito";
 import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
 import { LineaGraficaModule } from "@/components/linea-grafica/LineaGraficaModule";
 import { ReferidosModule } from "@/components/referidos/ReferidosModule";
+import { ConectaTuIaModule } from "@/components/conecta-ia/ConectaTuIaModule";
 import { ConfiguracionModule } from "@/components/configuracion/ConfiguracionModule";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
 
@@ -49,6 +50,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
   crm:           { title: "CRM",                subtitle: "Tus prospectos y en qué etapa está cada uno" },
   analytics:     { title: "Analíticas",        subtitle: "Tus ventas y el rendimiento de tus canales" },
   referidos:     { title: "Referidos",         subtitle: "Recomienda Synkro y gana cada vez que tu referido paga" },
+  "conecta-ia":  { title: "Conecta tu IA",    subtitle: "Maneja tu tienda desde Claude, ChatGPT y otros asistentes" },
   admin:         { title: "Superadmin",        subtitle: "Clientes, pagos y control financiero" },
   settings:      { title: "Configuración",     subtitle: "Tu cuenta, tu equipo y tus notificaciones" },
 };
@@ -56,7 +58,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
 /** En el celular el título comparte la fila con la tienda y la campana. */
 const TITULO_CORTO: Record<string, string> = { cartera: "Cartera", "ai-products": "IA Productos" };
 
-const IMPLEMENTED = ["dashboard", "resumen", "cartera", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "admin", "settings"];
+const IMPLEMENTED = ["dashboard", "resumen", "cartera", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "conecta-ia", "admin", "settings"];
 
 // ─── Coming soon placeholder ──────────────────────────────────────────────────
 
@@ -112,6 +114,8 @@ function DashboardContent() {
     if (id === "estrategia") return isAdmin || stores.some((s) => s.responsable) || (!!activeStore && can("estrategia.ver"));
     // La agencia los lleva en Superadmin › Referidos; el resto recomienda desde aquí, tenga la tienda que tenga.
     if (id === "referidos") return !canSeeAdmin;
+    // Es de la persona, no de una tienda. El contador no maneja tiendas.
+    if (id === "conecta-ia") return !isAccountant;
     if (id === "cartera") return isAdmin;
     // El inicio del superadmin es el de la agencia: el de la tienda activa va aparte.
     if (id === "resumen") return isAdmin && !!activeStore;
@@ -362,6 +366,12 @@ function DashboardContent() {
           {canSee("referidos") && (
             <div style={{ display: activeItem === "referidos" ? "block" : "none" }}>
               {mounted.has("referidos") && <ReferidosModule />}
+            </div>
+          )}
+
+          {canSee("conecta-ia") && (
+            <div style={{ display: activeItem === "conecta-ia" ? "block" : "none" }}>
+              {mounted.has("conecta-ia") && <ConectaTuIaModule visible={activeItem === "conecta-ia"} />}
             </div>
           )}
 

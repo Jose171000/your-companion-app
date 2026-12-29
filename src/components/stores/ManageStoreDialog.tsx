@@ -263,7 +263,7 @@ export function GestionDeTienda({ store, enPagina }: { store: StoreSummary; enPa
               <TabsTrigger value="miembros">Equipo</TabsTrigger>
               {isOwner && !enPagina && <TabsTrigger value="invitar">Invitar</TabsTrigger>}
               {isOwner && <TabsTrigger value="roles">Roles</TabsTrigger>}
-              <TabsTrigger value="mcp">Conexión MCP</TabsTrigger>
+              <TabsTrigger value="mcp">Conecta tu IA</TabsTrigger>
               {isOwner && <TabsTrigger value="enlace">Enlace público</TabsTrigger>}
             </TabsList>
 

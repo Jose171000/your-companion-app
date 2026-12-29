@@ -10,7 +10,7 @@ import type { ContenidoDeAviso } from './avisos-api';
  * Un aviso no sabe nada de pantallas: aquí se traduce y cada pantalla toma su parte cuando está lista (las secciones se montan
  * al visitarlas por primera vez, así que la parte espera hasta que alguien la recoge).
  */
-export type Seccion = 'resumen' | 'products' | 'marketplaces' | 'cartera' | 'admin' | 'estrategia';
+export type Seccion = 'resumen' | 'products' | 'marketplaces' | 'cartera' | 'admin' | 'estrategia' | 'conecta-ia';
 
 export interface Partes {
   /** Ficha del producto. */

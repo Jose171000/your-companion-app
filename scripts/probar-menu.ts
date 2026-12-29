@@ -9,10 +9,10 @@ const admin: Partial<QuienVeElMenu> = { rol: 'superadmin', agencia: true, ve: no
 
 assert.deepEqual(ids(admin), [
   ['Agencia', ['dashboard', 'cartera', 'estrategia', 'finanzas', 'superadmin']],
-  ['Tienda', ['resumen', 'products', 'ai-products', 'linea', 'marketplaces', 'analytics']],
+  ['Tienda', ['resumen', 'conecta-ia', 'products', 'ai-products', 'linea', 'marketplaces', 'analytics']],
 ]);
 assert.deepEqual(ids({}), [
-  ['Mi tienda', ['dashboard', 'estrategia', 'products', 'ai-products', 'linea', 'marketplaces', 'analytics', 'crm']],
+  ['Mi tienda', ['dashboard', 'conecta-ia', 'estrategia', 'products', 'ai-products', 'linea', 'marketplaces', 'analytics', 'crm']],
   ['Crece con Synkro', ['referidos']],
 ]);
 const contador = ids({ rol: 'contador', ve: (s) => noCliente(s) && s !== 'estrategia' });
@@ -44,6 +44,7 @@ const busca = (t: string) => buscarEnElMenu(menu, t).map((r) => r.clave);
 assert.ok(busca('facturacion').includes('superadmin.facturacion'), 'sin tildes');
 assert.ok(busca('marketplaces').includes('marketplaces'), 'el nombre de antes sigue sirviendo');
 assert.deepEqual(busca('por cobrar'), ['finanzas.por-cobrar']);
+assert.ok(busca('chatgpt').includes('conecta-ia'));
 assert.deepEqual(busca('zzz'), []);
 assert.ok(buscarEnElMenu(menu, '').every((r) => !r.dentroDe));
 console.log('Menú: bien');

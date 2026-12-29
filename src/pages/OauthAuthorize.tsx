@@ -106,7 +106,7 @@ export default function OauthAuthorize() {
                     <span className="block text-xs text-muted-foreground">
                       {t.canConnect
                         ? t.role === "owner" ? "Puede hacer lo que elijas abajo." : "Solo hará lo que tu rol permite en esta tienda."
-                        : "El dueño no permite asistentes de IA para el equipo. Pídele que lo active en Conexión MCP."}
+                        : "El dueño no permite asistentes de IA para el equipo. Pídele que lo active en «Conecta tu IA»."}
                     </span>
                   </span>
                 </label>
@@ -127,7 +127,7 @@ export default function OauthAuthorize() {
               ))}
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Publica en los canales solo tras tu confirmación en el chat, y nunca aprueba cambios ni borra nada. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
+                Publica en los canales y edita fichas ya publicadas solo tras tu confirmación en el chat, y nunca aprueba cambios ni borra nada. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
               </p>
               {(escribe || sensibles.length > 0) && (
                 <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
@@ -145,7 +145,7 @@ export default function OauthAuthorize() {
               </Button>
               <Button variant="outline" disabled={ocupado} onClick={() => rechazar.mutate()}>Cancelar</Button>
             </div>
-            <p className="text-center text-xs text-muted-foreground">Podrás cortar esta conexión cuando quieras en Gestionar tienda › Conexión MCP.</p>
+            <p className="text-center text-xs text-muted-foreground">Podrás cortar esta conexión cuando quieras en Synkro, menú «Conecta tu IA».</p>
           </>
         )}
       </div>

@@ -20,6 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const MCP_URL = `${API_BASE_URL}/api/v1/mcp`;
 
 const ACCIONES: Record<string, string> = {
+  editar_atributos_de_canal: "Editó la ficha en un canal",
+  preparar_para_canal: "Preparó un producto para un canal",
+  elegir_categoria_de_canal: "Eligió la categoría de un canal",
+  fijar_codigo_de_barras: "Puso el código de barras",
+  publicar_productos: "Publicó productos",
+  pedir_publicacion: "Pidió publicar",
   cambiar_precio_y_stock: "Pidió cambios de precio o stock",
   cambiar_descuento: "Pidió cambios de descuento",
   pausar_publicaciones: "Pausó publicaciones",
@@ -57,7 +63,7 @@ const copiar = (texto: string, aviso: string) =>
 function GuiaDeConexion() {
   return (
     <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4">
-      <p className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" /> Conectar tu asistente (recomendado)</p>
+      <p className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" /> Conecta tu IA (recomendado)</p>
       <p className="text-xs text-muted-foreground">
         No necesitas copiar ninguna clave. Pega esta dirección en tu asistente y él te traerá aquí para que elijas qué tiendas y qué puede hacer:
       </p>
@@ -66,9 +72,7 @@ function GuiaDeConexion() {
         <Button variant="outline" size="icon" aria-label="Copiar la dirección" onClick={() => copiar(MCP_URL, "Dirección copiada")}><Copy className="h-4 w-4" /></Button>
       </div>
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-        <li><strong>Claude (web o escritorio):</strong> Ajustes › Conectores › Añadir conector personalizado, pega la dirección y pulsa Conectar.</li>
-        <li><strong>Claude Code:</strong> <span className="font-mono">claude mcp add --transport http synkro {MCP_URL}</span> y luego <span className="font-mono">/mcp</span> para iniciar sesión.</li>
-        <li><strong>Otros asistentes:</strong> busca «servidor MCP remoto» o «conector», tipo HTTP, con esa dirección.</li>
+        <li>Los pasos para Claude, ChatGPT y otras están en el menú, en <strong>Conecta tu IA</strong>.</li>
       </ul>
       <p className="text-xs text-muted-foreground">
         Una sola conexión sirve para todas tus tiendas. Si luego creas una tienda nueva o te invitan a otra, no se añade sola: tu asistente te pregunta, o la añades aquí con un clic.
@@ -78,7 +82,7 @@ function GuiaDeConexion() {
 }
 
 /**
- * La pestaña «Conexión MCP» de la gestión de la tienda. El dueño ve todo: cómo conectar un asistente, el interruptor del equipo,
+ * La pestaña «Conecta tu IA» de la gestión de la tienda. El dueño ve todo: cómo conectar un asistente, el interruptor del equipo,
  * todas las conexiones que tocan su tienda y las claves manuales. Un miembro solo gestiona SUS asistentes conectados.
  */
 export function ClavesMcpTab({ storeId, isOwner = true }: { storeId: string; isOwner?: boolean }) {
@@ -96,7 +100,8 @@ export function ClavesMcpTab({ storeId, isOwner = true }: { storeId: string; isO
   return <ClavesMcpDelDueno storeId={storeId} />;
 }
 
-function ClavesMcpDelDueno({ storeId }: { storeId: string }) {
+/** `soloAvanzado`: sin la guía ni mis conexiones, para la sección «Conecta tu IA», que ya las muestra. */
+export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; soloAvanzado?: boolean }) {
   const queryClient = useQueryClient();
   const [creando, setCreando] = useState(false);
   const [nombre, setNombre] = useState("");
@@ -180,7 +185,7 @@ function ClavesMcpDelDueno({ storeId }: { storeId: string }) {
 
   return (
     <div className="space-y-5">
-      <GuiaDeConexion />
+      {!soloAvanzado && <GuiaDeConexion />}
 
       <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-3">
         <div className="min-w-0">
@@ -198,11 +203,11 @@ function ClavesMcpDelDueno({ storeId }: { storeId: string }) {
         />
       </div>
 
-      <MisConexionesMcp />
+      {!soloAvanzado && <MisConexionesMcp />}
 
       <p className="text-xs text-muted-foreground">
         <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede crear productos y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (

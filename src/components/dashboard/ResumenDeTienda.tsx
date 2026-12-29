@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { CAJA, Card, DesgloseIgv, etiquetaIgv, fechaCorta, Kpi, LoadingGrid, NOMBRE_DE_FRECUENCIA, NOMBRE_DE_MODELO, Tarjeta, textoDePago, TONO_DE_PAGO } from "./DashboardParts";
+import { TarjetaConectaIa } from "@/components/conecta-ia/TarjetaConectaIa";
 import { Novedades } from "./Novedades";
 import { ResumenDeProyecto } from "./Proyectos";
 
@@ -336,6 +337,7 @@ export function ResumenDeTienda() {
     return (
       <div className="space-y-5">
         <Card><p className={vacio}>Tu rol en «{activeStore.name}» no incluye ver el resumen del negocio. Usa el menú para entrar a lo que sí puedes ver.</p></Card>
+        <TarjetaConectaIa />
         <Novedades />
       </div>
     );
@@ -362,6 +364,7 @@ export function ResumenDeTienda() {
   return (
     <div className="space-y-4 md:space-y-5">
       <Bienvenida s={s} i={i} />
+      <TarjetaConectaIa />
       <TableroDeTienda s={s} i={i} propia puedeConectar={can("canales.conectar")} />
     </div>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, BarChart3, ChevronDown, FileText, Gift, Home, LayoutGrid, type LucideIcon, Package, Palette, PanelLeftClose, PanelLeftOpen, Search,
+  ArrowRight, BarChart3, ChevronDown, FileText, Gift, Home, LayoutGrid, type LucideIcon, Package, Palette, PanelLeftClose, PanelLeftOpen, Plug, Search,
   Settings, ShieldCheck, Sparkles, Store, Target, Users, Wallet, X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -12,8 +12,8 @@ import { CaraDeSynkrito } from "@/components/synkrito/Synkrito";
 import type { Contador, GrupoDeMenu, Hijo, ItemDeMenu, Lugar } from "@/lib/menu";
 import { cn } from "@/lib/utils";
 
-/** Estas dos nunca se restringen: sin ellas la app sería inusable. */
-const ALWAYS_ALLOWED = ["dashboard", "settings"];
+/** Estas nunca se restringen: sin las dos primeras la app sería inusable, y la IA solo puede lo que el rol permite. */
+const ALWAYS_ALLOWED = ["dashboard", "settings", "conecta-ia"];
 
 /**
  * ¿El usuario puede ver esta sección? El administrador siempre puede,
@@ -33,7 +33,7 @@ export function isSectionAllowed(
 
 export const ICONOS: Record<string, LucideIcon> = {
   dashboard: Home, cartera: Users, estrategia: Target, finanzas: Wallet, facturacion: FileText, superadmin: ShieldCheck, resumen: LayoutGrid,
-  products: Package, "ai-products": Sparkles, linea: Palette, marketplaces: Store, analytics: BarChart3, crm: Users, referidos: Gift, settings: Settings,
+  products: Package, "ai-products": Sparkles, linea: Palette, marketplaces: Store, analytics: BarChart3, crm: Users, referidos: Gift, "conecta-ia": Plug, settings: Settings,
 };
 
 const TONO: Record<Contador["tono"], string> = {
