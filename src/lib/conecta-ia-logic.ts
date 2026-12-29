@@ -75,7 +75,15 @@ export const EJEMPLOS: readonly { titulo: string; ejemplos: readonly Ejemplo[] }
     ejemplos: [
       { texto: '¿Qué le falta a este producto para publicarlo en Falabella?', permiso: 'canales.publicar' },
       { texto: 'Cambia el material a «cuero» en Mercado Libre', permiso: 'productos.editar' },
-      { texto: 'Completa con IA las fichas que no tienen descripción', permiso: 'productos.editar' },
+      { texto: '¿Qué fichas están más incompletas? Prepara mejoras con IA', permiso: 'productos.editar' },
+    ],
+  },
+  {
+    titulo: 'Fotos, combos y marca',
+    ejemplos: [
+      { texto: 'Crea una foto con fondo blanco de este producto', permiso: 'productos.editar' },
+      { texto: 'Arma un combo con el bolso y la billetera', permiso: 'productos.editar' },
+      { texto: 'Haz la guía de tallas de estas sandalias', permiso: 'productos.editar' },
     ],
   },
   {

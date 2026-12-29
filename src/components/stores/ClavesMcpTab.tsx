@@ -36,6 +36,19 @@ const ACCIONES: Record<string, string> = {
   agregar_variantes: "Agregó variantes",
   editar_producto: "Editó un producto",
   generar_contenido_ia: "Completó con IA",
+  preparar_mejoras_de_fichas: "Pidió mejoras de fichas a la IA",
+  aplicar_mejoras_de_fichas: "Guardó mejoras de fichas",
+  crear_combo: "Creó un combo",
+  cambiar_contenido_de_combo: "Cambió qué lleva un combo",
+  cambiar_fotos_de_producto: "Cambió las fotos de un producto",
+  crear_fotos_con_ia: "Pidió fotos con IA",
+  usar_fotos_con_ia: "Agregó fotos creadas con IA",
+  preparar_guia_de_tallas: "Armó una guía de tallas",
+  guardar_guia_de_tallas: "Guardó una guía de tallas",
+  proponer_linea_grafica: "Pidió una propuesta de línea gráfica",
+  guardar_linea_grafica: "Cambió la línea gráfica",
+  guardar_logo: "Guardó un logo",
+  cambiar_categoria_de_woocommerce: "Cambió la categoría de WooCommerce",
 };
 
 const CADUCIDADES = [
