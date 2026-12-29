@@ -10,6 +10,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { BoletaDeVenta } from "./BoletaDeVenta";
 import { ManualSaleDialog } from "./ManualSaleDialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { channelName, money } from "./format";
@@ -148,6 +149,8 @@ export function OrderDetailSheet({ sale, onClose, canRestock }: Props) {
                 {(s.discountAmount ?? 0) > 0 && <p>Cupón o descuento del canal: <span className="text-foreground tabular-nums">{money(s.discountAmount ?? 0, s.currency)}</span></p>}
               </div>
             ) : null}
+
+            <BoletaDeVenta key={s.id} orderId={s.id} />
 
             <section className="space-y-3">
               <h3 className="text-sm font-semibold">Productos</h3>
