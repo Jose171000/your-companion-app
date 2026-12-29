@@ -9,6 +9,7 @@ import { CreateClientDialog } from "./CreateClientDialog";
 import { DeleteClientDialog } from "./DeleteClientDialog";
 import { CrmModule } from "@/components/crm/CrmModule";
 import { BillingModule } from "./BillingModule";
+import { SuspensionPorPago } from "./SuspensionPorPago";
 import { SignupRequests } from "./SignupRequests";
 import { SolicitudesDeEliminacion, useSolicitudesDeEliminacion } from "./SolicitudesDeEliminacion";
 import { ActividadModule } from "./activity/ActividadModule";
@@ -101,8 +102,9 @@ export function AdminModule() {
           {isSuperadmin && <TabsTrigger value="claves-mcp">Claves MCP</TabsTrigger>}
         </TabsList>}
 
-        <TabsContent value="facturacion" className="pt-6">
+        <TabsContent value="facturacion" className="pt-6 space-y-10">
           <BillingModule />
+          {isSuperadmin && <SuspensionPorPago />}
         </TabsContent>
 
         <TabsContent value="finanzas" className={isAccountant ? "pt-6 space-y-8" : "mt-0 space-y-8"}>

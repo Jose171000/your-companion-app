@@ -21,6 +21,7 @@ import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import { useStores } from "@/contexts/StoreContext";
 import { inicialesDe } from "@/lib/cuenta-logic";
 import { SinCuenta } from "@/components/stores/SinCuenta";
+import { PagoPendiente } from "@/components/stores/PagoPendiente";
 import { Construction, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { alPedirDestino, descartarDestino, pedirDestino } from "@/lib/aviso-destino";
@@ -158,7 +159,7 @@ function DashboardContent() {
     if (isAdmin && activeItem === "dashboard") void queryClient.invalidateQueries({ queryKey: ["agencia-hoy"] });
   }, [isAdmin, activeItem, queryClient]);
   const { data: altas } = useQuery({ queryKey: ["admin-signups", "pending"], queryFn: () => adminApi.getSignups("pending"), staleTime: 60_000, enabled: isAdmin });
-  const { data: productos } = useQuery({ queryKey: ["products", "summary", activeStore?.id], queryFn: () => productsApi.summary(), staleTime: 60_000, enabled: !!activeStore && canSee("products") });
+  const { data: productos } = useQuery({ queryKey: ["products", "summary", activeStore?.id], queryFn: () => productsApi.summary(), staleTime: 60_000, enabled: !!activeStore && !activeStore.suspendida && canSee("products") });
   const rol = isAdmin ? "superadmin" : isAccountant ? "contador" : "cliente";
   const menu = armarMenu({
     rol,
@@ -261,6 +262,7 @@ function DashboardContent() {
   // ── Render ─────────────────────────────────────────────────────────────────
   // Sin ninguna cuenta no hay nada que mostrar: se avisa y se pide crear una. El equipo de Synkro trabaja sin tienda propia.
   if (sinTiendas && user && !canSeeAdmin) return <SinCuenta />;
+  if (activeStore?.suspendida) return <PagoPendiente key={activeStore.id} tienda={activeStore} />;
 
   return (
     <div className="min-h-screen bg-background">

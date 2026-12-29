@@ -17,6 +17,8 @@ export interface ApiResponse<T = unknown> {
 const RUTAS_SIN_RENOVAR = /\/auth\/(login|register|refresh|forgot-password|reset-password)/;
 
 export const EVENTO_SESION_VENCIDA = 'synkro:sesion-vencida';
+/** La tienda se suspendió mientras se estaba usando: se vuelve a pedir la lista de tiendas y aparece la pantalla de pago. */
+export const EVENTO_PAGO_PENDIENTE = 'synkro:pago-pendiente';
 
 type ResultadoDeRenovar = 'ok' | 'vencida' | 'temporal';
 let renovando: Promise<ResultadoDeRenovar> | null = null;
@@ -67,6 +69,9 @@ function renovarSesion(tokenUsado: string | null): Promise<ResultadoDeRenovar> {
  */
 async function fetchConSesion(url: string, init: RequestInit): Promise<Response> {
   const respuesta = await fetch(url, init);
+  if (respuesta.status === 403) {
+    void respuesta.clone().json().then((j) => { if (j?.code === 'PAGO_PENDIENTE') window.dispatchEvent(new Event(EVENTO_PAGO_PENDIENTE)); }).catch(() => undefined);
+  }
   if (respuesta.status !== 401 || RUTAS_SIN_RENOVAR.test(url)) return respuesta;
 
   const cabeceras = (init.headers ?? {}) as Record<string, string>;

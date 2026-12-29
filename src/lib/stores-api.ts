@@ -13,6 +13,8 @@ export interface StoreSummary {
   roleName?: string;
   customRoleId?: string | null;
   publicEnabled: boolean;
+  /** Suspendida por falta de pago: solo se ve la pantalla de pago pendiente. */
+  suspendida?: boolean;
   /** La agencia gestiona esta tienda. */
   managed?: boolean;
   /** Quien la ve es responsable de la agencia en ella. */

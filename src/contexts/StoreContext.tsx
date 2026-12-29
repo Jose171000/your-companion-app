@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, R
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { EVENTO_PAGO_PENDIENTE } from '@/lib/api';
 import { storesApi, StoreSummary } from '@/lib/stores-api';
 import { Permiso, PERMISOS_DE_FABRICA } from '@/lib/store-permissions';
 
@@ -81,6 +82,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['stores'] });
   }, [queryClient]);
+
+  useEffect(() => {
+    window.addEventListener(EVENTO_PAGO_PENDIENTE, refresh);
+    return () => window.removeEventListener(EVENTO_PAGO_PENDIENTE, refresh);
+  }, [refresh]);
 
   // Invitación que llegó antes del login: se acepta ahora que hay sesión.
   useEffect(() => {
