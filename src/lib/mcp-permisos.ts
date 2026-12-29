@@ -6,6 +6,9 @@ export const REQUIERE: Partial<Record<Permiso, Permiso[]>> = {
   "productos.editar": ["productos.ver"],
   "inventario.editar": ["productos.ver", "canales.ver"],
   "canales.publicar": ["productos.ver", "canales.ver"],
+  "ventas.registrar": ["ventas.ver"],
+  "productos.descargar": ["productos.ver"],
+  "ventas.descargar": ["ventas.ver"],
 };
 
 /** Permisos que no conviene dar sin pensarlo: salen en un aviso. */
@@ -16,8 +19,9 @@ export const TITULO_EN_MCP: Partial<Record<Permiso, string>> = { "canales.public
 
 export const AYUDA_DE_ESCRITURA: Partial<Record<Permiso, string>> = {
   "canales.publicar": "Prepara y PUBLICA productos en los canales (como el botón Publicar de la app, tras tu confirmación en el chat; hasta 50 al día), pausa y reanuda publicaciones al momento y revisa qué falta. No aprueba cambios ni borra nada de un canal.",
-  "productos.editar": "Crea productos, variantes y combos, mejora sus fichas (con IA o a mano), cambia sus fotos, crea fotos con IA y arma la guía de tallas y la línea gráfica. Antes de cambiar algo publicado o de reemplazar lo que ya tenías, te lo muestra en el chat y espera tu confirmación. No cambia precios, y no borra productos.",
-  "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento.",
+  "productos.editar": "Crea productos, variantes y combos, mejora sus fichas (con IA o a mano), cambia sus fotos, crea fotos con IA y arma la guía de tallas y la línea gráfica, y programa las fotos de las fechas comerciales. Antes de cambiar algo publicado o de reemplazar lo que ya tenías, te lo muestra en el chat y espera tu confirmación. No cambia precios, y no borra productos.",
+  "inventario.editar": "Pide cambios de precio, stock y descuentos. En lo publicado quedan pendientes hasta que alguien los apruebe en Revisión; en lo que no está en ningún canal se guardan al momento. El precio propio de un solo canal se envía tras tu confirmación en el chat.",
+  "ventas.registrar": "Registra y corrige ventas hechas a mano, tras tu confirmación en el chat, y descuenta o devuelve su stock. No elimina ventas.",
 };
 
 /** Marca o desmarca un permiso arrastrando lo que necesita (y lo que lo necesita a él). */

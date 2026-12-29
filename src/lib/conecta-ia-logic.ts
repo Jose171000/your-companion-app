@@ -87,6 +87,14 @@ export const EJEMPLOS: readonly { titulo: string; ejemplos: readonly Ejemplo[] }
     ],
   },
   {
+    titulo: 'Ventas y campañas',
+    ejemplos: [
+      { texto: 'Registra una venta por WhatsApp: 2 sandalias a 89 soles', permiso: 'ventas.registrar' },
+      { texto: 'Prepara las fotos de Navidad para mis bolsos', permiso: 'productos.editar' },
+      { texto: 'Dame el Excel de las ventas de este mes', permiso: 'ventas.descargar' },
+    ],
+  },
+  {
     titulo: 'Pídele que trabaje por ti',
     ejemplos: [
       { texto: 'Crea un producto nuevo y dame un enlace para subir sus fotos', permiso: 'productos.editar' },

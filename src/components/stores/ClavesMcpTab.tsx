@@ -49,6 +49,15 @@ const ACCIONES: Record<string, string> = {
   guardar_linea_grafica: "Cambió la línea gráfica",
   guardar_logo: "Guardó un logo",
   cambiar_categoria_de_woocommerce: "Cambió la categoría de WooCommerce",
+  registrar_ventas: "Registró ventas a mano",
+  editar_venta: "Corrigió una venta",
+  confirmar_devolucion_al_almacen: "Devolvió al stock una venta",
+  actualizar_ventas: "Trajo las ventas nuevas",
+  cambiar_precio_de_cuenta: "Cambió el precio en un canal",
+  cambiar_descuento_de_cuenta: "Pidió un descuento en un canal",
+  programar_fecha_comercial: "Programó una fecha comercial",
+  terminar_fecha_comercial: "Terminó una fecha comercial",
+  marcar_notificaciones_leidas: "Marcó avisos como leídos",
 };
 
 const CADUCIDADES = [
@@ -220,7 +229,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
 
       <p className="text-xs text-muted-foreground">
         <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede registrar ventas, crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (
