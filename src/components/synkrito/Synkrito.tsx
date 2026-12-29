@@ -82,6 +82,8 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   const [pensando, setPensando] = useState<Record<string, number>>({});
   /** Lo que respondió en cada tienda con el chat cerrado: se avisa en su logo hasta que se lea. */
   const [sinLeer, setSinLeer] = useState<Record<string, RespuestaSinLeer | undefined>>({});
+  /** Ya se cerró, pero se sigue viendo mientras se encoge hacia su botón. */
+  const [cerrando, setCerrando] = useState(false);
   const vez = useRef(0);
   const enCurso = useRef<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
@@ -156,6 +158,14 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   }, [storeId, porTraer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setViendoLista(false), [storeId]);
+
+  // Si el navegador no avisa del final (sin animaciones, o con la pestaña de fondo), se quita igual.
+  useEffect(() => {
+    if (!cerrando) return;
+    if (abierto) return setCerrando(false);
+    const t = setTimeout(() => setCerrando(false), 400);
+    return () => clearTimeout(t);
+  }, [cerrando, abierto]);
 
   useEffect(() => {
     if (abierto && storeId) setSinLeer((s) => (s[storeId] ? { ...s, [storeId]: undefined } : s));
@@ -328,6 +338,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   };
 
   const cerrar = () => {
+    setCerrando(true);
     onAbierto(false);
     // Al cerrar, el foco vuelve al botón (aparece en el siguiente dibujo).
     requestAnimationFrame(() => boton.current?.focus());
@@ -338,10 +349,10 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
   // Siempre montado, con el chat abierto o cerrado: lleva la cuenta de cuándo saludar. No saluda si está trabajando o tiene una respuesta.
   const saludo = <SaludoDeSynkrito abierto={abierto || trabajando || !!aviso} pantalla={pantalla} onAbrir={() => onAbierto(true)} />;
 
-  if (!abierto) {
-    return (
-      <>
-        {saludo}
+  return (
+    <>
+      {saludo}
+      {!abierto && <>
         <AvisoDeRespuesta aviso={aviso} onAbrir={() => onAbierto(true)} onCerrar={() => setSinLeer((s) => ({ ...s, [storeId]: aviso && { ...aviso, globo: false } }))} />
         <button
           ref={boton}
@@ -361,14 +372,10 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
             </span>
           )}
         </button>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {saludo}
-      <section
+      </>}
+      {(abierto || cerrando) && <section
+        {...(abierto ? {} : { inert: "", "aria-hidden": true })}
+        onAnimationEnd={(e) => { if (!abierto && e.target === e.currentTarget) setCerrando(false); }}
         role="dialog"
         aria-label="Chat con Synkrito"
         data-track-ignore
@@ -377,7 +384,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
         onTouchMove={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }}
-        className="synkrito-despliega fixed inset-x-0 bottom-0 z-40 pointer-events-auto flex h-[var(--synkrito-alto)] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl"
+        className={cn("synkrito-despliega fixed inset-x-0 bottom-0 z-40 flex h-[var(--synkrito-alto)] flex-col overflow-hidden rounded-t-2xl border border-border bg-background shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[min(620px,calc(100dvh-3rem))] sm:w-[390px] sm:rounded-2xl", abierto ? "pointer-events-auto" : "synkrito-recoge pointer-events-none")}
       >
         <header
           onPointerDown={agarrar}
@@ -535,7 +542,7 @@ export function Synkrito({ abierto, onAbierto, pantalla, onIr }: Props) {
           <p className="mt-2 text-center text-[11px] text-muted-foreground">Usa IA y puede equivocarse. Nada cambia hasta que lo confirmes.</p>
         </form>
         </>}
-      </section>
+      </section>}
     </>
   );
 }

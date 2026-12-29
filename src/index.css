@@ -221,9 +221,20 @@
   transform-origin: calc(100% - 2.75rem) calc(100% - 2.75rem - var(--barra, 0px));
   animation: synkrito-despliega 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
+/* Al cerrarlo, lo mismo al revés y algo más rápido. */
+@keyframes synkrito-recoge {
+  from { opacity: 1; transform: none; }
+  60% { opacity: 1; }
+  to { opacity: 0; transform: scale(0.08); }
+}
+.synkrito-despliega.synkrito-recoge {
+  animation: synkrito-recoge 280ms cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
+}
 @media (min-width: 640px) {
   .synkrito-despliega { transform-origin: calc(100% - 1.75rem) calc(100% - 1.75rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .synkrito-despliega { animation: none; }
+  .synkrito-despliega,
+  .synkrito-despliega.synkrito-recoge { animation: none; }
+  .synkrito-recoge { visibility: hidden; }
 }
