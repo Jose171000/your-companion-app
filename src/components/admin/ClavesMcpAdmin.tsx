@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, Copy, KeyRound, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { adminApi, ClaveMcpAdmin } from "@/lib/admin-api";
+import { tituloDeAgencia } from "@/lib/mcp-permisos";
 import { EditarClaveMcp } from "./EditarClaveMcp";
 import { storesApi } from "@/lib/stores-api";
 import { API_BASE_URL } from "@/lib/api";
@@ -68,7 +69,7 @@ export function ClavesMcpAdmin() {
   const refrescar = () => queryClient.invalidateQueries({ queryKey: ["admin-mcp-keys"] });
 
   const titulo = (clave: string) =>
-    config?.permissions.find((p) => p.clave === clave)?.titulo ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
+    tituloDeAgencia(clave) ?? config?.permissions.find((p) => p.clave === clave)?.titulo ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
 
   const abrirFormulario = () => {
     setNueva(null);

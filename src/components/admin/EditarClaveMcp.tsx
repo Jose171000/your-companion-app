@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Loader2, X } from "lucide-react";
 import { adminApi, ClaveMcpAdmin, PermisosDePlataforma } from "@/lib/admin-api";
 import { storesApi } from "@/lib/stores-api";
+import { esDeAgencia } from "@/lib/mcp-permisos";
 import type { Permiso } from "@/lib/store-permissions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,10 @@ export function EditarClaveMcp({ clave, plataforma, titulo, alTerminar, alCancel
   const disponiblesTienda = useQuery({ queryKey: ["mcp-permissions"], queryFn: () => storesApi.mcpPermissions(), staleTime: Infinity, enabled: !esPlataforma });
   const opciones: { clave: string; titulo: string }[] = esPlataforma
     ? (plataforma?.permissions ?? []).map((p) => ({ clave: p.clave, titulo: p.titulo }))
-    : (disponiblesTienda.data?.data?.permissions ?? []).map((p: Permiso) => ({ clave: p, titulo: titulo(p) }));
+    : (disponiblesTienda.data?.data?.permissions ?? [])
+        .map((p: Permiso) => ({ clave: p as string, titulo: titulo(p) }))
+        // La agencia la da el dueño de la conexión: aquí solo se le puede quitar.
+        .concat(clave.permissions.filter(esDeAgencia).map((p) => ({ clave: p, titulo: titulo(p) })));
 
   const guardar = useMutation({
     mutationFn: () => {
@@ -77,7 +81,7 @@ export function EditarClaveMcp({ clave, plataforma, titulo, alTerminar, alCancel
         <Label>Permisos</Label>
         {opciones.map((p) => (
           <label key={p.clave} className="flex cursor-pointer items-center gap-2 rounded p-1 hover:bg-secondary/40">
-            <Checkbox checked={permisos.has(p.clave)} onCheckedChange={(v) => setPermisos((previos) => { const s = new Set(previos); if (v === true) s.add(p.clave); else s.delete(p.clave); return s; })} />
+            <Checkbox checked={permisos.has(p.clave)} onCheckedChange={(v) => setPermisos((previos) => { const s = new Set(previos); if (v === true) s.add(p.clave); else { s.delete(p.clave); if (p.clave === "agencia.ver") s.delete("agencia.cambiar"); } return s; })} />
             <span className="text-sm">{p.titulo}</span>
           </label>
         ))}

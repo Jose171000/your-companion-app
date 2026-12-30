@@ -6,7 +6,7 @@ import { AlertTriangle, Bot, Loader2, ShieldCheck } from "lucide-react";
 import { storesApi } from "@/lib/stores-api";
 import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import type { Permiso } from "@/lib/store-permissions";
-import { alternarPermiso, AYUDA_DE_ESCRITURA, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
+import { alternarAgencia, alternarPermiso, AYUDA_DE_ESCRITURA, PERMISOS_DE_AGENCIA, type PermisoDeAgencia, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,6 +33,7 @@ export default function OauthAuthorize() {
 
   const [tiendas, setTiendas] = useState<Set<string>>(new Set());
   const [permisos, setPermisos] = useState<Set<Permiso>>(new Set());
+  const [agencia, setAgencia] = useState<Set<PermisoDeAgencia>>(new Set());
   const [yendo, setYendo] = useState(false);
 
   const datos = info.data?.data;
@@ -51,7 +52,7 @@ export default function OauthAuthorize() {
   };
 
   const aprobar = useMutation({
-    mutationFn: () => storesApi.oauthApprove(solicitud, { storeIds: [...tiendas], permissions: [...permisos] }),
+    mutationFn: () => storesApi.oauthApprove(solicitud, { storeIds: [...tiendas], permissions: [...permisos, ...agencia] }),
     onSuccess: (res) => {
       if (res.error || !res.data) { toast.error(res.error ?? "No se pudo aprobar"); return; }
       volver(res.data.redirectUrl);
@@ -138,6 +139,27 @@ export default function OauthAuthorize() {
                 </p>
               )}
             </section>
+
+            {!!datos.permissions.agency?.length && (
+              <section className="space-y-1.5 rounded-xl border border-border p-3" aria-label="Tu agencia">
+                <p className="text-sm font-semibold">¿Y con tu agencia?</p>
+                <p className="text-xs text-muted-foreground">Solo lo ves porque eres superadmin. Viene apagado: márcalo si quieres manejar la agencia desde este asistente.</p>
+                {PERMISOS_DE_AGENCIA.filter((p) => datos.permissions.agency!.includes(p.clave)).map((p) => (
+                  <label key={p.clave} className="flex cursor-pointer items-start gap-2.5 rounded-lg p-1.5 hover:bg-secondary/40">
+                    <Checkbox className="mt-0.5" checked={agencia.has(p.clave)} disabled={ocupado} onCheckedChange={(v) => setAgencia((previos) => alternarAgencia(previos, p.clave, v === true))} />
+                    <span className="min-w-0">
+                      <span className="text-sm">{p.titulo}</span>
+                      <span className="block text-xs text-muted-foreground">{p.ayuda}</span>
+                    </span>
+                  </label>
+                ))}
+                {agencia.size > 0 && (
+                  <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Lo que consulte, con cobros y datos de contacto de tus clientes y prospectos, pasa al modelo de IA de tu asistente.
+                  </p>
+                )}
+              </section>
+            )}
 
             <div className="flex gap-2">
               <Button className="gradient-primary flex-1 gap-1.5" disabled={ocupado || tiendas.size === 0 || permisos.size === 0} onClick={() => aprobar.mutate()} data-track="aprobar-asistente-mcp">

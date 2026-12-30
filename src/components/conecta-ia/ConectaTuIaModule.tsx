@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { Check, ChevronDown, Copy, ExternalLink, Eye, Loader2, MessageSquareQuote, PauseCircle, Plug, ShieldCheck, Unplug } from "lucide-react";
 import { useStores } from "@/contexts/StoreContext";
 import { API_BASE_URL } from "@/lib/api";
-import { ASISTENTES, ejemplosPara, type IdDeIa, loQueSeCopia, nombreDeConexion, recienConectadas } from "@/lib/conecta-ia-logic";
+import { ASISTENTES, EJEMPLOS_DE_AGENCIA, ejemplosPara, type IdDeIa, loQueSeCopia, nombreDeConexion, recienConectadas } from "@/lib/conecta-ia-logic";
+import { accesoALaAgencia } from "@/lib/mcp-permisos";
 import { ClavesMcpDelDueno } from "@/components/stores/ClavesMcpTab";
 import { MisConexionesMcp } from "@/components/stores/MisConexionesMcp";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,17 @@ function BotonDeCopiar({ texto, etiqueta, className, onCopiado }: { texto: strin
     <button type="button" onClick={copiar} data-track="conecta-ia-copiar" className={cn("flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#111111] px-4 text-sm font-bold text-white hover:bg-black dark:bg-[#FFD21E] dark:text-[#111111] dark:hover:bg-[#FCCB34]", className)}>
       {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copiado ? "Copiado" : etiqueta}
     </button>
+  );
+}
+
+function Ejemplo({ texto }: { texto: string }) {
+  return (
+    <li>
+      <button type="button" data-track="conecta-ia-ejemplo" className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm hover:bg-secondary/60 dark:border-white/10"
+        onClick={() => navigator.clipboard.writeText(texto).then(() => toast.success("Copiado: pégalo en tu IA"), () => toast.error("No se pudo copiar."))}>
+        <MessageSquareQuote className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1">{texto}</span><Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      </button>
+    </li>
   );
 }
 
@@ -115,6 +127,8 @@ export function ConectaTuIaModule({ visible }: { visible: boolean }) {
 
   const conectada = !!activas?.length;
   const cerrada = activeStore && datos?.stores.find((t) => t.id === activeStore.id)?.puedeConectar === false;
+  const esSuperadmin = !!datos?.agencyPermissions?.length;
+  const conAgencia = !!activas?.some((c) => accesoALaAgencia(c.permissions) !== "nada");
   const ejemplos = ejemplosPara((p) => !activeStore || can(p));
 
   return (
@@ -175,17 +189,19 @@ export function ConectaTuIaModule({ visible }: { visible: boolean }) {
                 <div key={g.titulo} className="pt-4">
                   <h4 className="pb-1.5 text-sm font-semibold">{g.titulo}</h4>
                   <ul className="space-y-1.5">
-                    {g.ejemplos.map((e) => (
-                      <li key={e.texto}>
-                        <button type="button" data-track="conecta-ia-ejemplo" className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm hover:bg-secondary/60 dark:border-white/10"
-                          onClick={() => navigator.clipboard.writeText(e.texto).then(() => toast.success("Copiado: pégalo en tu IA"), () => toast.error("No se pudo copiar."))}>
-                          <MessageSquareQuote className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1">{e.texto}</span><Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        </button>
-                      </li>
-                    ))}
+                    {g.ejemplos.map((e) => <Ejemplo key={e.texto} texto={e.texto} />)}
                   </ul>
                 </div>
               ))}
+              {esSuperadmin && (
+                <div className="pt-4">
+                  <h4 className="pb-1.5 text-sm font-semibold">{EJEMPLOS_DE_AGENCIA.titulo}</h4>
+                  <p className="pb-2 text-xs text-muted-foreground">
+                    {conAgencia ? "Solo tú y los demás superadmins pueden pedir esto." : conectada ? "Primero dale acceso a la agencia en «Mis asistentes conectados»." : "Al conectar tu IA, marca lo que puede hacer con tu agencia."}
+                  </p>
+                  <ul className="space-y-1.5">{EJEMPLOS_DE_AGENCIA.ejemplos.map((t) => <Ejemplo key={t} texto={t} />)}</ul>
+                </div>
+              )}
             </section>
           )}
         </div>

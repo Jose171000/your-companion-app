@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { ASISTENTES, conexionesActivas, EJEMPLOS, ejemplosPara, loQueSeCopia, nombreDeConexion, recienConectadas } from '../src/lib/conecta-ia-logic.ts';
 
+import { accesoALaAgencia, alternarAgencia, conAccesoALaAgencia } from '../src/lib/mcp-permisos.ts';
+
 const url = 'https://x.pe/api/v1/mcp';
 assert.deepEqual(ASISTENTES.map((a) => a.id), ['claude', 'chatgpt', 'claude-code', 'otra']);
 assert.equal(loQueSeCopia(ASISTENTES[0], url), url);
@@ -20,4 +22,9 @@ assert.deepEqual(recienConectadas(null, todas), [], 'la primera mirada no avisa 
 assert.deepEqual(recienConectadas(new Set(['a', 'b', 'c']), todas).map((x) => x.id), ['d']);
 assert.equal(nombreDeConexion('Claude (OAuth)'), 'Claude');
 assert.equal(nombreDeConexion('Mi bot'), 'Mi bot');
+assert.deepEqual([...alternarAgencia(new Set(), 'agencia.cambiar', true)].sort(), ['agencia.cambiar', 'agencia.ver'], 'cambiar necesita ver');
+assert.deepEqual([...alternarAgencia(new Set(['agencia.ver', 'agencia.cambiar']), 'agencia.ver', false)], [], 'sin ver no queda cambiar');
+assert.deepEqual([...alternarAgencia(new Set(['agencia.ver', 'agencia.cambiar']), 'agencia.cambiar', false)], ['agencia.ver']);
+assert.deepEqual(conAccesoALaAgencia(['productos.ver', 'agencia.ver', 'agencia.cambiar'], 'nada'), ['productos.ver']);
+for (const a of ['nada', 'ver', 'cambiar'] as const) assert.equal(accesoALaAgencia(conAccesoALaAgencia(['ventas.ver'], a)), a);
 console.log('Conecta tu IA: bien');

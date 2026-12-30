@@ -112,6 +112,18 @@ export const EJEMPLOS: readonly { titulo: string; ejemplos: readonly Ejemplo[] }
   },
 ];
 
+/** Solo para superadmins: el trabajo de la agencia. */
+export const EJEMPLOS_DE_AGENCIA = {
+  titulo: 'Tu agencia',
+  ejemplos: [
+    '¿Qué tengo que atender hoy en la agencia?',
+    '¿Qué clientes tienen el cobro vencido y cuánto deben?',
+    'Anota que Tienda Luna pagó hoy su plan, a la cuenta BCP',
+    '¿Cuánto me queda este mes después de los gastos?',
+    'Avisa a todas las tiendas que el lunes no atendemos',
+  ],
+} as const;
+
 /** Los ejemplos que el rol de la persona permite: pedir lo que no puede hacer solo daría un error. */
 export const ejemplosPara = (puede: (p: Permiso) => boolean) =>
   EJEMPLOS.map((g) => ({ ...g, ejemplos: g.ejemplos.filter((e) => puede(e.permiso)) })).filter((g) => g.ejemplos.length);

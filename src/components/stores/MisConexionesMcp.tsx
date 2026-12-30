@@ -3,10 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, Plus, Trash2, X } from "lucide-react";
 import { conexionesActivas, nombreDeConexion } from "@/lib/conecta-ia-logic";
+import { type AccesoALaAgencia, accesoALaAgencia, conAccesoALaAgencia } from "@/lib/mcp-permisos";
 import { storesApi } from "@/lib/stores-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+const ACCESOS: { valor: AccesoALaAgencia; texto: string }[] = [{ valor: "nada", texto: "Nada" }, { valor: "ver", texto: "Solo ver" }, { valor: "cambiar", texto: "Ver y trabajar" }];
 
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : null);
 
@@ -30,6 +34,15 @@ export function MisConexionesMcp() {
       toast.success("Listo: el asistente ya ve el cambio");
       refrescar();
     },
+  });
+  const darAgencia = useMutation({
+    mutationFn: ({ id, permissions }: { id: string; permissions: ReturnType<typeof conAccesoALaAgencia> }) => storesApi.updateMcpConnection(id, { permissions } as Parameters<typeof storesApi.updateMcpConnection>[1]),
+    onSuccess: (res) => {
+      if (res.error) { toast.error(res.error); return; }
+      toast.success("Listo. Abre un chat nuevo en tu asistente para que lo vea");
+      refrescar();
+    },
+    onError: () => toast.error("Error al conectar con el servidor"),
   });
   const revocar = useMutation({
     mutationFn: (id: string) => storesApi.revokeMcpConnection(id),
@@ -87,6 +100,23 @@ export function MisConexionesMcp() {
                 </Badge>
               ))}
             </div>
+            {!!datos.agencyPermissions?.length && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">En tu agencia puede:</span>
+                <div role="group" aria-label={`Acceso de ${nombreDeConexion(c.name)} a la agencia`} className="flex rounded-xl border border-border p-0.5">
+                  {ACCESOS.map((a) => {
+                    const puesto = accesoALaAgencia(c.permissions) === a.valor;
+                    return (
+                      <button key={a.valor} type="button" aria-pressed={puesto} disabled={darAgencia.isPending} data-track="conecta-ia-agencia"
+                        onClick={() => { if (!puesto) darAgencia.mutate({ id: c.id, permissions: conAccesoALaAgencia(c.permissions, a.valor) }); }}
+                        className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors", puesto ? "bg-[#111111] text-white dark:bg-[#FFD21E] dark:text-[#111111]" : "hover:bg-secondary/60")}>
+                        {a.texto}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {faltan.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-secondary/40 p-2">
                 <span className="text-xs text-muted-foreground">No ve todavía:</span>

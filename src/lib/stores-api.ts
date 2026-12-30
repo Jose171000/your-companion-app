@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import type { PermisoDeAgencia } from './mcp-permisos';
 import type { Permiso, PermisoDelCatalogo, RolDeFabrica } from './store-permissions';
 
 export type StoreRole = 'owner' | 'editor' | 'viewer';
@@ -116,12 +117,15 @@ export interface TiendaDeConexion {
 export interface ConexionesMcp {
   connections: (ClaveMcp & { stores: { id: string; name: string | null }[] })[];
   stores: TiendaDeConexion[];
+  /** Los permisos de agencia que esta persona puede dar; vacío si no es superadmin. */
+  agencyPermissions?: PermisoDeAgencia[];
 }
 
 export interface InfoDeAutorizacion {
   client: { name: string; redirectHost: string };
   stores: { id: string; name: string; role: string; canConnect: boolean; permissions: Permiso[] }[];
-  permissions: { all: Permiso[]; defaults: Permiso[] };
+  /** `agency`: solo para un superadmin; se enseñan aparte y sin marcar. */
+  permissions: { all: Permiso[]; defaults: Permiso[]; agency?: PermisoDeAgencia[] };
 }
 
 /** Lo que el servidor manda en `GET /stores/permissions/catalog`. */
@@ -243,14 +247,14 @@ export const storesApi = {
 
   /** Mis conexiones de asistentes (una por asistente, con varias tiendas) y las tiendas que podría añadirles. */
   myMcpConnections: () => apiRequest<ConexionesMcp>('/mcp-connections', { method: 'GET' }),
-  updateMcpConnection: (id: string, cuerpo: { name?: string; permissions?: Permiso[]; storeIds?: string[] }) =>
+  updateMcpConnection: (id: string, cuerpo: { name?: string; permissions?: (Permiso | PermisoDeAgencia)[]; storeIds?: string[] }) =>
     apiRequest<ClaveMcp>(`/mcp-connections/${id}`, { method: 'PATCH', body: JSON.stringify(cuerpo) }),
   revokeMcpConnection: (id: string) => apiRequest<{ id: string; revoked: boolean }>(`/mcp-connections/${id}`, { method: 'DELETE' }),
 
   /** Pantalla de permiso de un asistente (OAuth): lo que pide y las tiendas disponibles. */
   oauthInfo: (solicitud: Record<string, string>) =>
     apiRequest<InfoDeAutorizacion>(`/oauth/authorize/info?${new URLSearchParams(solicitud)}`, { method: 'GET' }),
-  oauthApprove: (solicitud: Record<string, string>, eleccion: { storeIds: string[]; permissions: Permiso[] }) =>
+  oauthApprove: (solicitud: Record<string, string>, eleccion: { storeIds: string[]; permissions: (Permiso | PermisoDeAgencia)[] }) =>
     apiRequest<{ redirectUrl: string }>('/oauth/authorize/approve', { method: 'POST', body: JSON.stringify({ ...solicitud, ...eleccion }) }),
   oauthDeny: (solicitud: Record<string, string>) =>
     apiRequest<{ redirectUrl: string }>('/oauth/authorize/deny', { method: 'POST', body: JSON.stringify(solicitud) }),
