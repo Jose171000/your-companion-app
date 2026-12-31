@@ -95,7 +95,7 @@ function Guia({ esperando, onCopiado }: { esperando: boolean; onCopiado: () => v
 const SEGURIDAD = [
   { Icono: ShieldCheck, titulo: "Te pregunta antes de publicar", detalle: "Antes de publicar un producto o cambiar la ficha de uno publicado, te lo muestra en el chat y espera tu sí." },
   { Icono: Eye, titulo: "Precio y stock pasan por ti", detalle: "En lo que ya está publicado, los cambios de precio, stock y descuento quedan en Canales › Revisión hasta que alguien los apruebe." },
-  { Icono: PauseCircle, titulo: "Puede pausar, no borrar", detalle: "Si le das el permiso, pausa y reanuda publicaciones al momento. No borra productos ni los quita de un canal." },
+  { Icono: PauseCircle, titulo: "Aprobar y borrar viene apagado", detalle: "Lo enciendes tú, por separado, en cada asistente. Aun así te muestra antes lo que va a hacer y espera tu sí." },
   { Icono: Unplug, titulo: "La cortas cuando quieras", detalle: "Solo ve las tiendas que eliges y hace lo que tu rol permite. Quítala desde esta pantalla y pierde el acceso." },
 ];
 

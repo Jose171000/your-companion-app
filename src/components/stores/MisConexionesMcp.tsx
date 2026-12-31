@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bot, Plus, Trash2, X } from "lucide-react";
 import { conexionesActivas, nombreDeConexion } from "@/lib/conecta-ia-logic";
-import { type AccesoALaAgencia, accesoALaAgencia, conAccesoALaAgencia } from "@/lib/mcp-permisos";
+import { type AccesoALaAgencia, accesoALaAgencia, conAccesoALaAgencia, conDelicado, PERMISOS_DELICADOS } from "@/lib/mcp-permisos";
 import { storesApi } from "@/lib/stores-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 const ACCESOS: { valor: AccesoALaAgencia; texto: string }[] = [{ valor: "nada", texto: "Nada" }, { valor: "ver", texto: "Solo ver" }, { valor: "cambiar", texto: "Ver y trabajar" }];
@@ -35,8 +36,8 @@ export function MisConexionesMcp() {
       refrescar();
     },
   });
-  const darAgencia = useMutation({
-    mutationFn: ({ id, permissions }: { id: string; permissions: ReturnType<typeof conAccesoALaAgencia> }) => storesApi.updateMcpConnection(id, { permissions } as Parameters<typeof storesApi.updateMcpConnection>[1]),
+  const cambiarPermisos = useMutation({
+    mutationFn: ({ id, permissions }: { id: string; permissions: string[] }) => storesApi.updateMcpConnection(id, { permissions } as Parameters<typeof storesApi.updateMcpConnection>[1]),
     onSuccess: (res) => {
       if (res.error) { toast.error(res.error); return; }
       toast.success("Listo. Abre un chat nuevo en tu asistente para que lo vea");
@@ -100,6 +101,22 @@ export function MisConexionesMcp() {
                 </Badge>
               ))}
             </div>
+            {!!datos.delicatePermissions?.length && (
+              <div className="space-y-1 rounded-lg border border-border p-2.5" role="group" aria-label={`Aprobar y borrar con ${nombreDeConexion(c.name)}`}>
+                <p className="text-xs font-semibold">Aprobar y borrar</p>
+                <p className="text-xs text-muted-foreground">Siempre te muestra antes lo que va a hacer y espera tu confirmación.</p>
+                {PERMISOS_DELICADOS.filter((p) => datos.delicatePermissions!.includes(p.clave)).map((p) => (
+                  <label key={p.clave} className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm">{p.titulo}</span>
+                      <span className="block text-xs text-muted-foreground">{p.ayuda}</span>
+                    </span>
+                    <Switch checked={(c.permissions as string[]).includes(p.clave)} disabled={cambiarPermisos.isPending} aria-label={p.titulo} data-track="conecta-ia-delicado"
+                      onCheckedChange={(v) => cambiarPermisos.mutate({ id: c.id, permissions: conDelicado(c.permissions, p.clave, v) })} />
+                  </label>
+                ))}
+              </div>
+            )}
             {!!datos.agencyPermissions?.length && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted-foreground">En tu agencia puede:</span>
@@ -107,8 +124,8 @@ export function MisConexionesMcp() {
                   {ACCESOS.map((a) => {
                     const puesto = accesoALaAgencia(c.permissions) === a.valor;
                     return (
-                      <button key={a.valor} type="button" aria-pressed={puesto} disabled={darAgencia.isPending} data-track="conecta-ia-agencia"
-                        onClick={() => { if (!puesto) darAgencia.mutate({ id: c.id, permissions: conAccesoALaAgencia(c.permissions, a.valor) }); }}
+                      <button key={a.valor} type="button" aria-pressed={puesto} disabled={cambiarPermisos.isPending} data-track="conecta-ia-agencia"
+                        onClick={() => { if (!puesto) cambiarPermisos.mutate({ id: c.id, permissions: conAccesoALaAgencia(c.permissions, a.valor) }); }}
                         className={cn("min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors", puesto ? "bg-[#111111] text-white dark:bg-[#FFD21E] dark:text-[#111111]" : "hover:bg-secondary/60")}>
                         {a.texto}
                       </button>

@@ -5,7 +5,7 @@ import { AlertTriangle, Bot, Copy, KeyRound, Loader2, Plus, Trash2 } from "lucid
 import { ClaveMcp, storesApi } from "@/lib/stores-api";
 import type { Permiso } from "@/lib/store-permissions";
 import { API_BASE_URL } from "@/lib/api";
-import { alternarPermiso, AYUDA_DE_ESCRITURA, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
+import { alternarPermiso, AYUDA_DE_ESCRITURA, esDelicado, PERMISOS_DELICADOS, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
 import { MisConexionesMcp } from "./MisConexionesMcp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,17 @@ const ACCIONES: Record<string, string> = {
   pausar_publicaciones: "Pausó publicaciones",
   reanudar_publicaciones: "Reanudó publicaciones",
   crear_enlace_para_fotos: "Creó un enlace para subir fotos",
+  aprobar_cambios: "Aprobó cambios",
+  rechazar_cambios: "Rechazó cambios",
+  aprobar_publicacion: "Aprobó publicar un producto",
+  eliminar_productos: "Eliminó productos",
+  quitar_de_canal: "Quitó un producto de un canal",
+  eliminar_venta: "Eliminó una venta registrada a mano",
+  quitar_logo: "Quitó un logo",
+  descartar_foto_ia: "Descartó una foto creada con IA",
+  revisar_entrega: "Revisó una entrega",
+  decidir_propuesta_de_objetivo: "Decidió la propuesta de objetivo",
+  eliminar_de_estrategia: "Eliminó algo de la estrategia",
   crear_producto: "Creó un producto",
   crear_producto_con_variantes: "Creó un producto con variantes",
   agregar_variantes: "Agregó variantes",
@@ -142,7 +153,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
   const queryClient = useQueryClient();
   const [creando, setCreando] = useState(false);
   const [nombre, setNombre] = useState("");
-  // Todo marcado de entrada: se desmarca lo que no se quiera dar.
+  // Todo marcado de entrada, menos aprobar y borrar: se desmarca lo que no se quiera dar.
   const [permisos, setPermisos] = useState<Set<Permiso>>(new Set());
   const [caducidad, setCaducidad] = useState("ninguna");
   const [nueva, setNueva] = useState<{ nombre: string; clave: string } | null>(null);
@@ -156,8 +167,8 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
   const catalogoQuery = useQuery({ queryKey: ["permissions-catalog"], queryFn: () => storesApi.catalog(), staleTime: Infinity });
 
   const refrescar = () => queryClient.invalidateQueries({ queryKey: ["store-api-keys", storeId] });
-  const titulo = (clave: Permiso) => TITULO_EN_MCP[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
-  const ayuda = (clave: Permiso) => AYUDA_DE_ESCRITURA[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.ayuda ?? "";
+  const titulo = (clave: Permiso) => PERMISOS_DELICADOS.find((p) => p.clave === clave)?.titulo ?? TITULO_EN_MCP[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.titulo ?? clave;
+  const ayuda = (clave: Permiso) => PERMISOS_DELICADOS.find((p) => p.clave === clave)?.ayuda ?? AYUDA_DE_ESCRITURA[clave] ?? catalogoQuery.data?.data?.permisos.find((p) => p.clave === clave)?.ayuda ?? "";
 
   const reiniciar = () => {
     setCreando(false);
@@ -168,7 +179,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
 
   const abrirFormulario = () => {
     setNueva(null);
-    setPermisos(new Set(permisosQuery.data?.data?.permissions ?? []));
+    setPermisos(new Set((permisosQuery.data?.data?.permissions ?? []).filter((p) => !esDelicado(p))));
     setCreando(true);
   };
 
@@ -244,7 +255,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
 
       <p className="text-xs text-muted-foreground">
         <strong>Avanzado: clave manual.</strong> Para programas que no admiten la conexión de arriba. Con una clave, un asistente como Claude puede <strong>consultar</strong> esta tienda: productos, ventas, reportes y cambios pendientes.
-        Si le das los permisos, también puede registrar ventas, trabajar la estrategia, crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Nunca aprueba cambios ni borra nada de un canal. Lo que puede hacer depende de la clave y de tus permisos.
+        Si le das los permisos, también puede registrar ventas, trabajar la estrategia, crear productos, editar sus fichas y pedir cambios de precio, stock y descuentos, y preparar, publicar, pausar o reanudar publicaciones (publica solo tras tu confirmación en el chat). Aprobar cambios y eliminar productos viene sin marcar. Lo que puede hacer depende de la clave y de tus permisos.
       </p>
 
       {nueva && (
@@ -291,7 +302,7 @@ export function ClavesMcpDelDueno({ storeId, soloAvanzado }: { storeId: string; 
                 </span>
               </label>
             ))}
-            {[...permisos].some((p) => AYUDA_DE_ESCRITURA[p]) && (
+            {[...permisos].some((p) => AYUDA_DE_ESCRITURA[p] || esDelicado(p)) && (
               <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 Esta clave podrá cambiar datos de tu tienda. Desmarca lo que no quieras dar, y dala solo a quien confíes ese trabajo.

@@ -6,7 +6,7 @@ import { AlertTriangle, Bot, Loader2, ShieldCheck } from "lucide-react";
 import { storesApi } from "@/lib/stores-api";
 import { ActivityTracker } from "@/components/activity/ActivityTracker";
 import type { Permiso } from "@/lib/store-permissions";
-import { alternarAgencia, alternarPermiso, AYUDA_DE_ESCRITURA, PERMISOS_DE_AGENCIA, type PermisoDeAgencia, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
+import { alternarAgencia, alternarPermiso, AYUDA_DE_ESCRITURA, esDelicado, PERMISOS_DE_AGENCIA, PERMISOS_DELICADOS, type PermisoDeAgencia, SENSIBLES, TITULO_EN_MCP } from "@/lib/mcp-permisos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,7 +17,7 @@ const CAMPOS = ["response_type", "client_id", "redirect_uri", "code_challenge", 
 
 /**
  * Pantalla de permiso de un asistente de IA (OAuth del MCP). La persona ya inició sesión: ve qué asistente pide acceso, elige
- * las tiendas (todas marcadas de entrada) y lo que puede hacer (todo marcado de entrada), y aprueba o rechaza. Al terminar, la
+ * las tiendas (todas marcadas de entrada) y lo que puede hacer (todo marcado de entrada, menos aprobar, borrar y la agencia), y aprueba o rechaza. Al terminar, la
  * app la devuelve al asistente. En cada tienda, el asistente nunca puede más de lo que el rol de la persona permite ahí.
  */
 export default function OauthAuthorize() {
@@ -117,7 +117,7 @@ export default function OauthAuthorize() {
 
             <section className="space-y-1.5">
               <p className="text-sm font-semibold">¿Qué puede hacer?</p>
-              {datos.permissions.all.map((p) => (
+              {datos.permissions.all.filter((p) => !esDelicado(p)).map((p) => (
                 <label key={p} className="flex cursor-pointer items-start gap-2.5 rounded-lg p-1.5 hover:bg-secondary/40">
                   <Checkbox className="mt-0.5" checked={permisos.has(p)} disabled={ocupado} onCheckedChange={(v) => setPermisos((previos) => alternarPermiso(previos, p, v === true))} />
                   <span className="min-w-0">
@@ -128,7 +128,7 @@ export default function OauthAuthorize() {
               ))}
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Publica en los canales y edita fichas ya publicadas solo tras tu confirmación en el chat, y nunca aprueba cambios ni borra nada. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
+                Publica en los canales y edita fichas ya publicadas solo tras tu confirmación en el chat. En lo ya publicado, los cambios de precio y stock quedan pendientes hasta que alguien los apruebe.
               </p>
               {(escribe || sensibles.length > 0) && (
                 <p className="flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-400">
@@ -139,6 +139,22 @@ export default function OauthAuthorize() {
                 </p>
               )}
             </section>
+
+            {datos.permissions.all.some(esDelicado) && (
+              <section className="space-y-1.5 rounded-xl border border-border p-3" aria-label="Aprobar y borrar">
+                <p className="text-sm font-semibold">¿Puede aprobar y borrar?</p>
+                <p className="text-xs text-muted-foreground">Viene apagado. Si lo marcas, siempre te muestra antes en el chat lo que va a hacer y espera tu confirmación. Puedes cambiarlo después en «Conecta tu IA».</p>
+                {PERMISOS_DELICADOS.filter((p) => (datos.permissions.all as string[]).includes(p.clave)).map((p) => (
+                  <label key={p.clave} className="flex cursor-pointer items-start gap-2.5 rounded-lg p-1.5 hover:bg-secondary/40">
+                    <Checkbox className="mt-0.5" checked={permisos.has(p.clave)} disabled={ocupado} onCheckedChange={(v) => setPermisos((previos) => alternarPermiso(previos, p.clave, v === true))} />
+                    <span className="min-w-0">
+                      <span className="text-sm">{p.titulo}</span>
+                      <span className="block text-xs text-muted-foreground">{p.ayuda}</span>
+                    </span>
+                  </label>
+                ))}
+              </section>
+            )}
 
             {!!datos.permissions.agency?.length && (
               <section className="space-y-1.5 rounded-xl border border-border p-3" aria-label="Tu agencia">

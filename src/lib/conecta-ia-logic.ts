@@ -108,6 +108,7 @@ export const EJEMPLOS: readonly { titulo: string; ejemplos: readonly Ejemplo[] }
       { texto: 'Crea un producto nuevo y dame un enlace para subir sus fotos', permiso: 'productos.editar' },
       { texto: 'Publica este producto en Falabella y Ripley', permiso: 'canales.publicar' },
       { texto: 'Baja 10% el precio de mis zapatillas', permiso: 'inventario.editar' },
+      { texto: 'Muéstrame los cambios por aprobar y aprueba los de precio', permiso: 'cambios.aprobar' },
     ],
   },
 ];

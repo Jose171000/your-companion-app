@@ -1,5 +1,5 @@
 import { apiRequest } from './api';
-import type { PermisoDeAgencia } from './mcp-permisos';
+import type { PermisoDeAgencia, PermisoDelicado } from './mcp-permisos';
 import type { Permiso, PermisoDelCatalogo, RolDeFabrica } from './store-permissions';
 
 export type StoreRole = 'owner' | 'editor' | 'viewer';
@@ -119,6 +119,8 @@ export interface ConexionesMcp {
   stores: TiendaDeConexion[];
   /** Los permisos de agencia que esta persona puede dar; vacío si no es superadmin. */
   agencyPermissions?: PermisoDeAgencia[];
+  /** Aprobar y borrar: los que su rol le permite dar. Un servidor anterior no lo manda. */
+  delicatePermissions?: PermisoDelicado[];
 }
 
 export interface InfoDeAutorizacion {

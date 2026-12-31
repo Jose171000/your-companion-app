@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Loader2, X } from "lucide-react";
 import { adminApi, ClaveMcpAdmin, PermisosDePlataforma } from "@/lib/admin-api";
 import { storesApi } from "@/lib/stores-api";
-import { esDeAgencia } from "@/lib/mcp-permisos";
+import { esDeAgencia, esDelicado } from "@/lib/mcp-permisos";
 import type { Permiso } from "@/lib/store-permissions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,8 +49,9 @@ export function EditarClaveMcp({ clave, plataforma, titulo, alTerminar, alCancel
   const opciones: { clave: string; titulo: string }[] = esPlataforma
     ? (plataforma?.permissions ?? []).map((p) => ({ clave: p.clave, titulo: p.titulo }))
     : (disponiblesTienda.data?.data?.permissions ?? [])
+        // Aprobar, borrar y la agencia los da el dueño de la conexión: aquí solo se le puede quitar.
+        .filter((p) => !esDelicado(p) || (clave.permissions as string[]).includes(p))
         .map((p: Permiso) => ({ clave: p as string, titulo: titulo(p) }))
-        // La agencia la da el dueño de la conexión: aquí solo se le puede quitar.
         .concat(clave.permissions.filter(esDeAgencia).map((p) => ({ clave: p, titulo: titulo(p) })));
 
   const guardar = useMutation({
