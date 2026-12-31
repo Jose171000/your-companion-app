@@ -44,6 +44,7 @@ export const PESTANAS_DE_SUPERADMIN: { id: string; titulo: string }[] = [
   { id: 'referidos', titulo: 'Referidos' },
   { id: 'gestion', titulo: 'Gestión' },
   { id: 'actividad', titulo: 'Actividad' },
+  { id: 'costos', titulo: 'Costos' },
   { id: 'claves-mcp', titulo: 'Claves MCP' },
 ];
 

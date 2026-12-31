@@ -5,6 +5,7 @@ import { CalendarHeart, Download, ImageOff, Loader2 } from "lucide-react";
 import type { Product } from "@/lib/products-api";
 import { fechasApi, type Campana, type VerArte } from "@/lib/fechas-api";
 import { cuandoCae, detalleDeCampana, ESTADOS, loQueFalta, MAX_ELEGIDOS, MAX_MENSAJE, type ProximaFecha } from "@/lib/fechas-logic";
+import { ComoFunciona } from "@/components/guia/ComoFunciona";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -152,6 +153,7 @@ export function FechasComercialesDialog({ open, iniciales, onClose }: { open: bo
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
+          <ComoFunciona id="fechas" />
           {estado.isLoading && <Skeleton className="h-40 w-full" />}
           {estado.isError && (
             <div className="space-y-2 rounded-lg border border-border p-4 dark:border-white/10">

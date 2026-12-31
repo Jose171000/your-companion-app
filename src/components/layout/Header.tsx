@@ -71,11 +71,13 @@ interface HeaderProps {
   /** El selector de tienda, cuando el menú no lo tiene a la vista. */
   conTienda: boolean;
   onPerfil: () => void;
+  /** Botones propios de la app, junto a la campana. */
+  children?: React.ReactNode;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function Header({ title, subtitle, conTienda, onPerfil }: HeaderProps) {
+export function Header({ title, subtitle, conTienda, onPerfil, children }: HeaderProps) {
   const { user, logout } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -152,6 +154,7 @@ export function Header({ title, subtitle, conTienda, onPerfil }: HeaderProps) {
         {/* ── Right: Actions ─────────────────────────────────────────────── */}
         <div className="flex items-center gap-1 md:gap-2 shrink-0">
           {conTienda && <StoreSwitcher />}
+          {children}
           {/* En el celular está en el menú, para que quepa el título. */}
           <span className="hidden md:contents"><ThemeToggle /></span>
 

@@ -14,6 +14,10 @@ export interface BulkUploadResponse {
   totalSkipped?: number;
   /** Una línea por fila rechazada, con su motivo. */
   rejectedDetails?: string[];
+  /** SKU que el sistema asignó solo a las filas que venían sin SKU. */
+  skusGenerados?: { fila: number; sku: string; nombre: string }[];
+  /** Filas sin SKU que parecen el mismo producto (mismo nombre). Solo es un aviso. */
+  posiblesDuplicados?: { nombre: string; filas: number[] }[];
 }
 
 export interface ResultadoEdicionMasiva {

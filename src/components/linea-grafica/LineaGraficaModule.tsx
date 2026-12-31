@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ImageOff, Loader2, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ImageOff, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -8,17 +8,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useCalmado } from "@/components/products/combos/ProductosDelCombo";
+import { pedirDestino } from "@/lib/aviso-destino";
 import { useFormDraft } from "@/contexts/FormDraftContext";
 import { datosDe, lineaApi, type Linea } from "@/lib/linea-api";
 import { borradorDe, COLORES, ESTILOS, hayCambios, MAX_REGLA, MAX_REGLAS, MAX_SELLO, MAX_SELLOS, type Borrador, type Logo } from "@/lib/linea-logic";
 import { cn } from "@/lib/utils";
 import { CampoDeColor, ListaDeTextos } from "./Campos";
-import { Logos } from "./Logos";
+import { Logos, LogosDeCategorias } from "./Logos";
 
-function Tarjeta({ titulo, detalle, orden, children }: { titulo: string; detalle: string; orden: string; children: React.ReactNode }) {
+/** Un paso con su número, o con un visto cuando ya está hecho. */
+function Paso({ n, listo, titulo, detalle, children }: { n: number; listo?: boolean; titulo: string; detalle: string; children?: React.ReactNode }) {
   return (
-    <section aria-label={titulo} className={cn("min-w-0 space-y-5 rounded-2xl border border-border bg-card p-5 dark:border-white/10", orden)}>
-      <div><h2 className="text-base font-semibold">{titulo}</h2><p className="text-sm text-muted-foreground">{detalle}</p></div>
+    <section aria-label={titulo} className="min-w-0 space-y-5 rounded-2xl border border-border bg-card p-5 dark:border-white/10">
+      <div className="flex gap-3">
+        <span aria-label={listo ? `Paso ${n}, hecho` : `Paso ${n}`} className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold", listo ? "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300" : "bg-[#111111] text-[#FFD21E] dark:bg-[#FFD21E] dark:text-[#111111]")}>{listo ? <Check className="h-4 w-4" /> : n}</span>
+        <div className="min-w-0"><h2 className="text-base font-semibold">{titulo}</h2><p className="text-sm text-muted-foreground">{detalle}</p></div>
+      </div>
       {children}
     </section>
   );
@@ -48,19 +53,20 @@ function VistaPrevia({ storeId, borrador, logos }: { storeId: string; borrador: 
   });
   const imagenes = m.data && "foto" in m.data ? m.data : null;
   if (m.data && !imagenes) return <p className="text-sm text-muted-foreground">Agrega un producto con foto para ver aquí cómo quedan tus imágenes.</p>;
+  const cuadros = [["antes", "Tu foto de hoy", "aspect-square"], ["foto", "Con tu línea gráfica", "aspect-square"], ["redes", "Para tus redes", "aspect-[4/5]"]] as const;
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[1fr_0.8fr] items-start gap-3">
-        {([["foto", "Segunda foto", "aspect-square"], ["redes", "Para redes", "aspect-[4/5]"]] as const).map(([k, titulo, forma]) => (
-          <figure key={k} className="min-w-0 space-y-1.5">
+      <div className="grid grid-cols-2 items-start gap-3">
+        {cuadros.map(([k, titulo, forma]) => (
+          <figure key={k} className={cn("min-w-0 space-y-1.5", k === "redes" && "col-span-2 mx-auto w-1/2")}>
             <div className={cn("flex items-center justify-center overflow-hidden rounded-lg border border-border bg-white dark:border-white/10", forma)}>
-              {imagenes ? <img src={imagenes[k]} alt={`${titulo} con tu línea gráfica`} className={cn("h-full w-full object-contain", m.isFetching && "opacity-50")} /> : m.isFetching ? <Loader2 className="h-5 w-5 animate-spin text-neutral-400" /> : <ImageOff className="h-5 w-5 text-neutral-400" />}
+              {imagenes?.[k] ? <img src={imagenes[k]} alt={titulo} className={cn("h-full w-full object-contain", m.isFetching && k !== "antes" && "opacity-50")} /> : m.isFetching ? <Loader2 className="h-5 w-5 animate-spin text-neutral-400" /> : <ImageOff className="h-5 w-5 text-neutral-400" />}
             </div>
             <figcaption className="text-xs font-medium">{titulo}</figcaption>
           </figure>
         ))}
       </div>
-      {m.isError ? <p className="text-xs text-red-600 dark:text-red-400">{(m.error as Error).message}</p> : <p className="text-xs text-muted-foreground">Ejemplo{imagenes ? ` con «${imagenes.producto}»` : ""}. La foto principal nunca lleva logo ni texto.</p>}
+      {m.isError ? <p className="text-xs text-red-600 dark:text-red-400">{(m.error as Error).message}</p> : <p className="text-xs text-muted-foreground">Ejemplo{imagenes ? ` con «${imagenes.producto}»` : ""}. Es una muestra: no cambia ninguna foto de tus productos.</p>}
     </div>
   );
 }
@@ -73,6 +79,7 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
   const linea = useQuery({ queryKey: clave, queryFn: async () => datosDe(await lineaApi.ver()), refetchOnWindowFocus: false });
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [propuesta, setPropuesta] = useState<string | null>(null);
+  const [masOpciones, setMasOpciones] = useState(false);
   const b = borrador ?? (linea.data ? borradorDe(linea.data) : null);
   const cambios = !!borrador && !!linea.data && hayCambios(borrador, linea.data);
   useEffect(() => { setDirty("linea", cambios); return () => setDirty("linea", false); }, [cambios, setDirty]);
@@ -110,17 +117,16 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
   const { logos, opciones } = linea.data;
   const ocupado = subir.isPending ? subir.variables.uso : quitar.isPending ? "quitar" : null;
   const enCurso = guardar.isPending || proponer.isPending;
+  const conLogo = logos.some((l) => l.uso === "principal");
+  const conEstilo = linea.data.letra !== null || Object.values(linea.data.colores).some(Boolean);
+  const irA = (seccion: "products", cual?: "fechas") => pedirDestino({ seccion, partes: cual ? { herramienta: { cual } } : {} });
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 basis-72 text-sm text-muted-foreground">
-          {puedeEditar ? "La usan las imágenes de Fechas comerciales, las fotos con IA y los textos que escribe la IA. Lo que dejes vacío sigue como hasta ahora." : "Tu rol permite verla, no cambiarla."}
+      <div className="max-w-2xl space-y-1">
+        <h2 className="text-xl font-bold">Que tus imágenes se vean como tu marca</h2>
+        <p className="text-sm text-muted-foreground">
+          {puedeEditar ? "Guarda una vez tu logo, tus colores y tu letra. Synkro los pondrá en las imágenes que crees para tus fechas comerciales y tus redes." : "Son el logo, los colores y la letra de las imágenes de la tienda. Tu rol permite verlos, no cambiarlos."}
         </p>
-        {puedeEditar && (
-          <Button variant="outline" disabled={enCurso} onClick={() => proponer.mutate()}>
-            {proponer.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}{proponer.isPending ? "Pensando…" : "Que Synkrito proponga una"}
-          </Button>
-        )}
       </div>
 
       {propuesta && cambios && (
@@ -130,41 +136,78 @@ export function LineaGraficaModule({ storeId, puedeEditar }: { storeId: string; 
         </div>
       )}
 
-      {/* Dos columnas independientes en pantalla grande; en el celular, una sola con los colores en segundo lugar. */}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
-        <div className="contents lg:block lg:min-w-0 lg:space-y-5">
-        <Tarjeta orden="order-1" titulo="Logos y sellos" detalle="Los logos se guardan al subirlos.">
-          <Logos logos={logos} puedeEditar={puedeEditar} ocupado={ocupado} onSubir={(archivo, uso, nombre) => subir.mutate({ archivo, uso, nombre })} onQuitar={(l) => quitar.mutate(l)} />
-          <ListaDeTextos titulo="Sellos de producto" detalle="Una característica corta que puedes poner sobre la imagen." lista={b.sellos} max={MAX_SELLOS} largo={MAX_SELLO} ejemplo="Cuero premium" puedeEditar={puedeEditar} onChange={(sellos) => poner({ sellos })} />
-        </Tarjeta>
-
-        <Tarjeta orden="order-3" titulo="Qué mostrar y qué no" detalle="La IA lo sigue al crear fotos de tus productos.">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <ListaDeTextos enRenglones titulo="Sí mostrar" lista={b.mostrar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Textura del cuero" puedeEditar={puedeEditar} onChange={(mostrar) => poner({ mostrar })} />
-            <ListaDeTextos enRenglones titulo="No mostrar" lista={b.evitar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Personas reconocibles" puedeEditar={puedeEditar} onChange={(evitar) => poner({ evitar })} />
-          </div>
-        </Tarjeta>
-        </div>
-        <div className="contents lg:block lg:min-w-0 lg:space-y-5">
-        <Tarjeta orden="order-2" titulo="Colores y letra" detalle="El texto de las imágenes cambia solo a negro o blanco si no se leería.">
-          <div className="space-y-3">{COLORES.map((c) => <CampoDeColor key={c.id} nombre={c.nombre} uso={c.uso} valor={b.colores[c.id]} puedeEditar={puedeEditar} onChange={(v) => poner({ colores: { ...b.colores, [c.id]: v } })} />)}</div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Elegir id="linea-letra" titulo="Tipo de letra" detalle="La de tus imágenes" vacio="La de Synkro" valor={b.letra} opciones={opciones.letras} puedeEditar={puedeEditar} onChange={(letra) => poner({ letra })} />
-            <Elegir id="linea-tono" titulo="Tono de los textos" detalle="Cómo te escribe la IA fichas y combos" vacio="El de siempre" valor={b.tono} opciones={opciones.tonos} puedeEditar={puedeEditar} onChange={(tono) => poner({ tono })} />
-          </div>
+      {/* La muestra acompaña a los pasos en pantalla grande; en el celular va primero, para que se entienda de qué se trata. */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <aside aria-label="Así se verá" className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-5 dark:border-white/10 lg:sticky lg:top-28 lg:order-2">
+          <div><h2 className="text-base font-semibold">Así se verá</h2><p className="text-sm text-muted-foreground">Cambia mientras eliges.</p></div>
           <VistaPrevia storeId={storeId} borrador={b} logos={logos} />
-        </Tarjeta>
+        </aside>
 
-        <Tarjeta orden="order-4" titulo="Estilo de fotos" detalle="Las fotos que vienen marcadas al usar «Fotos con IA» en un producto.">
-          <ul className="space-y-4">
-            {ESTILOS.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-4">
-                <Label htmlFor={`estilo-${e.id}`} className="min-w-0 space-y-0.5"><span className="block text-sm font-medium">{e.nombre}</span><span className="block text-xs font-normal text-muted-foreground">{e.detalle}</span></Label>
-                <Switch id={`estilo-${e.id}`} disabled={!puedeEditar} checked={b.fotos.includes(e.id)} onCheckedChange={(si) => poner({ fotos: si ? [...b.fotos, e.id] : b.fotos.filter((x) => x !== e.id) })} />
-              </li>
-            ))}
-          </ul>
-        </Tarjeta>
+        <div className="min-w-0 space-y-5">
+          <Paso n={1} listo={conLogo} titulo="Sube tu logo" detalle="Se guarda al subirlo. Con el principal basta.">
+            <Logos logos={logos} puedeEditar={puedeEditar} ocupado={ocupado} onSubir={(archivo, uso, nombre) => subir.mutate({ archivo, uso, nombre })} onQuitar={(l) => quitar.mutate(l)} />
+          </Paso>
+
+          <Paso n={2} listo={conEstilo} titulo="Elige tus colores y tu letra" detalle="Toca un color para cambiarlo.">
+            {puedeEditar && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-secondary/60 p-3">
+                <p className="min-w-0 flex-1 basis-48 text-sm">¿No sabes cuáles usar? Synkrito los saca de tu logo y de tus productos.</p>
+                <Button variant="outline" className="h-auto min-h-10 whitespace-normal" disabled={enCurso} onClick={() => proponer.mutate()}>
+                  {proponer.isPending ? <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4 shrink-0" />}{proponer.isPending ? "Pensando…" : "Que Synkrito la proponga"}
+                </Button>
+              </div>
+            )}
+            <div className="space-y-3">{COLORES.map((c) => <CampoDeColor key={c.id} nombre={c.nombre} uso={c.uso} valor={b.colores[c.id]} puedeEditar={puedeEditar} onChange={(v) => poner({ colores: { ...b.colores, [c.id]: v } })} />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Elegir id="linea-letra" titulo="Tipo de letra" detalle="La de tus imágenes" vacio="La de Synkro" valor={b.letra} opciones={opciones.letras} puedeEditar={puedeEditar} onChange={(letra) => poner({ letra })} />
+              <Elegir id="linea-tono" titulo="Tono de los textos" detalle="Cómo escribe la IA tus fichas y combos" vacio="El de siempre" valor={b.tono} opciones={opciones.tonos} puedeEditar={puedeEditar} onChange={(tono) => poner({ tono })} />
+            </div>
+          </Paso>
+
+          <Paso n={3} titulo="Úsala" detalle="No cambia las fotos que ya tienes: sale en las imágenes nuevas que crees.">
+            <ul className="space-y-4">
+              {([
+                ["Fechas comerciales", "La segunda foto de tus productos en Navidad, Cyber Wow y más, y una imagen para tus redes. Lleva tu logo, tus colores y tu letra.", "Crear una", "fechas"],
+                ["Fotos con IA", "Usa tus colores y tus indicaciones de «Más opciones». No lleva logo. Se piden desde un producto.", "Ir a Productos", undefined],
+              ] as const).map(([titulo, detalle, boton, cual]) => (
+                <li key={titulo} className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="min-w-0 flex-1 basis-56"><span className="block text-sm font-medium">{titulo}</span><span className="block text-sm text-muted-foreground">{detalle}</span></p>
+                  {puedeEditar && <Button variant="outline" size="sm" onClick={() => irA("products", cual)}>{boton}</Button>}
+                </li>
+              ))}
+            </ul>
+          </Paso>
+
+          <section aria-label="Más opciones" className="rounded-2xl border border-border bg-card dark:border-white/10">
+            <button type="button" aria-expanded={masOpciones} onClick={() => setMasOpciones(!masOpciones)} className="flex w-full items-center justify-between gap-3 rounded-2xl p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="min-w-0"><span className="block text-base font-semibold">Más opciones</span><span className="block text-sm text-muted-foreground">Sellos, logos de categorías y qué debe mostrar la IA en tus fotos.</span></span>
+              <ChevronDown className={cn("h-5 w-5 shrink-0 transition-transform", masOpciones && "rotate-180")} />
+            </button>
+            {masOpciones && (
+              <div className="space-y-7 px-5 pb-5">
+                <ListaDeTextos titulo="Sellos de producto" detalle="Una característica corta que puedes poner sobre la imagen al crear una fecha comercial." lista={b.sellos} max={MAX_SELLOS} largo={MAX_SELLO} ejemplo="Cuero premium" puedeEditar={puedeEditar} onChange={(sellos) => poner({ sellos })} />
+                <LogosDeCategorias logos={logos} puedeEditar={puedeEditar} ocupado={ocupado} onSubir={(archivo, uso, nombre) => subir.mutate({ archivo, uso, nombre })} onQuitar={(l) => quitar.mutate(l)} />
+                <div className="space-y-3">
+                  <div><h3 className="text-sm font-medium">Qué mostrar en las fotos con IA</h3><p className="text-xs text-muted-foreground">La IA lo sigue al crear fotos de tus productos.</p></div>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <ListaDeTextos enRenglones titulo="Sí mostrar" lista={b.mostrar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Textura del cuero" puedeEditar={puedeEditar} onChange={(mostrar) => poner({ mostrar })} />
+                    <ListaDeTextos enRenglones titulo="No mostrar" lista={b.evitar} max={MAX_REGLAS} largo={MAX_REGLA} ejemplo="Personas reconocibles" puedeEditar={puedeEditar} onChange={(evitar) => poner({ evitar })} />
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div><h3 className="text-sm font-medium">Fotos que pides siempre</h3><p className="text-xs text-muted-foreground">Salen ya marcadas al abrir «Fotos con IA» en un producto.</p></div>
+                  <ul className="space-y-4">
+                    {ESTILOS.map((e) => (
+                      <li key={e.id} className="flex items-center justify-between gap-4">
+                        <Label htmlFor={`estilo-${e.id}`} className="min-w-0 space-y-0.5"><span className="block text-sm font-medium">{e.nombre}</span><span className="block text-xs font-normal text-muted-foreground">{e.detalle}</span></Label>
+                        <Switch id={`estilo-${e.id}`} disabled={!puedeEditar} checked={b.fotos.includes(e.id)} onCheckedChange={(si) => poner({ fotos: si ? [...b.fotos, e.id] : b.fotos.filter((x) => x !== e.id) })} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
 

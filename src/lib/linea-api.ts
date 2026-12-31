@@ -7,7 +7,7 @@ export interface Linea extends Borrador {
   opciones: { letras: { id: string; nombre: string }[]; tonos: { id: string; nombre: string }[] };
 }
 export type Propuesta = Omit<Borrador, 'fotos'> & { coloresDelLogo: boolean };
-export type Muestra = { foto: string; redes: string; producto: string } | { sinProducto: true };
+export type Muestra = { antes?: string; foto: string; redes: string; producto: string } | { sinProducto: true };
 
 export const lineaApi = {
   ver: () => apiRequest<Linea>('/brand', { method: 'GET' }),

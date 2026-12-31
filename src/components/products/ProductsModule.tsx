@@ -267,6 +267,7 @@ export function ProductsModule() {
   const [conFotos, setConFotos] = useState<Product | null>(null);
   const unico = seleccionados.size === 1 ? [...seleccionados.values()][0] : null;
   const abrirFechas = () => setFechas({ open: true, iniciales: [...seleccionados.values()] });
+  useDestinoPendiente("herramienta", ({ cual }) => (cual === "combo" ? setCombo({ open: true, iniciales: [] }) : setFechas({ open: true, iniciales: [] })));
   const comboPosible = paraCombo.length > 0 && paraCombo.length <= MAX_PRODUCTOS && paraCombo.length === seleccionados.size;
   const openCreate = () => setNewOpen(true);
   const openEdit   = (p: Product) => { setFormProduct(p); setFormOpen(true); };

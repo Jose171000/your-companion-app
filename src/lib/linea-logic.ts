@@ -1,10 +1,10 @@
 /** Reglas de la Línea gráfica que no dependen de la pantalla (probadas con scripts/probar-linea.ts). */
 
 export const COLORES = [
-  { id: 'principal', nombre: 'Principal', uso: 'La banda del mensaje' },
+  { id: 'principal', nombre: 'Principal', uso: 'La franja donde va tu mensaje' },
   { id: 'secundario', nombre: 'Secundario', uso: 'Etiquetas y adornos' },
   { id: 'fondo', nombre: 'Fondo', uso: 'Detrás del producto' },
-  { id: 'texto', nombre: 'Texto', uso: 'Donde se lea bien' },
+  { id: 'texto', nombre: 'Texto', uso: 'Las letras del mensaje' },
 ] as const;
 export type ColorId = (typeof COLORES)[number]['id'];
 export type Colores = Record<ColorId, string | null>;

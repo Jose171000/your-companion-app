@@ -13,6 +13,7 @@ import { SuspensionPorPago } from "./SuspensionPorPago";
 import { SignupRequests } from "./SignupRequests";
 import { SolicitudesDeEliminacion, useSolicitudesDeEliminacion } from "./SolicitudesDeEliminacion";
 import { ActividadModule } from "./activity/ActividadModule";
+import { CostosModule } from "./CostosModule";
 import { ClavesMcpAdmin } from "./ClavesMcpAdmin";
 import { AvisosModule } from "./AvisosModule";
 import { ReferidosAdmin } from "./ReferidosAdmin";
@@ -99,6 +100,7 @@ export function AdminModule() {
           {isSuperadmin && <TabsTrigger value="notificaciones">Notificaciones</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="gestion">Gestión</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="actividad">Actividad</TabsTrigger>}
+          {isSuperadmin && <TabsTrigger value="costos">Costos</TabsTrigger>}
           {isSuperadmin && <TabsTrigger value="claves-mcp">Claves MCP</TabsTrigger>}
         </TabsList>}
 
@@ -172,6 +174,11 @@ export function AdminModule() {
         {isSuperadmin && (
           <TabsContent value="actividad" className="pt-6">
             <ActividadModule />
+          </TabsContent>
+        )}
+        {isSuperadmin && (
+          <TabsContent value="costos" className="pt-6">
+            <CostosModule />
           </TabsContent>
         )}
         {isSuperadmin && (

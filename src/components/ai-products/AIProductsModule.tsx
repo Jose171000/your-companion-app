@@ -18,6 +18,7 @@ import { uploadApi } from "@/lib/upload-api";
 import { variantsApi, type VistaDeGrupo } from "@/lib/variants-api";
 import type { ResultadoDelRecorrido } from "./VariantsWizard";
 import { toast } from "sonner";
+import { descargarSkusAsignados } from "@/lib/skus-asignados";
 import { useFormDraft } from "@/contexts/FormDraftContext";
 
 /** Canales que Synkro publica por sí mismo desde aquí; el resto se avisa en la revisión en vez de omitirse en silencio. */
@@ -131,6 +132,20 @@ export function AIProductsModule({ compact = false, onCreated }: AIProductsModul
           toast.success(response.data?.message ?? "Productos encolados correctamente");
           if (rechazos.length) {
             toast.warning(`No se cargaron ${response.data?.totalSkipped ?? rechazos.length} fila(s):\n${rechazos.slice(0, 6).join("\n")}${rechazos.length > 6 ? "\n…" : ""}`, { duration: 20000 });
+          }
+          const asignados = response.data?.skusGenerados ?? [];
+          if (asignados.length) {
+            toast.info(`Se asignaron ${asignados.length} SKU automáticos a filas que venían sin SKU.`, {
+              duration: 30000,
+              action: { label: "Descargar lista", onClick: () => descargarSkusAsignados(asignados) },
+            });
+          }
+          const duplicados = response.data?.posiblesDuplicados ?? [];
+          if (duplicados.length) {
+            toast.warning(
+              `Revisa estas filas: parecen el mismo producto y se cargaron igual, cada una con su SKU.\n${duplicados.slice(0, 5).map((d) => `Filas ${d.filas.join(", ")}: ${d.nombre}`).join("\n")}${duplicados.length > 5 ? "\n…" : ""}`,
+              { duration: 30000 },
+            );
           }
           // El formulario se limpia: así no se puede enviar el mismo archivo otra vez por error mientras se procesa.
           setFormKey((k) => k + 1);

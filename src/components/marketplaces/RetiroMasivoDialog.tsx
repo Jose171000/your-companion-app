@@ -10,11 +10,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 
 const CANALES: Record<string, string> = { mercadolibre: "Mercado Libre", falabella: "Falabella", ripley: "Ripley", intercorp: "Intercorp", woocommerce: "WooCommerce", shopify: "Shopify", yavendio: "Yavendió" };
-const ADMITE: Record<AccionDeRetiro, string[]> = { pause: ["published"], remove: ["published", "paused", "error", "pending"] };
+const ADMITE: Record<AccionDeRetiro, string[]> = { pause: ["published"], remove: ["published", "paused", "error", "pending"], resume: ["paused"] };
+/** Reanudar solo devuelve lo que Synkro pausó; lo que pausó el propio canal no se toca. */
+const alcanza = (accion: AccionDeRetiro, x: { estado: string; porSynkro?: boolean }) => ADMITE[accion].includes(x.estado) && (accion !== "resume" || x.porSynkro === true);
 
 const QUE_HACE: Record<AccionDeRetiro, Record<string, string>> = {
   pause: { mercadolibre: "publicación pausada", falabella: "stock en 0", ripley: "stock en 0", woocommerce: "pasa a borrador" },
   remove: { mercadolibre: "se cierra, sin vuelta atrás", falabella: "se da de baja la ficha", ripley: "se borra la oferta (la ficha sigue en su catálogo)", woocommerce: "va a la papelera" },
+  resume: { mercadolibre: "vuelve a publicarse", falabella: "recupera su stock real (sin stock, sigue pausada)", ripley: "recupera su stock real", woocommerce: "se publica de nuevo", intercorp: "recupera su stock real" },
 };
 
 function descargarFallos(tienda: string, fallos: { sku: string; canal: string; cuenta: string | null; motivo: string }[]) {
@@ -66,10 +69,10 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
 
   /** Productos que entran en la selección, antes de desmarcar ninguno a mano. */
   const alcanzados = useMemo(() => (vista?.productos ?? []).filter((p) =>
-    (incluirImportados || !p.importado) && p.publicaciones.some((x) => cuentas.has(x.connectionId) && ADMITE[accion].includes(x.estado))), [vista, incluirImportados, cuentas, accion]);
+    (incluirImportados || !p.importado) && p.publicaciones.some((x) => cuentas.has(x.connectionId) && alcanza(accion, x))), [vista, incluirImportados, cuentas, accion]);
   const elegidos = alcanzados.filter((p) => !excluidos.has(p.productId));
-  const totalPublicaciones = elegidos.reduce((n, p) => n + p.publicaciones.filter((x) => cuentas.has(x.connectionId) && ADMITE[accion].includes(x.estado)).length, 0);
-  const porCuenta = (id: string) => (vista?.productos ?? []).filter((p) => (incluirImportados || !p.importado) && !excluidos.has(p.productId) && p.publicaciones.some((x) => x.connectionId === id && ADMITE[accion].includes(x.estado))).length;
+  const totalPublicaciones = elegidos.reduce((n, p) => n + p.publicaciones.filter((x) => cuentas.has(x.connectionId) && alcanza(accion, x)).length, 0);
+  const porCuenta = (id: string) => (vista?.productos ?? []).filter((p) => (incluirImportados || !p.importado) && !excluidos.has(p.productId) && p.publicaciones.some((x) => x.connectionId === id && alcanza(accion, x))).length;
   const importados = (vista?.productos ?? []).filter((p) => p.importado).length;
   const hayWoo = (vista?.cuentas ?? []).some((c) => c.marketplace === "woocommerce" && cuentas.has(c.connectionId));
   const nombreCoincide = !!vista?.tienda && confirmacion.trim().toLowerCase() === vista.tienda.trim().toLowerCase();
@@ -92,8 +95,8 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[620px] max-h-[88vh] overflow-y-auto overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
-          <DialogTitle>Retirar en masa{vista?.tienda ? ` — ${vista.tienda}` : ""}</DialogTitle>
-          <DialogDescription>Pausa o quita las publicaciones de esta tienda en sus canales. Los productos se quedan en Synkro.</DialogDescription>
+          <DialogTitle>Retirar o reanudar en masa{vista?.tienda ? ` — ${vista.tienda}` : ""}</DialogTitle>
+          <DialogDescription>Pausa, quita o reanuda las publicaciones de esta tienda en sus canales. Los productos se quedan en Synkro.</DialogDescription>
         </DialogHeader>
 
         {ultimo && (
@@ -101,7 +104,7 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
             <p className="font-medium flex items-center gap-1.5">
               {enCurso && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {enCurso ? "Retiro en marcha" : ultimo.estado === "terminado" ? "Último retiro terminado" : "El último retiro se interrumpió"}
-              <span className="text-muted-foreground font-normal">· {ultimo.accion === "pause" ? "pausar" : "quitar"} · {new Date(ultimo.pedidoEl).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" })}</span>
+              <span className="text-muted-foreground font-normal">· {ultimo.accion === "pause" ? "pausar" : ultimo.accion === "resume" ? "reanudar" : "quitar"} · {new Date(ultimo.pedidoEl).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" })}</span>
             </p>
             {ultimo.total > 0 && <p className="text-muted-foreground">{ultimo.hechos} de {ultimo.total} procesadas · {ultimo.bien} bien · {ultimo.fallos.length} con error</p>}
             {ultimo.fallos.slice(0, 3).map((f, i) => <p key={i} className="text-xs text-destructive break-words">{f.sku} · {f.canal}: {f.motivo}</p>)}
@@ -121,12 +124,12 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
           <p className="text-sm text-muted-foreground">Esta tienda no tiene publicaciones en ningún canal.</p>
         ) : (
           <div className="space-y-4 min-w-0">
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Qué hacer">
-              {(["pause", "remove"] as const).map((a) => (
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Qué hacer">
+              {(["pause", "resume", "remove"] as const).map((a) => (
                 <button key={a} type="button" role="radio" aria-checked={accion === a} onClick={() => { setAccion(a); setConfirmacion(""); }}
                   className={cn("rounded-lg border p-3 text-left", accion === a ? (a === "remove" ? "border-destructive bg-destructive/10" : "border-primary bg-primary/10") : "border-border")}>
-                  <p className="text-sm font-medium">{a === "pause" ? "Pausar" : "Quitar"}</p>
-                  <p className="text-xs text-muted-foreground">{a === "pause" ? "Deja de venderse y se puede reanudar" : "Se retira del canal"}</p>
+                  <p className="text-sm font-medium">{a === "pause" ? "Pausar" : a === "resume" ? "Reanudar" : "Quitar"}</p>
+                  <p className="text-xs text-muted-foreground">{a === "pause" ? "Deja de venderse y se puede reanudar" : a === "resume" ? "Devuelve lo que Synkro pausó" : "Se retira del canal"}</p>
                 </button>
               ))}
             </div>
@@ -198,7 +201,7 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
               <div className={cn("rounded-lg border p-3 space-y-2", accion === "remove" ? "border-destructive/50 bg-destructive/5" : "border-border")}>
                 <p className="text-sm flex items-start gap-2">
                   {accion === "remove" && <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-destructive" />}
-                  <span>Se van a <strong>{accion === "pause" ? "pausar" : "quitar"} {totalPublicaciones} publicaciones</strong> de {elegidos.length} productos, en los canales reales.</span>
+                  <span>Se van a <strong>{accion === "pause" ? "pausar" : accion === "resume" ? "reanudar" : "quitar"} {totalPublicaciones} publicaciones</strong> de {elegidos.length} productos, en los canales reales.</span>
                 </p>
                 <label className="block text-xs text-muted-foreground" htmlFor="retiro-confirmacion">Escribe <strong className="text-foreground">{vista.tienda}</strong> para confirmar</label>
                 <Input id="retiro-confirmacion" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} autoComplete="off" />
@@ -211,7 +214,7 @@ export function RetiroMasivoDialog({ storeId, open, onOpenChange }: { storeId: s
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cerrar</Button>
           <Button variant={accion === "remove" ? "destructive" : "default"} disabled={!nombreCoincide || !totalPublicaciones || enCurso || iniciar.isPending} onClick={() => iniciar.mutate()}>
             {iniciar.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            {accion === "pause" ? "Pausar" : "Quitar"} {totalPublicaciones || ""}
+            {accion === "pause" ? "Pausar" : accion === "resume" ? "Reanudar" : "Quitar"} {totalPublicaciones || ""}
           </Button>
         </DialogFooter>
       </DialogContent>

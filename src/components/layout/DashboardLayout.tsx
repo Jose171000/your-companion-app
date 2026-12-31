@@ -33,6 +33,8 @@ import { Synkrito } from "@/components/synkrito/Synkrito";
 import type { BotonDeSynkrito } from "@/lib/synkrito-logic";
 import { LineaGraficaModule } from "@/components/linea-grafica/LineaGraficaModule";
 import { ReferidosModule } from "@/components/referidos/ReferidosModule";
+import { GuiaDeUso } from "@/components/guia/GuiaDeUso";
+import type { Guia } from "@/lib/guias";
 import { ConectaTuIaModule } from "@/components/conecta-ia/ConectaTuIaModule";
 import { ConfiguracionModule } from "@/components/configuracion/ConfiguracionModule";
 import { EstrategiaModule } from "@/components/estrategia/EstrategiaModule";
@@ -57,7 +59,7 @@ const pageTitles: Record<string, { title: string; subtitle: string }> = {
 };
 
 /** En el celular el título comparte la fila con la tienda y la campana. */
-const TITULO_CORTO: Record<string, string> = { cartera: "Cartera", "ai-products": "IA Productos" };
+const TITULO_CORTO: Record<string, string> = { cartera: "Cartera", "ai-products": "IA Productos", linea: "Línea" };
 
 const IMPLEMENTED = ["dashboard", "resumen", "cartera", "estrategia", "ai-products", "products", "linea", "marketplaces", "analytics", "crm", "referidos", "conecta-ia", "admin", "settings"];
 
@@ -232,6 +234,13 @@ function DashboardContent() {
     else handleSectionChange(b.seccion === "dashboard" && isAdmin ? "resumen" : b.seccion);
   };
 
+  // Las guías de lo que esta persona puede usar. Finanzas es de la agencia.
+  const veGuia = (g: Guia) => (g.donde.seccion === "admin" ? isAdmin : canSee(g.donde.seccion) && (g.donde.seccion !== "products" || (!!activeStore && can("productos.editar"))));
+  const irDesdeGuia = (g: Guia) => {
+    if (g.donde.seccion === "admin") irA({ seccion: "admin", pestana: ["admin", "finanzas"] });
+    else pedirDestino({ seccion: g.donde.seccion, partes: g.donde.abrir ? { herramienta: { cual: g.donde.abrir } } : {} });
+  };
+
   const handleGuardLeave = () => {
     setGuardOpen(false);
     if (pendingSection) navigateTo(pendingSection);
@@ -297,7 +306,9 @@ function DashboardContent() {
           subtitle={pageInfo.subtitle}
           conTienda={isMobile || sidebarCollapsed}
           onPerfil={() => handleSectionChange("settings")}
-        />
+        >
+          <GuiaDeUso seccion={activeItem} ve={veGuia} onIr={irDesdeGuia} />
+        </Header>
 
         {/* data-track-root: zona sobre la que se miden las posiciones del mapa de clics */}
         <div className={cn("p-4 pb-[calc(1.5rem+var(--barra))] md:p-8", activeStore && "pb-[calc(6rem+var(--barra))] md:pb-24")} data-track-root>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Camera, ExternalLink, Loader2, RotateCcw, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ComoFunciona } from "@/components/guia/ComoFunciona";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -106,6 +107,7 @@ export function FotosConIaDialog({ producto, open, onClose, onAgregadas }: { pro
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
+          <ComoFunciona id="fotos-ia" />
           {vista.isLoading && <Skeleton className="h-64 w-full" />}
           {vista.isError && (
             <div className={cn("space-y-2 rounded-lg p-4", borde)}>

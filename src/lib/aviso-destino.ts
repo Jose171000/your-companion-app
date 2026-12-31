@@ -10,13 +10,15 @@ import type { ContenidoDeAviso } from './avisos-api';
  * Un aviso no sabe nada de pantallas: aquí se traduce y cada pantalla toma su parte cuando está lista (las secciones se montan
  * al visitarlas por primera vez, así que la parte espera hasta que alguien la recoge).
  */
-export type Seccion = 'resumen' | 'products' | 'marketplaces' | 'cartera' | 'admin' | 'estrategia' | 'conecta-ia';
+export type Seccion = 'resumen' | 'products' | 'marketplaces' | 'cartera' | 'admin' | 'estrategia' | 'conecta-ia' | 'linea' | 'referidos' | 'settings';
 
 export interface Partes {
   /** Ficha del producto. */
   products: { productId: string };
   /** La lista de productos con uno de sus filtros. */
   productsFilter: { estado: NonNullable<ProductsQueryParams['estado']> };
+  /** Una herramienta de Productos, ya abierta. */
+  herramienta: { cual: 'combo' | 'fechas' };
   /** Ficha de un cliente de la cartera. */
   cartera: { storeId: string; pestana?: 'resumen' | 'plan' };
   /** Una notificación a medio escribir: la persona la revisa y la envía. */

@@ -6,6 +6,7 @@ import type { Product } from "@/lib/products-api";
 import { combosApi } from "@/lib/combos-api";
 import { ahorroDe, conDescuento, leerPrecio, loQueFalta, paraEnviar, TIPOS, TODAS, type ItemDePantalla, type TipoDeCombo } from "@/lib/combos-logic";
 import { dinero } from "@/lib/dinero-logic";
+import { ComoFunciona } from "@/components/guia/ComoFunciona";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -109,6 +110,7 @@ export function CrearComboDialog({ open, iniciales, onClose, onCreado }: { open:
         </DialogHeader>
 
         <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto pr-1 md:grid-cols-2">
+          <ComoFunciona id="combos" className="md:col-span-2" />
           <div className="min-w-0 space-y-4">
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo">
               {TIPOS.map((t) => {

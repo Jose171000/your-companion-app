@@ -57,17 +57,24 @@ function NuevaCategoria({ ocupado, onSubir, onCerrar }: Pick<Acciones, "ocupado"
 
 /** Los logos se guardan al subirlos; no esperan al botón de guardar. */
 export function Logos({ logos, ...a }: Acciones & { logos: Logo[] }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-4">
+        <Cuadro {...a} uso="principal" titulo="Logo principal" detalle="PNG o SVG con fondo transparente" logo={logos.find((l) => l.uso === "principal")} />
+        <Cuadro {...a} uso="blanco" titulo="Logo en blanco" detalle="Opcional, para fondos oscuros" logo={logos.find((l) => l.uso === "blanco")} />
+      </div>
+      {logos.some((l) => l.uso !== "blanco" && !l.transparente) && <p className="text-xs text-muted-foreground">Algún logo trae su propio fondo: en las imágenes saldrá dentro de un recuadro blanco.</p>}
+    </div>
+  );
+}
+
+/** Para quien vende líneas con logo propio: en cada fecha comercial se elige cuál poner. */
+export function LogosDeCategorias({ logos, ...a }: Acciones & { logos: Logo[] }) {
   const [nueva, setNueva] = useState(false);
   const categorias = logos.filter((l) => l.uso === "categoria");
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-4">
-        <Cuadro {...a} uso="principal" titulo="Logo principal" detalle="PNG o SVG con fondo transparente" logo={logos.find((l) => l.uso === "principal")} />
-        <Cuadro {...a} uso="blanco" titulo="Logo en blanco" detalle="Para fondos oscuros" logo={logos.find((l) => l.uso === "blanco")} />
-      </div>
-      {logos.some((l) => l.uso !== "blanco" && !l.transparente) && <p className="text-xs text-muted-foreground">Algún logo trae su propio fondo: en las imágenes saldrá dentro de un recuadro blanco.</p>}
       <div className="space-y-2">
-        <h3 className="text-sm font-medium">Logos de categorías</h3>
+        <div><h3 className="text-sm font-medium">Logos de categorías</h3><p className="text-xs text-muted-foreground">Si una línea de productos tiene su propio logo. Eliges cuál poner en cada fecha comercial.</p></div>
         <ul className="flex flex-wrap gap-2">
           {categorias.map((l) => (
             <li key={l.id} className="flex max-w-full items-center gap-2 rounded-lg border border-border py-1 pl-1 pr-2 text-sm dark:border-white/10">
@@ -81,6 +88,5 @@ export function Logos({ logos, ...a }: Acciones & { logos: Logo[] }) {
         </ul>
         {nueva && <NuevaCategoria ocupado={a.ocupado} onSubir={a.onSubir} onCerrar={() => setNueva(false)} />}
       </div>
-    </div>
   );
 }
