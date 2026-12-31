@@ -108,9 +108,9 @@ export function ProductsToolbar({
   return (
     <div className="flex flex-col 2xl:flex-row gap-3 items-start 2xl:items-center justify-between">
       {/* ── Filters ─────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row gap-3 w-full 2xl:w-auto flex-1 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 w-full 2xl:w-auto flex-1 min-w-0">
         {/* Search */}
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative flex-1 max-w-sm sm:min-w-56">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             id="products-search-input"
