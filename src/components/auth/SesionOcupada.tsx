@@ -38,11 +38,20 @@ export function SesionOcupada() {
         <MonitorSmartphone className="mx-auto h-10 w-10 text-primary" />
         <h2 className="text-lg font-semibold">Tu cuenta se está usando en otro dispositivo</h2>
         <p className="text-sm text-muted-foreground">
-          Por seguridad, cada cuenta se usa desde un solo dispositivo a la vez. Cuando se cierre o quede inactiva la otra sesión, podrás continuar aquí.
+          Este usuario ya está en uso en otro dispositivo. Cada usuario se puede usar desde un solo dispositivo a la vez. Cuando la otra sesión se cierre o quede inactiva unos minutos, podrás continuar aquí.
         </p>
-        <p className="text-sm text-muted-foreground">
-          Si eres parte del equipo, pide a quien administra la tienda que te cree tu propio usuario con tu rol.
-        </p>
+        <div className="rounded-lg bg-muted/60 p-3 text-left text-sm">
+          <p className="font-medium">¿Varias personas usan esta cuenta?</p>
+          <p className="mt-1 text-muted-foreground">
+            Cada integrante de tu equipo debe tener su propio usuario. Para crearlos, entra desde el dispositivo donde la cuenta ya está abierta:
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>Abre el selector de tiendas (arriba) y elige <span className="font-medium text-foreground">Administrar</span>.</li>
+            <li>Ve a la pestaña <span className="font-medium text-foreground">Invitar</span>.</li>
+            <li>Escribe el correo de la persona y elige su rol. Le llegará una invitación para crear su propio usuario.</li>
+          </ol>
+          <p className="mt-2 text-muted-foreground">Si no eres quien administra la tienda, pídeselo a esa persona.</p>
+        </div>
         <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
           <Button onClick={reintentar} disabled={revisando}>
             {revisando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
