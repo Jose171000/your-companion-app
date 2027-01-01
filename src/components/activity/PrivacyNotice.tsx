@@ -52,7 +52,7 @@ export function PrivacyCheckbox({ checked, onChange, disabled }: { checked: bool
         <button type="button" className="underline font-medium text-[#111111] dark:text-[#FCCB34]" onClick={(e) => { e.preventDefault(); setLeyendo(true); }}>
           aviso de privacidad
         </button>
-        : registrarán cómo uso la plataforma (secciones, botones y acciones), nunca lo que escribo ni los datos de mis clientes.
+        : registrarán cómo uso la plataforma (secciones, botones y acciones) y guardarán mis conversaciones con Synkrito, el asistente.
       </label>
       <PrivacyNoticeReader open={leyendo} onOpenChange={setLeyendo} />
     </div>

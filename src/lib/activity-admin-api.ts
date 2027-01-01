@@ -110,7 +110,7 @@ export interface PlanoDePantalla {
   tomadoEl: string;
 }
 
-function consulta(f: FiltroDeActividad, extra: Record<string, string> = {}): string {
+export function consultaDeActividad(f: FiltroDeActividad, extra: Record<string, string> = {}): string {
   const p = new URLSearchParams({ from: f.from, to: f.to, mode: f.mode, ...extra });
   if (f.userId) p.set('userId', f.userId);
   if (f.platformRoles.length) p.set('platformRoles', f.platformRoles.join(','));
@@ -131,11 +131,11 @@ export interface OpcionesDeDescarga {
 
 export const activityAdminApi = {
   options: () => apiRequest<OpcionesDeActividad>('/admin/activity/options', { method: 'GET' }),
-  overview: (f: FiltroDeActividad) => apiRequest<ResumenDeActividad>(`/admin/activity/overview?${consulta(f)}`, { method: 'GET' }),
-  people: (f: FiltroDeActividad) => apiRequest<PersonaDeActividad[]>(`/admin/activity/people?${consulta(f)}`, { method: 'GET' }),
-  screens: (f: FiltroDeActividad) => apiRequest<PantallaConMapa[]>(`/admin/activity/screens?${consulta(f)}`, { method: 'GET' }),
+  overview: (f: FiltroDeActividad) => apiRequest<ResumenDeActividad>(`/admin/activity/overview?${consultaDeActividad(f)}`, { method: 'GET' }),
+  people: (f: FiltroDeActividad) => apiRequest<PersonaDeActividad[]>(`/admin/activity/people?${consultaDeActividad(f)}`, { method: 'GET' }),
+  screens: (f: FiltroDeActividad) => apiRequest<PantallaConMapa[]>(`/admin/activity/screens?${consultaDeActividad(f)}`, { method: 'GET' }),
   clicks: (f: FiltroDeActividad, screen: string) =>
-    apiRequest<ElementoDeMapa[]>(`/admin/activity/clicks?${consulta(f, { screen })}`, { method: 'GET' }),
+    apiRequest<ElementoDeMapa[]>(`/admin/activity/clicks?${consultaDeActividad(f, { screen })}`, { method: 'GET' }),
 
   layout: (screen: string) => apiRequest<{ plano: PlanoDePantalla | null }>(`/admin/activity/layout?screen=${encodeURIComponent(screen)}`, { method: 'GET' }),
 
@@ -144,6 +144,6 @@ export const activityAdminApi = {
     const extra: Record<string, string> = {};
     if (o.bloques.length) extra.include = o.bloques.join(',');
     if (o.pantallas.length) extra.screens = o.pantallas.join(',');
-    return apiDownload(`/admin/activity/export/${o.formato}?${consulta(f, extra)}`, `actividad-synkro_${f.from}_${f.to}.${o.formato}`, { method: 'GET' });
+    return apiDownload(`/admin/activity/export/${o.formato}?${consultaDeActividad(f, extra)}`, `actividad-synkro_${f.from}_${f.to}.${o.formato}`, { method: 'GET' });
   },
 };

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PRIVACY_VERSION } from "@/lib/privacy-notice";
 import { Link, useSearchParams } from 'react-router-dom';
 import { CLAVE_DEL_CODIGO, leerCodigo } from '@/lib/referidos-logic';
 import { enlaceDeAlta } from '@/lib/alta';
@@ -92,6 +93,7 @@ function FormularioDeRegistro({ codigo }: { codigo: string | null }) {
       businessName: businessName.trim(),
       ruc: ruc.trim(),
       acceptPrivacy: true,
+      privacyVersion: PRIVACY_VERSION,
       ...(codigo ? { referralCode: codigo } : {}),
       ...(url.trim() ? { url: url.trim() } : {}),
       ...(cellPhone.trim() ? { cellPhone: cellPhone.trim() } : {}),

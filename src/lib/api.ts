@@ -287,6 +287,8 @@ export interface RegisterCredentials {
   invitationToken?: string;
   /** Acepta el aviso de privacidad (casilla obligatoria del registro) */
   acceptPrivacy?: boolean;
+  /** Qué versión del aviso se mostró */
+  privacyVersion?: string;
   /** Código del enlace de quien la recomendó */
   referralCode?: string;
   url?: string;

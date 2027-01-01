@@ -24,10 +24,11 @@ const NOMBRES_DE_OPERACION: Record<string, string> = {
   "linea-grafica": "Proponer línea gráfica",
   "synkrito": "Chat de Synkrito",
   "synkrito-accion": "Cambios pedidos a Synkrito",
+  "synkrito-resumen": "Resumen de conversaciones con Synkrito",
   "sin-operacion": "Otras llamadas de IA",
 };
 
-const usd = (n: number) => `US$ ${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) > 0 && Math.abs(n) < 0.01 ? 4 : 2 })}`;
+const usd = (n: number) => `US$\u00a0${Number(n || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(n) > 0 && Math.abs(n) < 0.01 ? 4 : 2 })}`;
 const entero = (n: number) => Number(n || 0).toLocaleString("es-PE");
 const peso = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toLocaleString("es-PE", { maximumFractionDigits: 2 })} GB` : `${(bytes / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 1 })} MB`);
 const claseDeMargen = (n: number | null) => (n === null ? "text-muted-foreground" : n < 0 ? "text-destructive" : "text-emerald-500");
@@ -154,7 +155,7 @@ export function CostosModule() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
             {[
-              { titulo: "Ingreso (sin IGV)", valor: usd(t.ingresoUsd), nota: `${t.tiendasConPlan} tiendas con plan de cobro` },
+              { titulo: "Ingreso (sin IGV)", valor: usd(t.ingresoUsd), nota: `${t.tiendasConPlan} ${t.tiendasConPlan === 1 ? "tienda" : "tiendas"} con plan de cobro` },
               { titulo: "IA de textos", valor: usd(t.iaUsd - t.fotosIaUsd), nota: "fichas, categorías, chats y demás" },
               { titulo: "Fotos con IA", valor: usd(t.fotosIaUsd), nota: t.fotosConIa ? `${entero(t.fotosConIa)} ${t.fotosConIa === 1 ? "foto creada" : "fotos creadas"}` : "ninguna en este rango" },
               { titulo: "Almacenamiento", valor: data.almacenamiento.medidoEn ? usd(t.almacenamientoUsd) : "—", nota: data.almacenamiento.medidoEn ? `${entero(data.almacenamiento.fotos)} archivos, ${peso(data.almacenamiento.bytes)}` : data.almacenamiento.midiendo ? "midiendo las fotos…" : "sin medir" },

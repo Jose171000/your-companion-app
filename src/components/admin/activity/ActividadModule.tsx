@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { MapaDeClics } from "./MapaDeClics";
 import { DescargasDeActividad } from "./DescargasDeActividad";
+import { HistorialDeSynkrito } from "./HistorialDeSynkrito";
 
 const TODOS = "todos";
 const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 7];
@@ -30,7 +31,9 @@ async function cargar<T>(promesa: Promise<{ data?: T; error?: string }>): Promis
  */
 export function ActividadModule() {
   const [rango, setRango] = useState<RangoDeFechas>(() => rangoDeUltimosDias(30));
+  const [vista, setVista] = useState<"uso" | "synkrito">("uso");
   const [userId, setUserId] = useState("");
+  const deUso = vista === "uso";
   const [mode, setMode] = useState<"average" | "total">("average");
   const [platformRoles, setPlatformRoles] = useState<string[]>([]);
   const [storeRoles, setStoreRoles] = useState<string[]>([]);
@@ -41,19 +44,28 @@ export function ActividadModule() {
   );
 
   const opciones = useQuery({ queryKey: ["activity-options"], queryFn: () => cargar(activityAdminApi.options()), staleTime: 60_000 });
-  const resumen = useQuery({ queryKey: ["activity-overview", filtro], queryFn: () => cargar(activityAdminApi.overview(filtro)), staleTime: 30_000 });
-  const personas = useQuery({ queryKey: ["activity-people", filtro], queryFn: () => cargar(activityAdminApi.people(filtro)), staleTime: 30_000, enabled: !userId });
-  const pantallas = useQuery({ queryKey: ["activity-screens", filtro], queryFn: () => cargar(activityAdminApi.screens(filtro)), staleTime: 30_000 });
+  const resumen = useQuery({ queryKey: ["activity-overview", filtro], queryFn: () => cargar(activityAdminApi.overview(filtro)), staleTime: 30_000, enabled: deUso });
+  const personas = useQuery({ queryKey: ["activity-people", filtro], queryFn: () => cargar(activityAdminApi.people(filtro)), staleTime: 30_000, enabled: deUso && !userId });
+  const pantallas = useQuery({ queryKey: ["activity-screens", filtro], queryFn: () => cargar(activityAdminApi.screens(filtro)), staleTime: 30_000, enabled: deUso });
 
   const alternar = (lista: string[], valor: string, poner: (v: string[]) => void) =>
     poner(lista.includes(valor) ? lista.filter((v) => v !== valor) : [...lista, valor]);
 
-  const r = resumen.data;
+  const r = deUso ? resumen.data : undefined;
   const sinDatos = !!r && r.resumen.total.vistas + r.resumen.total.clics + r.resumen.total.acciones + r.resumen.total.sesiones === 0;
   const nombrePersona = opciones.data?.usuarios.find((u) => u.id === userId)?.nombre;
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-border p-1 text-sm dark:border-white/10 sm:inline-grid" role="group" aria-label="Qué ver">
+        {([["uso", "Uso de la app"], ["synkrito", "Conversaciones con Synkrito"]] as const).map(([clave, texto]) => (
+          <button key={clave} type="button" aria-pressed={vista === clave} data-track={`actividad-vista-${clave}`} onClick={() => setVista(clave)}
+            className={cn("rounded-lg px-3 py-2 transition-colors", vista === clave ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {texto}
+          </button>
+        ))}
+      </div>
+
       {/* Filtros */}
       <div className="glass rounded-2xl border border-border dark:border-white/10 p-4 md:p-5 space-y-4">
         <div className="flex flex-wrap items-end gap-4">
@@ -70,7 +82,7 @@ export function ActividadModule() {
             </Select>
           </div>
 
-          {!userId && (
+          {deUso && !userId && (
             <div className="space-y-1.5">
               <p className="text-xs text-muted-foreground">Cómo medir</p>
               <div className="inline-flex rounded-lg border border-border overflow-hidden text-sm" role="group" aria-label="Cómo medir">
@@ -95,9 +107,11 @@ export function ActividadModule() {
             <DateRangeFilter value={rango} onChange={setRango} />
           </div>
 
-          <div className="ml-auto">
-            <DescargasDeActividad filtro={filtro} pantallas={pantallas.data ?? []} />
-          </div>
+          {deUso && (
+            <div className="ml-auto">
+              <DescargasDeActividad filtro={filtro} pantallas={pantallas.data ?? []} />
+            </div>
+          )}
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
@@ -120,13 +134,15 @@ export function ActividadModule() {
         </div>
       </div>
 
-      {resumen.isError && (
+      {!deUso && <HistorialDeSynkrito filtro={filtro} nombrePersona={nombrePersona} elegir={setUserId} />}
+
+      {deUso && resumen.isError && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
           No se pudo cargar la actividad: {(resumen.error as Error).message}
         </div>
       )}
 
-      {resumen.isLoading && <Skeleton className="h-40 w-full rounded-2xl" />}
+      {deUso && resumen.isLoading && <Skeleton className="h-40 w-full rounded-2xl" />}
 
       {r && (
         <>
@@ -154,13 +170,13 @@ export function ActividadModule() {
         </>
       )}
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      {deUso && <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
         <span>
           Esta información es solo para superadmins. Solo se registra a quienes aceptaron el aviso de privacidad. Se guarda el detalle 90 días y los resúmenes hasta 2 años;
           nunca lo que se escribe en los campos, contraseñas ni datos de clientes finales.
         </span>
-      </p>
+      </p>}
     </div>
   );
 }

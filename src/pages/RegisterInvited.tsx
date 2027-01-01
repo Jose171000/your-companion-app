@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PRIVACY_VERSION } from "@/lib/privacy-notice";
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -59,6 +60,7 @@ export default function RegisterInvited() {
       lastName: lastName.trim(),
       invitationToken: token,
       acceptPrivacy: true,
+      privacyVersion: PRIVACY_VERSION,
       ...(cellPhone.trim() ? { cellPhone: cellPhone.trim() } : {}),
     });
     setIsLoading(false);

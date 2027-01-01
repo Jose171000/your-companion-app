@@ -30,7 +30,7 @@ const Linea = ({ trozos }: { trozos: Trozo[] }) => (
   <>{trozos.map((t, i) => (t.negrita ? <strong key={i} className="font-semibold">{t.texto}</strong> : <span key={i}>{t.texto}</span>))}</>
 );
 
-function TextoDeRespuesta({ texto }: { texto: string }) {
+export function TextoDeRespuesta({ texto }: { texto: string }) {
   return (
     <div className="space-y-2">
       {enBloques(texto).map((b, i) => {

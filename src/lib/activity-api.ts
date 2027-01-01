@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import { PRIVACY_VERSION } from './privacy-notice';
 
 export interface EventoDeActividad {
   t: 'view' | 'click' | 'ping';
@@ -29,10 +30,10 @@ export interface PlanoParaEnviar {
 
 export const activityApi = {
   /** Versión vigente del aviso de privacidad y si esta persona ya la aceptó. */
-  getConsent: () => apiRequest<{ version: string; accepted: boolean }>('/activity/consent', { method: 'GET' }),
+  getConsent: () => apiRequest<{ version: string; accepted: boolean }>(`/activity/consent?version=${PRIVACY_VERSION}`, { method: 'GET' }),
 
   /** Acepta el aviso de privacidad vigente. */
-  acceptConsent: () => apiRequest<{ version: string; accepted: boolean }>('/activity/consent', { method: 'POST' }),
+  acceptConsent: () => apiRequest<{ version: string; accepted: boolean }>(`/activity/consent?version=${PRIVACY_VERSION}`, { method: 'POST' }),
 
   /** Manda el plano de la pantalla actual (una vez al día por pantalla, como mucho). */
   sendLayout: (plano: PlanoParaEnviar) =>

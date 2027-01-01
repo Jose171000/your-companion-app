@@ -76,7 +76,7 @@ export function ConversacionesDeSynkrito({ storeId, actual, onAbrir, onNueva, on
           ))}
         </ul>
       )}
-      <p className="mt-4 text-[11px] text-muted-foreground">Solo tú ves tus conversaciones. Se guardan las 50 más recientes.</p>
+      <p className="mt-4 text-[11px] text-muted-foreground">Aquí ves tus 50 más recientes. Nadie más de tu tienda las ve; el equipo de Synkro puede leerlas para ayudarte.</p>
     </div>
   );
 }
