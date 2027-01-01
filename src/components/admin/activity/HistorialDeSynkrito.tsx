@@ -65,7 +65,7 @@ export function HistorialDeSynkrito({ filtro, nombrePersona, elegir }: { filtro:
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-semibold">Resumen con IA</h3>
-            <p className="text-xs text-muted-foreground">Qué le pidió a Synkrito {de} en este periodo.</p>
+            <p className="text-xs text-muted-foreground">Pedidos a Synkrito de {de} en este periodo.</p>
           </div>
           <div className="flex gap-2">
             {hecho && (
